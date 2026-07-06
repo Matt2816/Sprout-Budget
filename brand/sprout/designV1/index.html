@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sprout Budget — Screens Overview</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/components.css">
+<style>
+  .launch-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:18px; margin-top:40px; }
+  .palette-strip{ display:flex; gap:8px; margin-top:28px; flex-wrap:wrap; }
+  .palette-chip{
+    display:flex; align-items:center; gap:8px; background:var(--card); border:1px solid var(--hair);
+    border-radius:20px; padding:6px 12px 6px 6px; font-family:var(--font-mono); font-size:11px; color:var(--ink-soft);
+  }
+  .palette-chip .sw{ width:20px; height:20px; border-radius:50%; flex-shrink:0; }
+</style>
+</head>
+<body>
+<div class="board-page">
+  <div class="board-wrap">
+
+    <header class="board-header" style="max-width:800px;">
+      <div class="board-eyebrow"><span class="dot"></span>Sprout Budget · screens overview</div>
+      <h1>All screens</h1>
+      <p>Two deployment modes, one app — self-hosted or Sprout Cloud, same product. Lo-fi structure first, then hi-fi boards colorized with the real in-app palette from <code>assets/Sprout-Budget.html</code>: paper-and-ink base, income teal vs. expense rust (never stoplight red/green), Fraunces + Inter + IBM Plex Mono.</p>
+      <div class="palette-strip">
+        <div class="palette-chip"><span class="sw" style="background:var(--navy);"></span>Navy</div>
+        <div class="palette-chip"><span class="sw" style="background:var(--income);"></span>Income teal</div>
+        <div class="palette-chip"><span class="sw" style="background:var(--expense);"></span>Expense rust</div>
+        <div class="palette-chip"><span class="sw" style="background:var(--gold);"></span>Gold</div>
+        <div class="palette-chip"><span class="sw" style="background:var(--plum);"></span>Plum</div>
+        <div class="palette-chip"><span class="sw" style="background:var(--slate);"></span>Slate</div>
+      </div>
+    </header>
+
+    <div class="launch-grid">
+      <a class="launch-card" href="wireframe-onboarding-flow.html">
+        <div class="idx">00 · WIREFRAME</div>
+        <h3>Onboarding flow (lo-fi)</h3>
+        <p>Structure &amp; IA pass — cloud path plus the optional self-host branch, converging on one shared post-auth shell.</p>
+        <div class="screens">
+          <span>Welcome</span><span>Cloud signup</span><span>Dashboard</span><span>Connections</span><span>Self-host connect</span>
+        </div>
+      </a>
+
+      <a class="launch-card" href="screens-dashboard-activity.html">
+        <div class="idx">01 · HI-FI</div>
+        <h3>Dashboard &amp; activity</h3>
+        <p>The screens opened every day, full color — budget status bars, source-badged transactions, filtering &amp; search, reports.</p>
+        <div class="screens">
+          <span>Dashboard</span><span>Transactions — filter &amp; search</span><span>Reports — bar chart</span><span>Recurring</span>
+        </div>
+      </a>
+
+      <a class="launch-card" href="screens-manage-forms.html">
+        <div class="idx">02 · HI-FI</div>
+        <h3>Manage &amp; edit</h3>
+        <p>Category budgets with status-recolored progress, merchant auto-categorization rules, and add/edit forms.</p>
+        <div class="screens">
+          <span>Category management</span><span>Merchant rules</span><span>Add/edit transaction</span><span>Add/edit recurring</span>
+        </div>
+      </a>
+
+      <a class="launch-card" href="screens-settings-feedback.html">
+        <div class="idx">03 · HI-FI</div>
+        <h3>Settings &amp; feedback</h3>
+        <p>Mode-aware settings, the two delete patterns, toast feedback, and a live-toggle dark mode reference.</p>
+        <div class="screens">
+          <span>Settings</span><span>Delete — confirm &amp; swipe</span><span>Feedback — toasts</span><span>Dark mode reference</span>
+        </div>
+      </a>
+    </div>
+
+    <footer class="board-footer">
+      <span>Sprout Budget · screens overview</span>
+      <span>Grow into your budget.</span>
+    </footer>
+  </div>
+</div>
+</body>
+</html>

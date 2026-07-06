@@ -1,0 +1,45 @@
+package com.sprout.budget.adapters.persistence.jpa;
+
+import com.sprout.budget.adapters.persistence.entity.TransactionEntity;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface TransactionJpaRepository extends JpaRepository<TransactionEntity, UUID> {
+
+    Optional<TransactionEntity> findByTenantIdAndId(UUID tenantId, UUID id);
+
+    Optional<TransactionEntity> findByTenantIdAndDedupeFingerprint(UUID tenantId, String dedupeFingerprint);
+
+    Optional<TransactionEntity> findByTenantIdAndWalletLegacyFingerprint(UUID tenantId, String walletLegacyFingerprint);
+
+    long countByTenantId(UUID tenantId);
+
+    long countByTenantIdAndCategoryId(UUID tenantId, UUID categoryId);
+
+    List<TransactionEntity> findByTenantIdOrderByTransactionDateDescIdDesc(UUID tenantId, Pageable pageable);
+
+    @Query("""
+            SELECT t FROM TransactionEntity t
+            WHERE t.tenantId = :tenantId
+              AND (
+                t.transactionDate < :cursorDate
+                OR (t.transactionDate = :cursorDate AND t.id < :cursorId)
+              )
+            ORDER BY t.transactionDate DESC, t.id DESC
+            """)
+    List<TransactionEntity> findPageAfterCursor(
+            @Param("tenantId") UUID tenantId,
+            @Param("cursorDate") LocalDate cursorDate,
+            @Param("cursorId") UUID cursorId,
+            Pageable pageable
+    );
+
+    long deleteByTenantIdAndId(UUID tenantId, UUID id);
+}

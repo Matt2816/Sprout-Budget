@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200" role="img" aria-label="Sprout horizontal lockup">
+  <rect width="800" height="200" rx="24" fill="#F5F0EB"/>
+  <g transform="translate(40, 40) scale(0.117)">
+    <path d="M 312 640 Q 512 620 712 640" fill="none" stroke="#3D8260" stroke-width="28" stroke-linecap="round"/>
+    <path d="M 512 640 Q 508 520 512 400" fill="none" stroke="#3D8260" stroke-width="32" stroke-linecap="round"/>
+    <path d="M 512 480 Q 380 440 360 360 Q 420 380 512 420 Z" fill="#4A9B6F"/>
+    <path d="M 512 440 Q 644 400 664 320 Q 604 340 512 380 Z" fill="#4A9B6F"/>
+  </g>
+  <text x="200" y="118" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="80" font-weight="600" fill="#2C2A28" letter-spacing="-0.03em">sprout</text>
+  <text x="200" y="158" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="22" font-weight="400" fill="#6B6964">Grow into your budget.</text>
+</svg>

@@ -1,0 +1,298 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/api/transaction_repository.dart';
+import '../../core/auth/auth_controller.dart';
+import '../../core/theme/sprout_colors.dart';
+import '../../core/theme/sprout_fonts.dart';
+import '../../core/utils/money_format.dart';
+import '../../shared/widgets/budget_bar.dart';
+import '../../shared/widgets/section_head.dart';
+import '../../shared/widgets/summary_pill.dart';
+import '../../shared/widgets/tx_row.dart';
+import '../categories/models/category_item.dart';
+import '../../core/api/category_repository.dart';
+import '../transactions/models/transaction_item.dart';
+
+/// Home dashboard backed by transaction and category APIs.
+class DashboardScreen extends StatefulWidget {
+  const DashboardScreen({super.key});
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  final _transactions = TransactionRepository();
+  final _categories = CategoryRepository();
+
+  var _loading = true;
+  var _error = false;
+  List<TransactionItem> _items = const [];
+  List<CategoryItem> _categoriesList = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = false;
+    });
+    try {
+      final results = await Future.wait([
+        _transactions.list(limit: 100),
+        _categories.list(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _items = results[0] as List<TransactionItem>;
+        _categoriesList = results[1] as List<CategoryItem>;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = true;
+      });
+    }
+  }
+
+  double get _totalBalance =>
+      _items.fold(0, (sum, item) => sum + item.amount);
+
+  double get _incomeThisMonth {
+    final now = DateTime.now();
+    return _items.where((item) {
+      final date = item.transactionDate;
+      return date != null &&
+          date.year == now.year &&
+          date.month == now.month &&
+          item.amount > 0;
+    }).fold(0, (sum, item) => sum + item.amount);
+  }
+
+  double get _spentThisMonth {
+    final now = DateTime.now();
+    return _items.where((item) {
+      final date = item.transactionDate;
+      return date != null &&
+          date.year == now.year &&
+          date.month == now.month &&
+          item.amount < 0;
+    }).fold(0, (sum, item) => sum + item.amount);
+  }
+
+  int get _reviewCount => _items.where((item) => item.needsReview).length;
+
+  List<TransactionItem> get _recentTransactions {
+    final sorted = List<TransactionItem>.of(_items)
+      ..sort((a, b) {
+        final aDate = a.transactionDate ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final bDate = b.transactionDate ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return bDate.compareTo(aDate);
+      });
+    return sorted.take(5).toList();
+  }
+
+  List<BudgetBar> get _budgetBars {
+    final spentByCategory = <String, double>{};
+    for (final item in _items) {
+      if (item.categoryId == null || item.amount >= 0) continue;
+      spentByCategory.update(
+        item.categoryId!,
+        (value) => value + item.amount.abs(),
+        ifAbsent: () => item.amount.abs(),
+      );
+    }
+
+    return _categoriesList.take(4).map((category) {
+      final spent = spentByCategory[category.id] ?? 0;
+      return BudgetBar(
+        name: category.name,
+        spent: spent,
+        limit: spent > 0 ? spent * 1.2 : 100,
+        status: BudgetFillStatus.ok,
+      );
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.sproutColors;
+    final topInset = MediaQuery.paddingOf(context).top;
+    final auth = AuthController.instance;
+    final userName = auth.displayName ?? 'there';
+
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverToBoxAdapter(
+            child: Column(
+              children: [
+                Container(
+                  width: double.infinity,
+                  color: colors.navy,
+                  padding: EdgeInsets.fromLTRB(18, topInset + 8, 18, 44),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Hi, $userName',
+                              style: SproutFonts.body(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Sprout Budget',
+                              style: SproutFonts.body(
+                                fontSize: 10,
+                                color: Colors.white.withValues(alpha: 0.65),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                        child: const Icon(
+                          Icons.settings_outlined,
+                          size: 16,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Transform.translate(
+                  offset: const Offset(0, -32),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: colors.card,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: colors.shadowCard,
+                      ),
+                      child: _loading
+                          ? const Padding(
+                              padding: EdgeInsets.all(24),
+                              child: Center(child: CircularProgressIndicator()),
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'TOTAL BALANCE',
+                                  style: SproutFonts.mono(
+                                    fontSize: 10,
+                                    letterSpacing: 0.8,
+                                    color: colors.inkSoft,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  formatCurrency(_totalBalance),
+                                  style: SproutFonts.display(
+                                    fontSize: 32,
+                                    color: colors.ink,
+                                    letterSpacing: -0.32,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                SummaryPillRow(
+                                  pills: [
+                                    SummaryPill(
+                                      kind: SummaryPillKind.income,
+                                      label: 'Income this month',
+                                      amount: _incomeThisMonth,
+                                      compact: true,
+                                    ),
+                                    SummaryPill(
+                                      kind: SummaryPillKind.expense,
+                                      label: 'Spent this month',
+                                      amount: _spentThisMonth,
+                                      compact: true,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
+            sliver: SliverList(
+              delegate: SliverChildListDelegate([
+                if (_error)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      'Could not load dashboard data. Pull to refresh.',
+                      style: SproutFonts.body(fontSize: 13, color: colors.expense),
+                    ),
+                  ),
+                SectionHead(
+                  title: 'Budgets',
+                  trailingLabel: 'See all',
+                  marginTop: 4,
+                  onTrailingTap: () => context.go('/budgets'),
+                ),
+                for (final budget in _budgetBars) budget,
+                SectionHead(
+                  title: 'Recent transactions',
+                  trailing: _reviewCount > 0
+                      ? GestureDetector(
+                          onTap: () => context.go('/activity'),
+                          child: ReviewChip(
+                            label: '$_reviewCount need review',
+                          ),
+                        )
+                      : null,
+                ),
+                if (_recentTransactions.isEmpty && !_loading)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      'No transactions yet.',
+                      style: SproutFonts.body(fontSize: 13, color: colors.inkSoft),
+                    ),
+                  ),
+                for (var i = 0; i < _recentTransactions.length; i++) ...[
+                  if (i > 0)
+                    Divider(height: 1, thickness: 1, color: colors.hair),
+                  TxRow(
+                    data: _recentTransactions.elementAt(i).toTxRowData(colors),
+                  ),
+                ],
+              ]),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

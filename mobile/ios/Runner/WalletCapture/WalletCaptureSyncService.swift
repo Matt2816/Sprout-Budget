@@ -1,0 +1,189 @@
+import BackgroundTasks
+import Foundation
+import Network
+
+final class WalletCaptureSyncService {
+    static let shared = WalletCaptureSyncService()
+
+    private let queueStore: WalletCaptureQueueStore
+    private let apiClient: WalletCaptureApiClient
+    private let pathMonitor: NWPathMonitor
+    private let monitorQueue = DispatchQueue(label: "com.sprout.budget.walletCapturePathMonitor")
+    private var isMonitoring = false
+    private var isSyncing = false
+    private var lastPathSatisfied = false
+
+    init(
+        queueStore: WalletCaptureQueueStore = .shared,
+        apiClient: WalletCaptureApiClient = .shared
+    ) {
+        self.queueStore = queueStore
+        self.apiClient = apiClient
+        self.pathMonitor = NWPathMonitor()
+    }
+
+    func start() {
+        guard !isMonitoring else { return }
+        isMonitoring = true
+
+        pathMonitor.pathUpdateHandler = { [weak self] path in
+            guard let self else { return }
+            let satisfied = path.status == .satisfied
+            if satisfied && !self.lastPathSatisfied {
+                Task {
+                    _ = await self.syncPending()
+                }
+            }
+            self.lastPathSatisfied = satisfied
+        }
+        pathMonitor.start(queue: monitorQueue)
+
+        registerBackgroundTask()
+        scheduleBackgroundRefresh()
+
+        Task {
+            _ = await syncPending()
+        }
+    }
+
+    func isNetworkAvailable() -> Bool {
+        lastPathSatisfied
+    }
+
+    @discardableResult
+    func syncPending() async -> WalletCaptureSyncResult {
+        guard WalletCaptureConfig.isConfigured else {
+            return .notConfigured
+        }
+
+        guard pathMonitor.currentPath.status == .satisfied else {
+            return .offline
+        }
+
+        let pending = queueStore.listPending()
+        guard !pending.isEmpty else {
+            return .nothingToSync
+        }
+
+        guard !isSyncing else {
+            return .nothingToSync
+        }
+        isSyncing = true
+        defer { isSyncing = false }
+
+        do {
+            let payloads = pending.map(\.payload)
+            let response = try await apiClient.postBatch(payloads: payloads)
+
+            let removable = WalletCaptureBatchDrain.removableIds(
+                pending: pending,
+                batchResponse: response
+            )
+            queueStore.remove(ids: removable)
+
+            let failures = WalletCaptureBatchDrain.failedIds(
+                pending: pending,
+                batchResponse: response
+            )
+            for failure in failures {
+                queueStore.recordFailure(ids: [failure.id], error: failure.message)
+            }
+
+            scheduleBackgroundRefresh()
+            return .synced(
+                created: response.created,
+                duplicates: response.duplicates,
+                skipped: response.skipped
+            )
+        } catch {
+            let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            queueStore.recordFailure(ids: pending.map(\.id), error: message)
+            return .failed(message: message)
+        }
+    }
+
+    func captureOnlineOrEnqueue(
+        payload: WalletCapturePayload,
+        idempotencyKey: String = UUID().uuidString
+    ) async -> (savedOnline: Bool, message: String) {
+        guard payload.hasMerchantOrName else {
+            return (false, "Merchant or card name is required.")
+        }
+
+        if WalletCaptureConfig.isConfigured,
+           pathMonitor.currentPath.status == .satisfied {
+            do {
+                let result = try await apiClient.postSingle(
+                    payload: payload,
+                    idempotencyKey: idempotencyKey
+                )
+                switch result.statusCode {
+                case 201:
+                    return (true, "Transaction saved.")
+                case 409:
+                    return (true, "Transaction already exists.")
+                case 422:
+                    let message = result.response?.message ?? "Could not save transaction."
+                    return (false, message)
+                default:
+                    break
+                }
+            } catch let error as WalletCaptureApiError {
+                if case .httpError(let statusCode) = error, statusCode < 500 {
+                    return (false, error.localizedDescription)
+                }
+            } catch {
+                // Network or server errors fall through to offline queue.
+            }
+        }
+
+        do {
+            _ = try queueStore.enqueue(idempotencyKey: idempotencyKey, payload: payload)
+            if WalletCaptureConfig.isConfigured {
+                return (false, "Saved offline — will sync automatically.")
+            }
+            return (false, "Saved offline — sign in to Sprout Budget to sync.")
+        } catch {
+            return (false, "Could not save transaction offline.")
+        }
+    }
+
+    // MARK: - Background refresh
+
+    private func registerBackgroundTask() {
+        BGTaskScheduler.shared.register(
+            forTaskWithIdentifier: WalletCaptureConfig.bgTaskIdentifier,
+            using: nil
+        ) { task in
+            guard let refreshTask = task as? BGAppRefreshTask else {
+                task.setTaskCompleted(success: false)
+                return
+            }
+            self.handleBackgroundRefresh(task: refreshTask)
+        }
+    }
+
+    func scheduleBackgroundRefresh() {
+        let request = BGAppRefreshTaskRequest(identifier: WalletCaptureConfig.bgTaskIdentifier)
+        request.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60)
+        try? BGTaskScheduler.shared.submit(request)
+    }
+
+    private func handleBackgroundRefresh(task: BGAppRefreshTask) {
+        scheduleBackgroundRefresh()
+
+        task.expirationHandler = {
+            task.setTaskCompleted(success: false)
+        }
+
+        Task {
+            let result = await syncPending()
+            switch result {
+            case .failed, .offline, .notConfigured:
+                task.setTaskCompleted(success: false)
+            default:
+                task.setTaskCompleted(success: true)
+            }
+        }
+    }
+}

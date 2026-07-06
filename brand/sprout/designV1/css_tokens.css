@@ -1,0 +1,64 @@
+/* Sprout Budget — product token set
+   Source of truth: assets/Sprout-Budget.html ("Ledger" color system).
+   Paper-and-ink base; income/expense told apart by temperature (teal vs rust),
+   never red/green stoplight. Light + dark parity. */
+
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root{
+  --paper:#FAF7F1;
+  --card:#FFFFFF;
+  --ink:#211F1D;
+  --ink-soft:#6B6560;
+  --hair:#E5DFD5;
+  --navy:#2B3A55;
+  --navy-deep:#1C2740;
+  --income:#1E8A6E;
+  --income-tint:#E4F3EE;
+  --expense:#C1502E;
+  --expense-tint:#FBEAE3;
+  --gold:#D4A24C;
+  --gold-tint:#F3EEE0;
+  --plum:#6B4B6E;
+  --plum-tint:#EDEAF0;
+  --slate:#5C7285;
+  --slate-tint:#EAEEF1;
+  --shadow-phone:0 30px 60px -22px rgba(28,39,64,.38);
+  --shadow-card:0 12px 28px -18px rgba(33,31,29,.22);
+
+  --font-display:'Fraunces',serif;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+
+html[data-theme="dark"],
+[data-theme="dark"]{
+  --paper:#14161B;
+  --card:#1D2027;
+  --ink:#EDEAE3;
+  --ink-soft:#96908A;
+  --hair:#2B2E36;
+  --navy:#7C93C4;
+  --navy-deep:#0E1420;
+  --income:#3FC59A;
+  --income-tint:#12332A;
+  --expense:#E48064;
+  --expense-tint:#3B2019;
+  --gold:#E8B860;
+  --gold-tint:#39301A;
+  --plum:#B48CBB;
+  --plum-tint:#2E2534;
+  --slate:#94ACC4;
+  --slate-tint:#20262E;
+  --shadow-phone:0 30px 60px -22px rgba(0,0,0,.55);
+  --shadow-card:0 12px 28px -18px rgba(0,0,0,.4);
+}
+
+*{ box-sizing:border-box; margin:0; padding:0; }
+html{ transition:background .2s ease; }
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--font-body);
+  transition:background .2s ease, color .2s ease;
+}

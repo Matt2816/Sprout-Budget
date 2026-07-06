@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sprout-postgres
+    environment:
+      POSTGRES_DB: sprout
+      POSTGRES_USER: sprout
+      POSTGRES_PASSWORD: ${SPROUT_DB_PASSWORD:-sprout}
+    ports:
+      - "5432:5432"
+    volumes:
+      - sprout_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sprout -d sprout"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: finance-app
+      dockerfile: Dockerfile
+    container_name: sprout-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_HOST: postgres
+      SPRING_DATASOURCE_PORT: 5432
+      SPRING_DATASOURCE_DB: sprout
+      SPRING_DATASOURCE_USERNAME: sprout
+      SPROUT_DB_PASSWORD: ${SPROUT_DB_PASSWORD:-sprout}
+      SPROUT_DEPLOYMENT_MODE: selfhost
+      SERVER_PORT: 8080
+    ports:
+      - "8080:8080"
+
+volumes:
+  sprout_pg_data:

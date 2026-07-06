@@ -1,0 +1,17 @@
+{
+  "name": "@sprout/brand-assets",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=18",
+    "npm": ">=11.10.0"
+  },
+  "scripts": {
+    "export": "node scripts/export-logos.mjs"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "png-to-ico": "^2.1.8",
+    "sharp": "^0.34.3"
+  }
+}

@@ -1,0 +1,156 @@
+package com.sprout.budget.adapters.api.config;
+
+import com.sprout.budget.application.config.DomainServices;
+import com.sprout.budget.application.port.WalletNoteParserPort;
+import com.sprout.budget.application.usecase.CreateTransactionUseCase;
+import com.sprout.budget.application.usecase.DeleteTransactionUseCase;
+import com.sprout.budget.application.usecase.GetTransactionUseCase;
+import com.sprout.budget.application.usecase.IngestTransactionsUseCase;
+import com.sprout.budget.application.usecase.ListCategoriesUseCase;
+import com.sprout.budget.application.usecase.ListTransactionsUseCase;
+import com.sprout.budget.application.usecase.ManageCategoriesUseCase;
+import com.sprout.budget.application.usecase.ManageMerchantRulesUseCase;
+import com.sprout.budget.application.usecase.UpdateTransactionCategoryUseCase;
+import com.sprout.budget.application.usecase.UpdateTransactionUseCase;
+import com.sprout.budget.application.port.TenantContextPort;
+import com.sprout.budget.domain.port.CategoryRepository;
+import com.sprout.budget.domain.port.MerchantRuleRepository;
+import com.sprout.budget.domain.port.TransactionRepository;
+import com.sprout.budget.domain.service.DedupeService;
+import com.sprout.budget.domain.service.MerchantCategorizationService;
+import com.sprout.budget.domain.service.MerchantNormalizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public class ApplicationUseCaseConfig {
+
+    @Bean
+    MerchantNormalizer merchantNormalizer() {
+        return DomainServices.merchantNormalizer();
+    }
+
+    @Bean
+    DedupeService dedupeService(MerchantNormalizer merchantNormalizer) {
+        return DomainServices.dedupeService(merchantNormalizer);
+    }
+
+    @Bean
+    MerchantCategorizationService merchantCategorizationService(MerchantNormalizer merchantNormalizer) {
+        return DomainServices.categorizationService(merchantNormalizer);
+    }
+
+    @Bean
+    IngestTransactionsUseCase ingestTransactionsUseCase(
+            TenantContextPort tenantContext,
+            TransactionRepository transactionRepository,
+            MerchantRuleRepository merchantRuleRepository,
+            CategoryRepository categoryRepository,
+            MerchantNormalizer merchantNormalizer,
+            DedupeService dedupeService,
+            MerchantCategorizationService categorizationService,
+            WalletNoteParserPort walletNoteParser
+    ) {
+        return new IngestTransactionsUseCase(
+                tenantContext,
+                transactionRepository,
+                merchantRuleRepository,
+                categoryRepository,
+                merchantNormalizer,
+                dedupeService,
+                categorizationService,
+                walletNoteParser
+        );
+    }
+
+    @Bean
+    ListTransactionsUseCase listTransactionsUseCase(
+            TenantContextPort tenantContext,
+            TransactionRepository transactionRepository
+    ) {
+        return new ListTransactionsUseCase(tenantContext, transactionRepository);
+    }
+
+    @Bean
+    GetTransactionUseCase getTransactionUseCase(
+            TenantContextPort tenantContext,
+            TransactionRepository transactionRepository
+    ) {
+        return new GetTransactionUseCase(tenantContext, transactionRepository);
+    }
+
+    @Bean
+    UpdateTransactionCategoryUseCase updateTransactionCategoryUseCase(
+            TenantContextPort tenantContext,
+            TransactionRepository transactionRepository,
+            CategoryRepository categoryRepository
+    ) {
+        return new UpdateTransactionCategoryUseCase(tenantContext, transactionRepository, categoryRepository);
+    }
+
+    @Bean
+    ListCategoriesUseCase listCategoriesUseCase(
+            TenantContextPort tenantContext,
+            CategoryRepository categoryRepository
+    ) {
+        return new ListCategoriesUseCase(tenantContext, categoryRepository);
+    }
+
+    @Bean
+    ManageMerchantRulesUseCase manageMerchantRulesUseCase(
+            TenantContextPort tenantContext,
+            MerchantRuleRepository merchantRuleRepository,
+            CategoryRepository categoryRepository,
+            MerchantCategorizationService categorizationService
+    ) {
+        return new ManageMerchantRulesUseCase(
+                tenantContext,
+                merchantRuleRepository,
+                categoryRepository,
+                categorizationService
+        );
+    }
+
+    @Bean
+    CreateTransactionUseCase createTransactionUseCase(IngestTransactionsUseCase ingestTransactionsUseCase) {
+        return new CreateTransactionUseCase(ingestTransactionsUseCase);
+    }
+
+    @Bean
+    UpdateTransactionUseCase updateTransactionUseCase(
+            TenantContextPort tenantContext,
+            TransactionRepository transactionRepository,
+            CategoryRepository categoryRepository,
+            MerchantRuleRepository merchantRuleRepository,
+            MerchantNormalizer merchantNormalizer,
+            DedupeService dedupeService,
+            MerchantCategorizationService categorizationService
+    ) {
+        return new UpdateTransactionUseCase(
+                tenantContext,
+                transactionRepository,
+                categoryRepository,
+                merchantRuleRepository,
+                merchantNormalizer,
+                dedupeService,
+                categorizationService
+        );
+    }
+
+    @Bean
+    DeleteTransactionUseCase deleteTransactionUseCase(
+            TenantContextPort tenantContext,
+            TransactionRepository transactionRepository
+    ) {
+        return new DeleteTransactionUseCase(tenantContext, transactionRepository);
+    }
+
+    @Bean
+    ManageCategoriesUseCase manageCategoriesUseCase(
+            TenantContextPort tenantContext,
+            CategoryRepository categoryRepository,
+            TransactionRepository transactionRepository
+    ) {
+        return new ManageCategoriesUseCase(tenantContext, categoryRepository, transactionRepository);
+    }
+}

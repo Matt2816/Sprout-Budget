@@ -1,0 +1,35 @@
+package com.sprout.budget.domain.port;
+
+import com.sprout.budget.domain.category.CategoryId;
+import com.sprout.budget.domain.tenant.TenantId;
+import com.sprout.budget.domain.transaction.DedupeFingerprint;
+import com.sprout.budget.domain.transaction.Transaction;
+import com.sprout.budget.domain.transaction.TransactionId;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+public interface TransactionRepository {
+
+    Transaction save(Transaction transaction);
+
+    Optional<Transaction> findById(TenantId tenantId, TransactionId id);
+
+    Optional<Transaction> findByDedupeFingerprint(TenantId tenantId, DedupeFingerprint fingerprint);
+
+    Optional<Transaction> findByWalletLegacyFingerprint(TenantId tenantId, DedupeFingerprint fingerprint);
+
+    List<Transaction> findPage(
+            TenantId tenantId,
+            LocalDate cursorDate,
+            TransactionId cursorId,
+            int limit
+    );
+
+    long countByTenant(TenantId tenantId);
+
+    long countByCategory(TenantId tenantId, CategoryId categoryId);
+
+    boolean delete(TenantId tenantId, TransactionId id);
+}

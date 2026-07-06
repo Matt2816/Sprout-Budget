@@ -1,0 +1,46 @@
+spring:
+  application:
+    name: sprout-budget-api
+  datasource:
+    url: jdbc:postgresql://${SPRING_DATASOURCE_HOST:localhost}:${SPRING_DATASOURCE_PORT:5432}/${SPRING_DATASOURCE_DB:sprout}
+    username: ${SPRING_DATASOURCE_USERNAME:sprout}
+    password: ${SPROUT_DB_PASSWORD:sprout}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: ${SERVER_PORT:8080}
+
+sprout:
+  deployment:
+    mode: ${SPROUT_DEPLOYMENT_MODE:selfhost}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    path: /api/v1/openapi
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    root: INFO
+    com.sprout.budget: DEBUG

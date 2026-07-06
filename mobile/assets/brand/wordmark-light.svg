@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" role="img" aria-label="Sprout wordmark">
+  <g transform="translate(24, 24) scale(0.22)">
+    <path d="M 312 640 Q 512 620 712 640" fill="none" stroke="#3D8260" stroke-width="28" stroke-linecap="round"/>
+    <path d="M 512 640 Q 508 520 512 400" fill="none" stroke="#3D8260" stroke-width="32" stroke-linecap="round"/>
+    <path d="M 512 480 Q 380 440 360 360 Q 420 380 512 420 Z" fill="#4A9B6F"/>
+    <path d="M 512 440 Q 644 400 664 320 Q 604 340 512 380 Z" fill="#4A9B6F"/>
+  </g>
+  <text x="150" y="108" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="72" font-weight="600" fill="#2C2A28" letter-spacing="-0.03em">sprout</text>
+</svg>

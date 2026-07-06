@@ -1,0 +1,144 @@
+package com.sprout.budget.application.usecase;
+
+import com.sprout.budget.application.command.UpdateTransactionCommand;
+import com.sprout.budget.application.port.TenantContextPort;
+import com.sprout.budget.domain.category.CategoryId;
+import com.sprout.budget.domain.merchant.MerchantRule;
+import com.sprout.budget.domain.port.CategoryRepository;
+import com.sprout.budget.domain.port.MerchantRuleRepository;
+import com.sprout.budget.domain.port.TransactionRepository;
+import com.sprout.budget.domain.service.DedupeService;
+import com.sprout.budget.domain.service.MerchantCategorizationService;
+import com.sprout.budget.domain.service.MerchantNormalizer;
+import com.sprout.budget.domain.tenant.TenantId;
+import com.sprout.budget.domain.transaction.DedupeFingerprint;
+import com.sprout.budget.domain.transaction.MerchantName;
+import com.sprout.budget.domain.transaction.Money;
+import com.sprout.budget.domain.transaction.Transaction;
+import com.sprout.budget.domain.transaction.TransactionId;
+
+import java.time.Instant;
+import java.util.Currency;
+import java.util.List;
+import java.util.Optional;
+
+public class UpdateTransactionUseCase {
+
+    private final TenantContextPort tenantContext;
+    private final TransactionRepository transactionRepository;
+    private final CategoryRepository categoryRepository;
+    private final MerchantRuleRepository merchantRuleRepository;
+    private final MerchantNormalizer merchantNormalizer;
+    private final DedupeService dedupeService;
+    private final MerchantCategorizationService categorizationService;
+
+    public UpdateTransactionUseCase(
+            TenantContextPort tenantContext,
+            TransactionRepository transactionRepository,
+            CategoryRepository categoryRepository,
+            MerchantRuleRepository merchantRuleRepository,
+            MerchantNormalizer merchantNormalizer,
+            DedupeService dedupeService,
+            MerchantCategorizationService categorizationService
+    ) {
+        this.tenantContext = tenantContext;
+        this.transactionRepository = transactionRepository;
+        this.categoryRepository = categoryRepository;
+        this.merchantRuleRepository = merchantRuleRepository;
+        this.merchantNormalizer = merchantNormalizer;
+        this.dedupeService = dedupeService;
+        this.categorizationService = categorizationService;
+    }
+
+    public Optional<Transaction> update(String transactionId, UpdateTransactionCommand command) {
+        TenantId tenantId = tenantContext.currentTenantId();
+        Optional<Transaction> existingOpt = transactionRepository.findById(
+                tenantId,
+                TransactionId.parse(transactionId)
+        );
+        if (existingOpt.isEmpty()) {
+            return Optional.empty();
+        }
+
+        Transaction existing = existingOpt.get();
+        String merchant = command.merchant() != null ? command.merchant() : existing.merchant().raw();
+        Money money = command.amount() != null
+                ? new Money(command.amount(), Currency.getInstance(command.currency()))
+                : existing.amount();
+        var transactionDate = command.transactionDate() != null
+                ? command.transactionDate()
+                : existing.transactionDate();
+        var source = command.source() != null ? command.source() : existing.source();
+        var confidenceLevel = command.confidenceLevel() != null
+                ? command.confidenceLevel()
+                : existing.confidenceLevel();
+        String description = command.description() != null
+                ? command.description()
+                : existing.description().orElse(null);
+        String externalId = command.externalId() != null
+                ? command.externalId()
+                : existing.externalId().orElse(null);
+        String location = command.location() != null
+                ? command.location()
+                : existing.location().orElse(null);
+        String cardType = command.cardType() != null
+                ? command.cardType()
+                : existing.cardType().orElse(null);
+        var accountId = command.accountId() != null
+                ? command.accountId()
+                : existing.accountId().orElse(null);
+
+        String normalized = merchantNormalizer.normalize(merchant);
+        MerchantName merchantName = MerchantName.of(merchant, normalized);
+
+        CategoryId categoryId;
+        if (command.explicitCategoryId() != null) {
+            if (categoryRepository.findById(tenantId, command.explicitCategoryId()).isEmpty()) {
+                throw new IllegalArgumentException("Category not found");
+            }
+            categoryId = command.explicitCategoryId();
+        } else if (command.recategorize()
+                || !merchant.equalsIgnoreCase(existing.merchant().raw())) {
+            List<MerchantRule> rules = merchantRuleRepository.findActiveForTenant(tenantId);
+            categoryId = categorizationService.categorize(merchantName, rules).orElse(null);
+        } else {
+            categoryId = existing.categoryId().orElse(null);
+        }
+
+        DedupeFingerprint fingerprint = dedupeService.computeFingerprint(
+                merchant,
+                money,
+                transactionDate,
+                source,
+                description,
+                location
+        );
+
+        Optional<DedupeFingerprint> walletLegacy = dedupeService.walletLegacyFingerprint(
+                description,
+                merchant,
+                money,
+                transactionDate,
+                location
+        );
+
+        Transaction updated = existing.toBuilder()
+                .accountId(accountId)
+                .amount(money)
+                .description(description)
+                .merchant(merchantName)
+                .transactionDate(transactionDate)
+                .source(source)
+                .confidenceLevel(confidenceLevel)
+                .dedupeFingerprint(fingerprint)
+                .walletLegacyFingerprint(walletLegacy.orElse(null))
+                .categoryId(categoryId)
+                .externalId(externalId)
+                .location(location)
+                .cardType(cardType)
+                .updatedAt(Instant.now())
+                .build();
+
+        return Optional.of(transactionRepository.save(updated));
+    }
+}

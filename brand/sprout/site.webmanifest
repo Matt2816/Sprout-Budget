@@ -1,0 +1,13 @@
+{
+  "name": "Sprout",
+  "short_name": "Sprout",
+  "description": "Grow into your budget.",
+  "icons": [
+    { "src": "/png/icon-light-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/png/icon-light-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/png/icon-light-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "theme_color": "#F5F0EB",
+  "background_color": "#F5F0EB",
+  "display": "standalone"
+}

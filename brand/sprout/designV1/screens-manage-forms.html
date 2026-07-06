@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sprout Budget — Manage &amp; Edit</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/phone-shell.css">
+<link rel="stylesheet" href="css/components.css">
+<style>
+  body{ overflow-x:auto; }
+</style>
+</head>
+<body>
+<div class="board-page">
+  <div class="board-wrap">
+
+    <header class="board-header">
+      <div class="board-eyebrow"><span class="dot"></span>Hi-fi · Manage &amp; edit</div>
+      <h1>Category management, merchant rules &amp; forms</h1>
+      <p>Where users shape how their ledger auto-organizes itself: budget-per-category with status-recolored progress bars, merchant auto-categorization rules, and the add/edit forms for one-off and recurring entries.</p>
+      <nav class="board-nav">
+        <a href="index.html">← All screens</a>
+        <a href="screens-dashboard-activity.html">← Dashboard &amp; activity</a>
+        <a href="screens-settings-feedback.html">Settings &amp; feedback →</a>
+      </nav>
+    </header>
+
+    <div class="board-row">
+
+      <!-- ============ 01 CATEGORY MANAGEMENT ============ -->
+      <div class="phone-column">
+        <div class="phone-caption"><span class="num">1</span><span class="cap-title">Categories</span><span class="cap-sub">budget status</span></div>
+        <div class="iphone" data-screen-label="01 Category management">
+          <div class="iphone-screen">
+            <div class="dynamic-island"></div>
+            <div class="status-bar">
+              <span>9:41</span>
+              <div class="icons">
+                <svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg>
+                <svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg>
+              </div>
+            </div>
+            <div class="nav-bar"><div class="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="title">Categories</span><div style="width:34px; height:34px; border-radius:10px; background:var(--navy); color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:600;">+</div></div>
+            <div class="screen-scroll">
+              <p class="body-soft" style="margin-bottom:12px;">Progress recolors by status — teal under budget, gold approaching, rust once exceeded.</p>
+              <div class="settings-card" style="margin-bottom:16px;">
+                <div class="category-row" style="padding-left:16px; padding-right:16px;">
+                  <div class="category-icon" style="background:var(--navy);"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 3l9 7.5M5 9.5V20a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                  <div class="category-info">
+                    <div class="category-name">Housing</div>
+                    <div class="category-budget-line"><span>$1,450 spent</span><span>of $1,500</span></div>
+                    <div class="budget-track"><div class="budget-fill warn" style="width:97%;"></div></div>
+                  </div>
+                  <div class="category-actions">
+                    <div class="icon-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                  </div>
+                </div>
+                <div class="category-row" style="padding-left:16px; padding-right:16px;">
+                  <div class="category-icon" style="background:var(--gold);"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                  <div class="category-info">
+                    <div class="category-name">Food &amp; Dining</div>
+                    <div class="category-budget-line"><span>$312 spent</span><span>of $450</span></div>
+                    <div class="budget-track"><div class="budget-fill ok" style="width:69%;"></div></div>
+                  </div>
+                  <div class="category-actions">
+                    <div class="icon-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                  </div>
+                </div>
+                <div class="category-row" style="padding-left:16px; padding-right:16px;">
+                  <div class="category-icon" style="background:var(--slate);"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M5 17h14M5 17a2 2 0 100 4 2 2 0 000-4zm14 0a2 2 0 100 4 2 2 0 000-4zM5 17V9a2 2 0 012-2h6l4 4h2a2 2 0 012 2v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                  <div class="category-info">
+                    <div class="category-name">Transport</div>
+                    <div class="category-budget-line"><span>$224 spent</span><span>of $200</span></div>
+                    <div class="budget-track"><div class="budget-fill over" style="width:100%;"></div></div>
+                    <div class="category-status" style="color:var(--expense);">$24 over budget</div>
+                  </div>
+                  <div class="category-actions">
+                    <div class="icon-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                  </div>
+                </div>
+                <div class="category-row" style="padding-left:16px; padding-right:16px;">
+                  <div class="category-icon" style="background:var(--plum);"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><rect x="3" y="6" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M3 10h18" stroke="currentColor" stroke-width="1.8"/></svg></div>
+                  <div class="category-info">
+                    <div class="category-name">Subscriptions</div>
+                    <div class="category-budget-line"><span>$45 spent</span><span>of $60</span></div>
+                    <div class="budget-track"><div class="budget-fill ok" style="width:75%;"></div></div>
+                  </div>
+                  <div class="category-actions">
+                    <div class="icon-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="eyebrow-sm" style="margin-bottom:10px;">Add category</div>
+              <div class="field">
+                <label class="field-label">Name</label>
+                <input class="field-input" value="Entertainment">
+              </div>
+              <div class="field">
+                <label class="field-label">Color</label>
+                <div class="color-picker-row">
+                  <div class="color-swatch-pick" style="background:var(--navy);"></div>
+                  <div class="color-swatch-pick" style="background:var(--income);"></div>
+                  <div class="color-swatch-pick" style="background:var(--slate);"></div>
+                  <div class="color-swatch-pick" style="background:var(--gold);"></div>
+                  <div class="color-swatch-pick selected" style="background:var(--plum);"></div>
+                  <div class="color-swatch-pick" style="background:var(--expense);"></div>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label">Monthly budget</label>
+                <input class="field-input amount" value="$80.00">
+              </div>
+              <div class="form-actions">
+                <div class="btn btn-secondary">Cancel</div>
+                <div class="btn btn-primary">Save category</div>
+              </div>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 02 MERCHANT RULES ============ -->
+      <div class="phone-column">
+        <div class="phone-caption"><span class="num">2</span><span class="cap-title">Merchant rules</span><span class="cap-sub">auto-categorize</span></div>
+        <div class="iphone" data-screen-label="02 Merchant rules">
+          <div class="iphone-screen">
+            <div class="dynamic-island"></div>
+            <div class="status-bar">
+              <span>9:41</span>
+              <div class="icons">
+                <svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg>
+                <svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg>
+              </div>
+            </div>
+            <div class="nav-bar"><div class="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="title">Merchant rules</span></div>
+            <div class="screen-scroll">
+              <div class="suggestion-banner">
+                <div class="suggestion-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M13 2L3 14h7l-1 8 11-13h-7l1-7z" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+                <div style="flex:1;">
+                  <div class="suggestion-text">We noticed <b>4 transactions</b> from "TRADER JOE'S #482" — always categorize these as <b>Food &amp; Dining</b>?</div>
+                  <div class="suggestion-actions">
+                    <div class="suggestion-btn dismiss">Dismiss</div>
+                    <div class="suggestion-btn accept">Create rule</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rule-group-label">Automatic — detected</div>
+              <div class="rule-row">
+                <div class="source-badge auto">Auto</div>
+                <div class="rule-merchant"><div class="rule-merchant-name">STARBUCKS</div><div class="rule-merchant-match">contains "starbucks"</div></div>
+                <span class="cat-tag" style="background:var(--gold-tint); color:var(--gold);">Food</span>
+                <div class="icon-btn" style="color:var(--expense);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2m3 0v13a2 2 0 01-2 2H8a2 2 0 01-2-2V7h12z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              </div>
+              <div class="rule-row">
+                <div class="source-badge auto">Auto</div>
+                <div class="rule-merchant"><div class="rule-merchant-name">SHELL OIL</div><div class="rule-merchant-match">contains "shell"</div></div>
+                <span class="cat-tag" style="background:var(--slate-tint); color:var(--slate);">Transport</span>
+                <div class="icon-btn" style="color:var(--expense);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2m3 0v13a2 2 0 01-2 2H8a2 2 0 01-2-2V7h12z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              </div>
+
+              <div class="rule-group-label">Manual — added by you</div>
+              <div class="rule-row">
+                <div class="source-badge manual">Manual</div>
+                <div class="rule-merchant"><div class="rule-merchant-name">UBER EATS</div><div class="rule-merchant-match">exact match</div></div>
+                <span class="cat-tag" style="background:var(--gold-tint); color:var(--gold);">Food</span>
+                <div class="icon-btn" style="color:var(--expense);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2m3 0v13a2 2 0 01-2 2H8a2 2 0 01-2-2V7h12z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              </div>
+              <div class="rule-row">
+                <div class="source-badge manual">Manual</div>
+                <div class="rule-merchant"><div class="rule-merchant-name">AMZN MKTP</div><div class="rule-merchant-match">contains "amzn mktp"</div></div>
+                <span class="cat-tag" style="background:var(--expense-tint); color:var(--expense);">Shopping</span>
+                <div class="icon-btn" style="color:var(--expense);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2m3 0v13a2 2 0 01-2 2H8a2 2 0 01-2-2V7h12z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              </div>
+
+              <div style="margin-top:16px;">
+                <div class="eyebrow-sm" style="margin-bottom:10px;">Add rule</div>
+                <div class="field">
+                  <label class="field-label">Merchant name or pattern</label>
+                  <input class="field-input" value="TARGET">
+                </div>
+                <div class="field">
+                  <label class="field-label">Category</label>
+                  <div class="chip-select-row">
+                    <div class="chip-option">Housing</div>
+                    <div class="chip-option selected">Shopping</div>
+                    <div class="chip-option">Transport</div>
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <div class="btn btn-secondary">Cancel</div>
+                  <div class="btn btn-primary">Save rule</div>
+                </div>
+              </div>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 03 ADD / EDIT TRANSACTION ============ -->
+      <div class="phone-column">
+        <div class="phone-caption"><span class="num">3</span><span class="cap-title">Add / edit</span><span class="cap-sub">transaction</span></div>
+        <div class="iphone" data-screen-label="03 Add / edit transaction">
+          <div class="iphone-screen">
+            <div class="dynamic-island"></div>
+            <div class="status-bar">
+              <span>9:41</span>
+              <div class="icons">
+                <svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg>
+                <svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg>
+              </div>
+            </div>
+            <div class="nav-bar"><span class="title" style="color:var(--ink-soft); font-weight:600;">Cancel</span><span class="title" style="flex:2; text-align:center;">Edit transaction</span><span class="title" style="color:var(--navy); text-align:right;">Save</span></div>
+            <div class="screen-scroll">
+              <div class="field">
+                <label class="field-label">Type</label>
+                <div class="segmented">
+                  <div class="segment">Income</div>
+                  <div class="segment active expense">Expense</div>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label">Amount</label>
+                <input class="field-input amount" value="$64.18">
+              </div>
+              <div class="field">
+                <label class="field-label">Description</label>
+                <input class="field-input" value="Whole Foods">
+              </div>
+              <div class="field">
+                <label class="field-label">Category</label>
+                <div class="chip-select-row">
+                  <div class="chip-option selected">Groceries</div>
+                  <div class="chip-option">Dining</div>
+                  <div class="chip-option">Transport</div>
+                  <div class="chip-option">Housing</div>
+                  <div class="chip-option">+ New</div>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label">Date</label>
+                <input class="field-input" value="June 27, 2026">
+              </div>
+              <div class="field">
+                <label class="field-label">Source</label>
+                <div class="field-input" style="display:flex; align-items:center; gap:8px; color:var(--ink-soft);"><span class="tx-source" style="background:var(--slate-tint); border-color:var(--slate); color:var(--slate);">NOTIFICATION</span>Detected from Android bank alert</div>
+              </div>
+              <div class="delete-link">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2m3 0v13a2 2 0 01-2 2H8a2 2 0 01-2-2V7h12z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Delete transaction
+              </div>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 04 ADD / EDIT RECURRING ============ -->
+      <div class="phone-column">
+        <div class="phone-caption"><span class="num">4</span><span class="cap-title">Add / edit</span><span class="cap-sub">recurring</span></div>
+        <div class="iphone" data-screen-label="04 Add / edit recurring">
+          <div class="iphone-screen">
+            <div class="dynamic-island"></div>
+            <div class="status-bar">
+              <span>9:41</span>
+              <div class="icons">
+                <svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg>
+                <svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg>
+              </div>
+            </div>
+            <div class="nav-bar"><span class="title" style="color:var(--ink-soft); font-weight:600;">Cancel</span><span class="title" style="flex:2; text-align:center;">New recurring</span><span class="title" style="color:var(--navy); text-align:right;">Save</span></div>
+            <div class="screen-scroll">
+              <div class="field">
+                <label class="field-label">Type</label>
+                <div class="segmented">
+                  <div class="segment active income">Income</div>
+                  <div class="segment">Expense</div>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label">Name</label>
+                <input class="field-input" value="Paycheck — Acme Co.">
+              </div>
+              <div class="field">
+                <label class="field-label">Amount</label>
+                <input class="field-input amount" value="$3,200.00">
+              </div>
+              <div class="field">
+                <label class="field-label">Frequency</label>
+                <div class="chip-select-row">
+                  <div class="chip-option">Weekly</div>
+                  <div class="chip-option selected">Monthly</div>
+                  <div class="chip-option">Yearly</div>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label">Next date</label>
+                <input class="field-input" value="July 1, 2026">
+                <div class="field-hint">Future transactions are created automatically on this date.</div>
+              </div>
+              <div class="field" style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0;">
+                <label class="field-label" style="margin:0;">Active</label>
+                <div class="toggle on"></div>
+              </div>
+              <div class="form-actions">
+                <div class="btn btn-secondary">Cancel</div>
+                <div class="btn btn-primary">Save recurring item</div>
+              </div>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <footer class="board-footer">
+      <span>Sprout Budget · hi-fi screens · manage &amp; edit board</span>
+      <span>One accent action color (navy) per screen — category/source colors reserved for data, not chrome</span>
+    </footer>
+  </div>
+</div>
+</body>
+</html>

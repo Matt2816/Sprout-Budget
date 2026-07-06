@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sprout Budget — Dashboard &amp; Activity</title>
+<style data-od-inline-asset="css/tokens.css">
+/* Sprout Budget — product token set
+   Source of truth: assets/Sprout-Budget.html ("Ledger" color system).
+   Paper-and-ink base; income/expense told apart by temperature (teal vs rust),
+   never red/green stoplight. Light + dark parity. */
+
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root{
+  --paper:#FAF7F1;
+  --card:#FFFFFF;
+  --ink:#211F1D;
+  --ink-soft:#6B6560;
+  --hair:#E5DFD5;
+  --navy:#2B3A55;
+  --navy-deep:#1C2740;
+  --income:#1E8A6E;
+  --income-tint:#E4F3EE;
+  --expense:#C1502E;
+  --expense-tint:#FBEAE3;
+  --gold:#D4A24C;
+  --gold-tint:#F3EEE0;
+  --plum:#6B4B6E;
+  --plum-tint:#EDEAF0;
+  --slate:#5C7285;
+  --slate-tint:#EAEEF1;
+  --shadow-phone:0 30px 60px -22px rgba(28,39,64,.38);
+  --shadow-card:0 12px 28px -18px rgba(33,31,29,.22);
+
+  --font-display:'Fraunces',serif;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+
+html[data-theme="dark"],
+[data-theme="dark"]{
+  --paper:#14161B;
+  --card:#1D2027;
+  --ink:#EDEAE3;
+  --ink-soft:#96908A;
+  --hair:#2B2E36;
+  --navy:#7C93C4;
+  --navy-deep:#0E1420;
+  --income:#3FC59A;
+  --income-tint:#12332A;
+  --expense:#E48064;
+  --expense-tint:#3B2019;
+  --gold:#E8B860;
+  --gold-tint:#39301A;
+  --plum:#B48CBB;
+  --plum-tint:#2E2534;
+  --slate:#94ACC4;
+  --slate-tint:#20262E;
+  --shadow-phone:0 30px 60px -22px rgba(0,0,0,.55);
+  --shadow-card:0 12px 28px -18px rgba(0,0,0,.4);
+  color:var(--ink);
+  background-color:var(--paper);
+}
+
+*{ box-sizing:border-box; margin:0; padding:0; }
+html{ transition:background .2s ease; }
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--font-body);
+  transition:background .2s ease, color .2s ease;
+}
+
+</style>
+<style data-od-inline-asset="css/phone-shell.css">
+/* Sprout Budget — shared iPhone frame + navigation chrome
+   Real device chrome: Dynamic Island, status bar, home indicator, 5-tab bar.
+   44px minimum hit targets on every interactive row. */
+
+.iphone{
+  width:320px; flex-shrink:0;
+  background:var(--navy-deep);
+  border-radius:54px;
+  padding:14px;
+  box-shadow:var(--shadow-phone);
+}
+.iphone-screen{
+  position:relative;
+  width:100%; height:676px;
+  background:var(--paper);
+  border-radius:40px;
+  overflow:hidden;
+  display:flex; flex-direction:column;
+}
+.dynamic-island{
+  position:absolute; top:12px; left:50%; transform:translateX(-50%);
+  width:96px; height:26px; background:#000; border-radius:16px; z-index:20;
+}
+.status-bar{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:16px 26px 2px; flex-shrink:0; position:relative; z-index:10;
+  font-family:var(--font-mono); font-size:13px; font-weight:600; color:var(--ink);
+}
+.status-bar .icons{ display:flex; align-items:center; gap:5px; }
+.status-bar.on-navy{ color:#fff; }
+
+.nav-bar{
+  display:flex; align-items:center; gap:10px; padding:6px 18px 12px; flex-shrink:0;
+}
+.nav-bar .back{
+  width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+  color:var(--ink); flex-shrink:0;
+}
+.nav-bar .title{ font-size:15px; font-weight:700; flex:1; color:var(--ink); }
+.nav-bar.on-navy .back,
+.nav-bar.on-navy .title{ color:#fff; }
+
+.screen-scroll{
+  flex:1; overflow-y:auto; padding:0 18px 10px;
+}
+.screen-scroll::-webkit-scrollbar{ display:none; }
+
+.home-indicator{
+  width:118px; height:5px; border-radius:3px; background:var(--ink); opacity:.28;
+  margin:8px auto 6px; flex-shrink:0;
+}
+
+.tab-bar{
+  display:flex; border-top:1px solid var(--hair); background:var(--card);
+  padding:8px 6px 6px; flex-shrink:0;
+}
+.tab-item{
+  flex:1; min-height:44px; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:3px; color:var(--ink-soft);
+}
+.tab-item svg{ width:21px; height:21px; }
+.tab-item span{ font-size:9.5px; font-weight:600; letter-spacing:.01em; }
+.tab-item.active{ color:var(--navy); }
+
+.phone-column{ display:flex; flex-direction:column; align-items:flex-start; }
+.phone-caption{
+  display:flex; align-items:center; gap:9px; margin-bottom:14px; height:24px;
+}
+.phone-caption .num{
+  width:24px; height:24px; border-radius:50%; background:var(--navy); color:#fff;
+  font-family:var(--font-mono); font-size:11px; font-weight:700;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.phone-caption .cap-title{ font-size:14px; font-weight:700; color:var(--ink); }
+.phone-caption .cap-sub{
+  font-family:var(--font-mono); font-size:9.5px; font-weight:600; letter-spacing:.04em;
+  text-transform:uppercase; color:var(--ink-soft); background:var(--hair); border-radius:5px;
+  padding:2px 7px;
+}
+
+</style>
+<style data-od-inline-asset="css/components.css">
+/* Sprout Budget — shared in-app component classes
+   Every color usage below is one of the six Core palette tokens
+   (paper/ink/navy/income/expense/gold/plum/slate + tints) from
+   assets/Sprout-Budget.html. No fintech red/green, no gradients. */
+
+/* ---------- page scaffold (board pages, not app UI) ---------- */
+.board-page{ padding:56px 40px 90px; }
+.board-wrap{ max-width:1720px; margin:0 auto; }
+.board-header{ max-width:760px; margin-bottom:8px; }
+.board-eyebrow{
+  font-family:var(--font-mono); font-size:12px; font-weight:600; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--ink-soft); margin-bottom:14px;
+  display:flex; align-items:center; gap:10px;
+}
+.board-eyebrow .dot{ width:6px; height:6px; border-radius:50%; background:var(--navy); }
+.board-header h1{
+  font-family:var(--font-display); font-weight:600; font-size:36px; line-height:1.1;
+  letter-spacing:-.01em; margin-bottom:12px;
+}
+.board-header p{ color:var(--ink-soft); font-size:15px; line-height:1.6; max-width:640px; }
+.board-nav{ display:flex; gap:8px; flex-wrap:wrap; margin-top:22px; }
+.board-nav a{
+  font-family:var(--font-mono); font-size:11.5px; font-weight:600; color:var(--ink-soft);
+  background:var(--card); border:1px solid var(--hair); border-radius:20px; padding:8px 14px;
+  text-decoration:none;
+}
+.board-nav a:hover{ border-color:var(--navy); color:var(--navy); }
+.board-row{ display:flex; gap:44px; flex-wrap:wrap; margin-top:48px; align-items:flex-start; }
+.board-footer{
+  margin-top:56px; padding-top:20px; border-top:1px solid var(--hair);
+  font-family:var(--font-mono); font-size:11px; color:var(--ink-soft);
+  display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; max-width:1720px;
+}
+
+/* ---------- generic type ---------- */
+.h-screen{ font-size:20px; font-weight:700; letter-spacing:-.01em; }
+.eyebrow-sm{
+  font-family:var(--font-mono); font-size:10px; font-weight:600; letter-spacing:.07em;
+  text-transform:uppercase; color:var(--ink-soft);
+}
+.body-soft{ font-size:12.5px; color:var(--ink-soft); line-height:1.5; }
+
+/* ---------- wordmark ---------- */
+.wordmark{ display:flex; align-items:center; gap:7px; }
+.wordmark .word{ font-family:var(--font-body); font-weight:700; font-size:16px; letter-spacing:-.02em; color:var(--ink); }
+.sprout-mark{ width:20px; height:20px; flex-shrink:0; }
+
+/* ---------- balance / summary ---------- */
+.balance-hero{ padding:14px 0 16px; }
+.balance-hero .lbl{ font-family:var(--font-mono); font-size:10px; letter-spacing:.08em; color:var(--ink-soft); }
+.balance-hero .amt{ font-family:var(--font-display); font-weight:600; font-size:32px; margin-top:4px; letter-spacing:-.01em; color:var(--ink); }
+
+.pill-row{ display:flex; gap:8px; margin-bottom:16px; }
+.pill{ flex:1; border-radius:12px; padding:11px 12px; }
+.pill.income{ background:var(--income-tint); color:var(--income); }
+.pill.expense{ background:var(--expense-tint); color:var(--expense); }
+.pill .lbl{ font-size:11px; opacity:.85; }
+.pill b{ display:block; font-family:var(--font-mono); font-weight:600; font-size:15px; margin-top:3px; }
+
+/* ---------- budget bars ---------- */
+.budget-row{ margin-bottom:12px; }
+.budget-row .top{ display:flex; justify-content:space-between; align-items:baseline; font-size:12.5px; margin-bottom:6px; }
+.budget-row .top .name{ font-weight:600; }
+.budget-row .top .val{ font-family:var(--font-mono); color:var(--ink-soft); font-size:11px; }
+.budget-track{ height:7px; border-radius:4px; background:var(--hair); overflow:hidden; }
+.budget-fill{ height:100%; border-radius:4px; }
+.budget-fill.ok{ background:var(--income); }
+.budget-fill.warn{ background:var(--gold); }
+.budget-fill.over{ background:var(--expense); }
+.budget-status{ font-size:10.5px; font-weight:600; margin-top:5px; }
+
+/* ---------- section heads ---------- */
+.section-head{ display:flex; justify-content:space-between; align-items:center; margin:16px 0 8px; }
+.section-head .t{ font-size:13px; font-weight:700; }
+.review-chip{
+  font-family:var(--font-mono); font-size:9.5px; font-weight:700; color:var(--navy);
+  background:var(--gold-tint); border:1px solid var(--gold); border-radius:20px; padding:3px 9px;
+}
+.link-sm{ font-size:12px; font-weight:600; color:var(--navy); }
+
+/* ---------- transaction rows ---------- */
+.tx-row{ display:flex; align-items:center; gap:11px; padding:11px 0; border-bottom:1px solid var(--hair); min-height:44px; }
+.tx-row:last-child{ border-bottom:none; }
+.tx-icon{ width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.tx-info{ flex:1; min-width:0; }
+.tx-name{ font-size:13px; font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tx-meta{ display:flex; align-items:center; gap:6px; margin-top:2px; }
+.tx-cat{ font-size:11px; color:var(--ink-soft); }
+.tx-source{
+  font-family:var(--font-mono); font-size:8px; font-weight:700; letter-spacing:.03em; text-transform:uppercase;
+  color:var(--ink-soft); background:var(--paper); border:1px solid var(--hair); border-radius:4px; padding:1.5px 5px;
+}
+.tx-amt{ font-family:var(--font-mono); font-size:13px; font-weight:600; flex-shrink:0; }
+
+/* ---------- filter / search toolbar ---------- */
+.search-box{
+  flex:1; min-width:0; display:flex; align-items:center; gap:8px; height:40px;
+  background:var(--card); border:1px solid var(--hair); border-radius:10px; padding:0 12px;
+}
+.search-box svg{ color:var(--ink-soft); flex-shrink:0; }
+.search-box input{ border:none; background:none; outline:none; font-family:var(--font-body); font-size:13px; width:100%; color:var(--ink); }
+.filter-row{ display:flex; gap:8px; overflow-x:auto; padding-bottom:2px; margin-top:10px; }
+.filter-row::-webkit-scrollbar{ display:none; }
+.filter-chip{
+  font-size:12px; font-weight:600; padding:9px 14px; border-radius:20px; border:1px solid var(--hair);
+  color:var(--ink-soft); white-space:nowrap; background:var(--card); flex-shrink:0; min-height:36px; display:flex; align-items:center;
+}
+.filter-chip.active{ background:var(--navy); border-color:var(--navy); color:#fff; }
+
+/* ---------- category tags ---------- */
+.cat-tag{ font-size:10.5px; font-weight:600; padding:3px 9px; border-radius:8px; white-space:nowrap; }
+
+/* ---------- bar chart ---------- */
+.chart-card{ background:var(--card); border:1px solid var(--hair); border-radius:16px; padding:20px; }
+.chart-card .chart-title{ font-family:var(--font-display); font-weight:600; font-size:15px; margin-bottom:2px; }
+.chart-card .chart-sub{ font-size:11.5px; color:var(--ink-soft); margin-bottom:18px; }
+.bar-chart{ display:flex; align-items:flex-end; gap:10px; height:130px; padding-bottom:8px; border-bottom:1px solid var(--hair); }
+.bar-group{ flex:1; display:flex; flex-direction:column-reverse; gap:2px; height:100%; }
+.bar{ width:100%; border-radius:3px 3px 1px 1px; }
+.bar-labels{ display:flex; gap:10px; margin-top:8px; }
+.bar-labels span{ flex:1; text-align:center; font-size:10px; color:var(--ink-soft); font-family:var(--font-mono); }
+.chart-legend-row{ display:flex; gap:14px; margin-top:16px; flex-wrap:wrap; }
+.legend-item{ display:flex; align-items:center; gap:7px; font-size:11px; color:var(--ink-soft); }
+.dot{ width:9px; height:9px; border-radius:3px; flex-shrink:0; }
+
+/* ---------- recurring (two-row card — fits name + amount on 320px phone) ---------- */
+.recurring-card{
+  background:var(--card); border:1px solid var(--hair); border-radius:14px;
+  overflow:hidden; margin-bottom:14px;
+}
+.recurring-card:last-child{ margin-bottom:0; }
+.recurring-item{
+  padding:12px 16px; border-bottom:1px solid var(--hair); min-height:44px;
+}
+.recurring-item:last-child{ border-bottom:none; }
+.recurring-top{
+  display:flex; align-items:center; gap:10px; min-height:36px;
+}
+.recurring-icon{
+  width:36px; height:36px; border-radius:10px;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.recurring-name{
+  flex:1; min-width:0;
+  font-size:13px; font-weight:600; color:var(--ink); line-height:1.25;
+}
+.recurring-top .toggle{ flex-shrink:0; }
+.recurring-bottom{
+  display:flex; align-items:flex-end; justify-content:space-between; gap:10px;
+  margin-top:5px; padding-left:46px;
+}
+.recurring-meta{
+  flex:1; min-width:0;
+  font-size:10.5px; color:var(--ink-soft);
+  display:flex; gap:6px; align-items:center; flex-wrap:wrap; line-height:1.3;
+}
+.recurring-meta .meta-text{ line-height:1.3; }
+.freq-badge{
+  background:var(--paper); border:1px solid var(--hair); border-radius:5px;
+  padding:1.5px 6px; font-family:var(--font-mono); font-size:9px; flex-shrink:0;
+}
+.recurring-side{ flex-shrink:0; text-align:right; }
+.recurring-amt{
+  font-family:var(--font-mono); font-size:13px; font-weight:600;
+  text-align:right; white-space:nowrap; line-height:1.2;
+}
+.recurring-next{
+  font-size:10px; color:var(--ink-soft); text-align:right;
+  margin-top:2px; white-space:nowrap; line-height:1.2;
+}
+
+/* ---------- token swatches (dark-mode reference) ---------- */
+.token-swatch{
+  border-radius:9px; padding:10px 8px; font-family:var(--font-mono); font-size:8.5px; line-height:1.2;
+}
+.token-swatch.neutral{ background:var(--paper); border:1px solid var(--hair); color:var(--ink); }
+.token-swatch.surface{ background:var(--card); border:1px solid var(--hair); color:var(--ink); }
+.token-swatch.hairline{ background:var(--hair); color:var(--ink); }
+.token-swatch.solid{ color:#fff; }
+.token-swatch.solid.gold{ color:#1a1408; }
+
+/* ---------- toggle ---------- */
+.toggle{ width:42px; height:25px; border-radius:20px; background:var(--hair); position:relative; flex-shrink:0; }
+.toggle.on{ background:var(--navy); }
+.toggle::after{ content:''; position:absolute; top:2.5px; left:2.5px; width:20px; height:20px; background:#fff; border-radius:50%; box-shadow:0 1px 3px rgba(0,0,0,.2); }
+.toggle.on::after{ left:19.5px; }
+
+/* ---------- settings ---------- */
+.settings-card{ background:var(--card); border:1px solid var(--hair); border-radius:14px; overflow:hidden; margin-bottom:14px; }
+.settings-section-label{ font-family:var(--font-mono); font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); font-weight:600; padding:13px 16px 7px; }
+.settings-row{ display:flex; align-items:center; gap:12px; padding:13px 16px; border-bottom:1px solid var(--hair); min-height:44px; }
+.settings-row:last-child{ border-bottom:none; }
+.settings-icon{ width:32px; height:32px; border-radius:9px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.settings-label{ flex:1; font-size:13px; font-weight:500; }
+.settings-value{ font-size:11.5px; color:var(--ink-soft); }
+.chevron{ color:var(--ink-soft); flex-shrink:0; }
+.mode-banner{
+  display:flex; align-items:center; gap:11px; background:var(--income-tint); border:1px solid var(--income);
+  border-radius:12px; padding:12px 14px; margin-bottom:16px;
+}
+.mode-banner .ico{ width:30px; height:30px; border-radius:9px; background:var(--income); color:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.mode-banner .txt{ font-size:11.5px; line-height:1.4; color:var(--ink); }
+.mode-banner.self-host{ background:var(--slate-tint); border-color:var(--slate); }
+.mode-banner.self-host .ico{ background:var(--slate); }
+
+/* ---------- forms ---------- */
+.field{ margin-bottom:16px; }
+.field-label{ font-size:11px; font-weight:600; color:var(--ink-soft); margin-bottom:7px; display:block; }
+.field-input{
+  width:100%; border:1px solid var(--hair); background:var(--paper); border-radius:10px;
+  padding:12px 13px; font-family:var(--font-body); font-size:13.5px; color:var(--ink); min-height:44px;
+}
+.field-input.amount{ font-family:var(--font-mono); font-size:19px; font-weight:600; padding:13px; }
+.field-hint{ font-size:10.5px; color:var(--ink-soft); margin-top:6px; line-height:1.4; }
+
+.segmented{ display:flex; background:var(--paper); border:1px solid var(--hair); border-radius:11px; padding:3px; }
+.segment{ flex:1; text-align:center; padding:10px; border-radius:8px; font-size:12.5px; font-weight:600; color:var(--ink-soft); min-height:38px; display:flex; align-items:center; justify-content:center; }
+.segment.active.income{ background:var(--income-tint); color:var(--income); }
+.segment.active.expense{ background:var(--expense-tint); color:var(--expense); }
+.segment.active.plain{ background:var(--card); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.08); }
+
+.chip-select-row{ display:flex; flex-wrap:wrap; gap:8px; }
+.chip-option{ font-size:12px; padding:9px 13px; border-radius:20px; border:1px solid var(--hair); color:var(--ink-soft); font-weight:500; min-height:36px; display:flex; align-items:center; }
+.chip-option.selected{ background:var(--navy); border-color:var(--navy); color:#fff; }
+
+.form-actions{ display:flex; gap:10px; margin-top:22px; }
+.btn{ flex:1; text-align:center; padding:13px; border-radius:11px; font-size:13.5px; font-weight:600; border:none; min-height:44px; display:flex; align-items:center; justify-content:center; }
+.btn-primary{ background:var(--navy); color:#fff; }
+.btn-secondary{ background:var(--paper); color:var(--ink); border:1px solid var(--hair); }
+.btn-danger-solid{ background:var(--expense); color:#fff; }
+.delete-link{ display:flex; align-items:center; justify-content:center; gap:7px; margin-top:14px; font-size:12.5px; font-weight:600; color:var(--expense); padding:12px; min-height:44px; }
+
+/* ---------- swipe row ---------- */
+.swipe-demo{ background:var(--card); border:1px solid var(--hair); border-radius:14px; overflow:hidden; }
+.swipe-row{ display:flex; align-items:stretch; min-height:64px; }
+.swipe-content{ flex:1; display:flex; align-items:center; gap:11px; padding:14px 16px; background:var(--card); }
+.swipe-actions{ display:flex; }
+.swipe-action{ width:58px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:10.5px; font-weight:600; flex-direction:column; gap:4px; }
+.swipe-action.edit{ background:var(--slate); }
+.swipe-action.delete{ background:var(--expense); }
+
+/* ---------- modal ---------- */
+.modal-backdrop{ background:rgba(20,17,14,.5); border-radius:24px; padding:0; display:flex; align-items:center; justify-content:center; height:100%; }
+html[data-theme="dark"] .modal-backdrop{ background:rgba(0,0,0,.65); }
+.modal-card{ background:var(--card); border-radius:18px; padding:24px; max-width:270px; width:100%; box-shadow:0 20px 50px -12px rgba(0,0,0,.35); text-align:center; }
+.modal-icon{ width:48px; height:48px; border-radius:50%; background:var(--expense-tint); color:var(--expense); display:flex; align-items:center; justify-content:center; margin:0 auto 14px; }
+.modal-title{ font-family:var(--font-display); font-weight:600; font-size:17px; margin-bottom:8px; }
+.modal-body{ font-size:12.5px; color:var(--ink-soft); line-height:1.5; margin-bottom:20px; }
+.modal-actions{ display:flex; gap:9px; }
+
+/* ---------- toasts ---------- */
+.toast-stage{
+  position:relative; display:flex; flex-direction:column; justify-content:flex-end; gap:9px;
+  padding:14px; flex:1; overflow:hidden;
+}
+.toast{ display:flex; align-items:center; gap:10px; background:var(--card); border-radius:12px; padding:12px 13px; box-shadow:0 12px 26px -10px rgba(0,0,0,.3); }
+.toast-icon{ width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; color:#fff; }
+.toast-icon.success{ background:var(--income); }
+.toast-icon.error{ background:var(--expense); }
+.toast-icon.info{ background:var(--navy); }
+.toast-text{ flex:1; min-width:0; }
+.toast-title{ font-size:12px; font-weight:600; color:var(--ink); }
+.toast-sub{ font-size:10.5px; color:var(--ink-soft); margin-top:1px; }
+.toast-action{ font-size:11.5px; font-weight:700; color:var(--navy); white-space:nowrap; }
+
+/* ---------- category management ---------- */
+.category-row{ display:flex; align-items:center; gap:12px; padding:13px 0; border-bottom:1px solid var(--hair); min-height:44px; }
+.category-row:last-child{ border-bottom:none; }
+.category-icon{ width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; color:#fff; }
+.category-info{ flex:1; min-width:0; }
+.category-name{ font-size:13px; font-weight:600; }
+.category-budget-line{ display:flex; justify-content:space-between; font-size:10.5px; color:var(--ink-soft); margin-top:2px; font-family:var(--font-mono); }
+.category-status{ font-size:10px; font-weight:600; margin-top:5px; }
+.category-actions{ display:flex; gap:6px; flex-shrink:0; }
+.icon-btn{ width:36px; height:36px; border-radius:9px; display:flex; align-items:center; justify-content:center; color:var(--ink-soft); border:1px solid var(--hair); background:var(--card); flex-shrink:0; }
+.color-picker-row{ display:flex; gap:10px; flex-wrap:wrap; }
+.color-swatch-pick{ width:32px; height:32px; border-radius:50%; border:2px solid transparent; position:relative; }
+.color-swatch-pick.selected{ border-color:var(--ink); }
+.color-swatch-pick.selected::after{ content:''; position:absolute; inset:0; border-radius:50%; border:2px solid var(--card); }
+.icon-picker-row{ display:flex; gap:8px; flex-wrap:wrap; }
+.icon-pick{ width:38px; height:38px; border-radius:10px; background:var(--paper); border:1px solid var(--hair); display:flex; align-items:center; justify-content:center; color:var(--ink-soft); flex-shrink:0; }
+.icon-pick.selected{ background:var(--navy); color:#fff; border-color:var(--navy); }
+.nav-add-btn{
+  width:34px; height:34px; border-radius:10px; background:var(--navy); color:#fff;
+  display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:600; flex-shrink:0;
+}
+.nav-form-bar{ display:flex; align-items:center; padding:6px 18px 12px; flex-shrink:0; gap:8px; }
+.nav-form-bar .side{ font-size:15px; font-weight:600; flex:1; min-width:0; }
+.nav-form-bar .side.cancel{ color:var(--ink-soft); }
+.nav-form-bar .side.save{ color:var(--navy); text-align:right; }
+.nav-form-bar .center{ font-size:15px; font-weight:700; flex:2; text-align:center; color:var(--ink); }
+.access-callout{
+  display:flex; align-items:center; gap:8px; background:var(--navy-tint, var(--slate-tint));
+  border:1px solid var(--hair); border-radius:10px; padding:10px 12px; margin-bottom:12px;
+  font-size:11px; color:var(--ink-soft); line-height:1.4;
+}
+.access-callout b{ color:var(--navy); font-weight:700; }
+
+/* ---------- merchant rules ---------- */
+.suggestion-banner{ display:flex; align-items:flex-start; gap:12px; background:var(--gold-tint); border:1px solid var(--gold); border-radius:13px; padding:14px; margin-bottom:14px; }
+.suggestion-icon{ width:32px; height:32px; border-radius:9px; background:var(--gold); color:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.suggestion-text{ flex:1; font-size:12px; line-height:1.45; }
+.suggestion-text b{ font-weight:700; }
+.suggestion-actions{ display:flex; gap:8px; margin-top:10px; }
+.suggestion-btn{ font-size:11.5px; font-weight:600; padding:9px 13px; border-radius:9px; min-height:36px; display:flex; align-items:center; }
+.suggestion-btn.accept{ background:var(--navy); color:#fff; }
+.suggestion-btn.dismiss{ background:var(--card); color:var(--ink-soft); border:1px solid var(--hair); }
+.rule-group-label{ font-family:var(--font-mono); font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); font-weight:600; margin:18px 0 8px; }
+.rule-row{ display:flex; align-items:center; gap:10px; padding:12px 0; border-bottom:1px solid var(--hair); flex-wrap:wrap; min-height:44px; }
+.rule-row:last-child{ border-bottom:none; }
+.rule-merchant{ flex:1; min-width:120px; }
+.rule-merchant-name{ font-size:12.5px; font-weight:600; }
+.rule-merchant-match{ font-size:10px; color:var(--ink-soft); margin-top:2px; font-family:var(--font-mono); }
+.source-badge{ font-size:9px; font-weight:700; padding:3px 7px; border-radius:6px; text-transform:uppercase; letter-spacing:.03em; white-space:nowrap; }
+.source-badge.auto{ background:var(--slate-tint); color:var(--slate); }
+.source-badge.manual{ background:var(--navy); color:#fff; }
+
+/* ---------- launcher card (index only) ---------- */
+.launch-card{
+  background:var(--card); border:1px solid var(--hair); border-radius:16px; padding:22px;
+  text-decoration:none; display:flex; flex-direction:column; gap:10px; transition:border-color .15s ease, transform .15s ease;
+}
+.launch-card:hover{ border-color:var(--navy); transform:translateY(-2px); }
+.launch-card .idx{ font-family:var(--font-mono); font-size:11px; color:var(--ink-soft); font-weight:600; }
+.launch-card h3{ font-family:var(--font-display); font-size:19px; font-weight:600; color:var(--ink); }
+.launch-card p{ font-size:12.5px; color:var(--ink-soft); line-height:1.5; }
+.launch-card .screens{ display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+.launch-card .screens span{
+  font-family:var(--font-mono); font-size:10px; color:var(--ink-soft); background:var(--paper);
+  border:1px solid var(--hair); border-radius:6px; padding:3px 8px;
+}
+
+</style>
+<style>
+  body{ overflow-x:auto; }
+</style>
+</head>
+<body>
+<div class="board-page">
+  <div class="board-wrap">
+
+    <header class="board-header">
+      <div class="board-eyebrow"><span class="dot"></span>Hi-fi · Daily use</div>
+      <h1>Dashboard &amp; activity</h1>
+      <p>The screens a Sprout user opens every day — full color, pulled straight from the Core palette in <code>assets/Sprout-Budget.html</code>. Income reads cool teal, expenses read warm rust — never stoplight red/green — so status is legible at a glance without shouting.</p>
+      <nav class="board-nav">
+        <a href="index.html">← All screens</a>
+        <a href="screens-manage-forms.html">Manage &amp; edit →</a>
+        <a href="screens-settings-feedback.html">Settings &amp; feedback →</a>
+      </nav>
+    </header>
+
+    <div class="board-row">
+
+      <!-- ============ 01 DASHBOARD ============ -->
+      <div class="phone-column">
+        <div class="phone-caption"><span class="num">1</span><span class="cap-title">Dashboard</span><span class="cap-sub">shared shell</span></div>
+        <div class="iphone" data-screen-label="01 Dashboard">
+          <div class="iphone-screen">
+            <div class="dynamic-island"></div>
+            <div class="status-bar on-navy" style="background:var(--navy); margin-bottom:-1px;">
+              <span>9:41</span>
+              <div class="icons">
+                <svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg>
+                <svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg>
+              </div>
+            </div>
+            <div style="background:var(--navy); color:#fff; padding:8px 18px 44px; flex-shrink:0;">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                <div>
+                  <div style="font-size:13px; font-weight:600;">Hi, Alex</div>
+                  <div style="font-size:10px; opacity:.65; margin-top:2px;">June 2026 · Sprout Cloud</div>
+                </div>
+                <div style="width:32px; height:32px; border-radius:9px; background:rgba(255,255,255,.14); display:flex; align-items:center; justify-content:center;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.2" stroke="#fff" stroke-width="1.8"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </div>
+              </div>
+            </div>
+            <div class="screen-scroll" style="margin-top:-32px;">
+              <div style="background:var(--card); border-radius:16px; padding:16px; box-shadow:var(--shadow-card); margin-bottom:14px;">
+                <div class="balance-hero" style="padding:2px 0 12px;">
+                  <div class="lbl">TOTAL BALANCE</div>
+                  <div class="amt">$4,812.36</div>
+                </div>
+                <div class="pill-row" style="margin-bottom:2px;">
+                  <div class="pill income"><div class="lbl">Income this month</div><b>+$3,120</b></div>
+                  <div class="pill expense"><div class="lbl">Spent this month</div><b>−$1,884</b></div>
+                </div>
+              </div>
+
+              <div class="section-head" style="margin-top:4px;">
+                <span class="t">Budgets</span>
+                <span class="link-sm">See all</span>
+              </div>
+              <div class="budget-row">
+                <div class="top"><span class="name">Housing</span><span class="val">$1,450 / $1,500</span></div>
+                <div class="budget-track"><div class="budget-fill warn" style="width:97%;"></div></div>
+              </div>
+              <div class="budget-row">
+                <div class="top"><span class="name">Food &amp; Dining</span><span class="val">$312 / $450</span></div>
+                <div class="budget-track"><div class="budget-fill ok" style="width:69%;"></div></div>
+              </div>
+              <div class="budget-row">
+                <div class="top"><span class="name">Transport</span><span class="val">$224 / $200</span></div>
+                <div class="budget-track"><div class="budget-fill over" style="width:100%;"></div></div>
+                <div class="budget-status" style="color:var(--expense);">$24 over budget</div>
+              </div>
+
+              <div class="section-head">
+                <span class="t">Recent transactions</span>
+                <span class="review-chip">3 need review</span>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--income-tint); color:var(--income);"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 19V5M12 5L6 11M12 5L18 11" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Client Payment</div><div class="tx-meta"><span class="tx-source">PLAID</span></div></div>
+                <div class="tx-amt" style="color:var(--income);">+$850.00</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint); color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Whole Foods</div><div class="tx-meta"><span class="tx-cat">Groceries</span><span class="tx-source">NOTIF</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$64.18</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--plum-tint); color:var(--plum);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="3" y="6" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M3 10h18" stroke="currentColor" stroke-width="1.8"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Netflix</div><div class="tx-meta"><span class="tx-cat">Subscriptions</span><span class="tx-source">EMAIL</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$15.49</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--slate-tint); color:var(--slate);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M5 17h14M5 17a2 2 0 100 4 2 2 0 000-4zm14 0a2 2 0 100 4 2 2 0 000-4zM5 17V9a2 2 0 012-2h6l4 4h2a2 2 0 012 2v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Uber</div><div class="tx-meta"><span class="tx-cat">Transport</span><span class="tx-source">WALLET</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$22.40</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--income-tint); color:var(--income);"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 19V5M12 5L6 11M12 5L18 11" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Refund — Zara</div><div class="tx-meta"><span class="tx-source">PLAID</span></div></div>
+                <div class="tx-amt" style="color:var(--income);">+$39.00</div>
+              </div>
+            </div>
+            <div class="tab-bar">
+              <div class="tab-item active"><svg viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 3l9 7.5M5 9.5V20a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Dashboard</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12h4l2-7 4 14 2-7h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Activity</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2v10l7 7A10 10 0 1112 2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Budgets</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M9 15l6-6M8.5 12.5l-2 2a2.8 2.8 0 004 4l2-2M15.5 11.5l2-2a2.8 2.8 0 00-4-4l-2 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Connect</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Settings</span></div>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 02 TRANSACTIONS — FILTER & SEARCH ============ -->
+      <div class="phone-column">
+        <div class="phone-caption"><span class="num">2</span><span class="cap-title">Transactions</span><span class="cap-sub">filter &amp; search</span></div>
+        <div class="iphone" data-screen-label="02 Transactions — filtering &amp; search">
+          <div class="iphone-screen">
+            <div class="dynamic-island"></div>
+            <div class="status-bar">
+              <span>9:41</span>
+              <div class="icons">
+                <svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg>
+                <svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg>
+              </div>
+            </div>
+            <div class="nav-bar"><span class="title">Transactions</span></div>
+            <div class="screen-scroll">
+              <div class="search-box">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.3-4.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <input placeholder="Search transactions..." readonly>
+              </div>
+              <div class="filter-row">
+                <div class="filter-chip active">All</div>
+                <div class="filter-chip">Income</div>
+                <div class="filter-chip">Expenses</div>
+                <div class="filter-chip">Needs review</div>
+                <div class="filter-chip">This month ▾</div>
+              </div>
+
+              <div style="margin-top:14px;">
+                <div class="eyebrow-sm" style="margin-bottom:4px;">JUN 28</div>
+                <div class="tx-row">
+                  <div class="tx-icon" style="background:var(--income-tint); color:var(--income);"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 19V5M12 5L6 11M12 5L18 11" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                  <div class="tx-info"><div class="tx-name">Client Payment</div><div class="tx-meta"><span class="cat-tag" style="background:var(--income-tint); color:var(--income); padding:1.5px 7px;">Income</span></div></div>
+                  <div class="tx-amt" style="color:var(--income);">+$850.00</div>
+                </div>
+                <div class="tx-row">
+                  <div class="tx-icon" style="background:var(--slate-tint); color:var(--slate);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                  <div class="tx-info"><div class="tx-name">Whole Foods</div><div class="tx-meta"><span class="cat-tag" style="background:var(--slate-tint); color:var(--slate); padding:1.5px 7px;">Groceries</span></div></div>
+                  <div class="tx-amt" style="color:var(--expense);">−$64.18</div>
+                </div>
+              </div>
+              <div style="margin-top:14px;">
+                <div class="eyebrow-sm" style="margin-bottom:4px;">JUN 25</div>
+                <div class="tx-row">
+                  <div class="tx-icon" style="background:var(--plum-tint); color:var(--plum);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="3" y="6" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M3 10h18" stroke="currentColor" stroke-width="1.8"/></svg></div>
+                  <div class="tx-info"><div class="tx-name">Netflix</div><div class="tx-meta"><span class="cat-tag" style="background:var(--plum-tint); color:var(--plum); padding:1.5px 7px;">Subscriptions</span></div></div>
+                  <div class="tx-amt" style="color:var(--expense);">−$15.49</div>
+                </div>
+                <div class="tx-row">
+                  <div class="tx-icon" style="background:var(--gold-tint); color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M5 17h14M5 17a2 2 0 100 4 2 2 0 000-4zm14 0a2 2 0 100 4 2 2 0 000-4zM5 17V9a2 2 0 012-2h6l4 4h2a2 2 0 012 2v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                  <div class="tx-info"><div class="tx-name">Uber</div><div class="tx-meta"><span class="cat-tag" style="background:var(--gold-tint); color:var(--gold); padding:1.5px 7px;">Transport</span><span class="tx-source">WALLET</span></div></div>
+                  <div class="tx-amt" style="color:var(--expense);">−$22.40</div>
+                </div>
+                <div class="tx-row" style="opacity:.9;">
+                  <div class="tx-icon" style="background:var(--paper); border:1.5px dashed var(--gold); color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 9v4m0 4h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/></svg></div>
+                  <div class="tx-info"><div class="tx-name">TRADER JOE'S #482</div><div class="tx-meta"><span class="tx-source" style="color:var(--gold); border-color:var(--gold);">NEEDS REVIEW</span></div></div>
+                  <div class="tx-amt" style="color:var(--expense);">−$41.06</div>
+                </div>
+              </div>
+              <div style="margin-top:14px;">
+                <div class="eyebrow-sm" style="margin-bottom:4px;">JUN 21</div>
+                <div class="tx-row">
+                  <div class="tx-icon" style="background:var(--income-tint); color:var(--income);"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 19V5M12 5L6 11M12 5L18 11" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                  <div class="tx-info"><div class="tx-name">Refund — Zara</div><div class="tx-meta"><span class="cat-tag" style="background:var(--income-tint); color:var(--income); padding:1.5px 7px;">Income</span></div></div>
+                  <div class="tx-amt" style="color:var(--income);">+$39.00</div>
+                </div>
+              </div>
+            </div>
+            <div class="tab-bar">
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 3l9 7.5M5 9.5V20a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Dashboard</span></div>
+              <div class="tab-item active"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12h4l2-7 4 14 2-7h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Activity</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2v10l7 7A10 10 0 1112 2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Budgets</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M9 15l6-6M8.5 12.5l-2 2a2.8 2.8 0 004 4l2-2M15.5 11.5l2-2a2.8 2.8 0 00-4-4l-2 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Connect</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Settings</span></div>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 03 REPORTS — BAR CHART ============ -->
+      <div class="phone-column">
+        <div class="phone-caption"><span class="num">3</span><span class="cap-title">Reports</span><span class="cap-sub">bar chart</span></div>
+        <div class="iphone" data-screen-label="03 Reports — bar chart">
+          <div class="iphone-screen">
+            <div class="dynamic-island"></div>
+            <div class="status-bar">
+              <span>9:41</span>
+              <div class="icons">
+                <svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg>
+                <svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg>
+              </div>
+            </div>
+            <div class="nav-bar"><div class="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="title">Reports</span></div>
+            <div class="screen-scroll">
+              <div class="segmented" style="margin-bottom:14px;">
+                <div class="segment active plain">Spending</div>
+                <div class="segment">Trend</div>
+              </div>
+              <div class="chart-card" style="margin-bottom:14px;">
+                <div class="chart-title">Spending by category</div>
+                <div class="chart-sub">Stacked by month, last 6 months</div>
+                <div class="bar-chart">
+                  <div class="bar-group"><div class="bar" style="height:19px; background:var(--expense);"></div><div class="bar" style="height:15px; background:var(--gold);"></div><div class="bar" style="height:29px; background:var(--slate);"></div><div class="bar" style="height:34px; background:var(--navy);"></div></div>
+                  <div class="bar-group"><div class="bar" style="height:14px; background:var(--expense);"></div><div class="bar" style="height:20px; background:var(--gold);"></div><div class="bar" style="height:24px; background:var(--slate);"></div><div class="bar" style="height:38px; background:var(--navy);"></div></div>
+                  <div class="bar-group"><div class="bar" style="height:26px; background:var(--expense);"></div><div class="bar" style="height:17px; background:var(--gold);"></div><div class="bar" style="height:19px; background:var(--slate);"></div><div class="bar" style="height:34px; background:var(--navy);"></div></div>
+                  <div class="bar-group"><div class="bar" style="height:17px; background:var(--expense);"></div><div class="bar" style="height:26px; background:var(--gold);"></div><div class="bar" style="height:22px; background:var(--slate);"></div><div class="bar" style="height:40px; background:var(--navy);"></div></div>
+                  <div class="bar-group"><div class="bar" style="height:22px; background:var(--expense);"></div><div class="bar" style="height:14px; background:var(--gold);"></div><div class="bar" style="height:31px; background:var(--slate);"></div><div class="bar" style="height:33px; background:var(--navy);"></div></div>
+                  <div class="bar-group"><div class="bar" style="height:15px; background:var(--expense);"></div><div class="bar" style="height:22px; background:var(--gold);"></div><div class="bar" style="height:26px; background:var(--slate);"></div><div class="bar" style="height:44px; background:var(--navy);"></div></div>
+                </div>
+                <div class="bar-labels"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span></div>
+                <div class="chart-legend-row">
+                  <div class="legend-item"><span class="dot" style="background:var(--navy);"></span>Housing</div>
+                  <div class="legend-item"><span class="dot" style="background:var(--slate);"></span>Transport</div>
+                  <div class="legend-item"><span class="dot" style="background:var(--gold);"></span>Food</div>
+                  <div class="legend-item"><span class="dot" style="background:var(--expense);"></span>Other</div>
+                </div>
+              </div>
+
+              <div class="chart-card">
+                <div class="chart-title">Where it went — June</div>
+                <div class="chart-sub">6-way split, muted register so no slice fights for attention</div>
+                <div style="display:flex; align-items:center; gap:20px;">
+                  <div style="width:104px; height:104px; border-radius:50%; flex-shrink:0; position:relative; background:conic-gradient(var(--navy) 0 28%, var(--income) 28% 46%, var(--slate) 46% 62%, var(--gold) 62% 76%, var(--plum) 76% 90%, var(--expense) 90% 100%);">
+                    <div style="position:absolute; inset:16px; background:var(--card); border-radius:50%;"></div>
+                  </div>
+                  <div style="display:grid; gap:7px;">
+                    <div class="legend-item"><span class="dot" style="background:var(--navy);"></span>Housing — 28%</div>
+                    <div class="legend-item"><span class="dot" style="background:var(--income);"></span>Savings — 18%</div>
+                    <div class="legend-item"><span class="dot" style="background:var(--slate);"></span>Transport — 16%</div>
+                    <div class="legend-item"><span class="dot" style="background:var(--gold);"></span>Food — 14%</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="tab-bar">
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 3l9 7.5M5 9.5V20a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Dashboard</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12h4l2-7 4 14 2-7h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Activity</span></div>
+              <div class="tab-item active"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2v10l7 7A10 10 0 1112 2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Budgets</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M9 15l6-6M8.5 12.5l-2 2a2.8 2.8 0 004 4l2-2M15.5 11.5l2-2a2.8 2.8 0 00-4-4l-2 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Connect</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Settings</span></div>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 04 RECURRING ============ -->
+      <div class="phone-column">
+        <div class="phone-caption"><span class="num">4</span><span class="cap-title">Recurring</span><span class="cap-sub">income &amp; expenses</span></div>
+        <div class="iphone" data-screen-label="04 Recurring income &amp; expenses">
+          <div class="iphone-screen">
+            <div class="dynamic-island"></div>
+            <div class="status-bar">
+              <span>9:41</span>
+              <div class="icons">
+                <svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg>
+                <svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg>
+              </div>
+            </div>
+            <div class="nav-bar"><div class="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="title">Recurring</span><div style="width:34px; height:34px; border-radius:10px; background:var(--navy); color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:600;">+</div></div>
+            <div class="screen-scroll">
+              <div class="pill-row">
+                <div class="pill income"><div class="lbl">Monthly recurring in</div><b>+$3,200</b></div>
+                <div class="pill expense"><div class="lbl">Monthly recurring out</div><b>−$1,477</b></div>
+              </div>
+              <div class="recurring-card">
+                <div class="settings-section-label">Active</div>
+                <div class="recurring-item">
+                  <div class="recurring-top">
+                    <div class="recurring-icon" style="background:var(--income-tint); color:var(--income);"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 19V5M12 5L6 11M12 5L18 11" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                    <div class="recurring-name">Paycheck — Acme Co.</div>
+                    <div class="toggle on"></div>
+                  </div>
+                  <div class="recurring-bottom">
+                    <div class="recurring-meta"><span class="freq-badge">MONTHLY</span><span class="meta-text">Direct deposit</span></div>
+                    <div class="recurring-side"><div class="recurring-amt" style="color:var(--income);">+$3,200.00</div><div class="recurring-next">Next: Jul 1</div></div>
+                  </div>
+                </div>
+                <div class="recurring-item">
+                  <div class="recurring-top">
+                    <div class="recurring-icon" style="background:var(--navy); color:#fff;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 3l9 7.5M5 9.5V20a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                    <div class="recurring-name">Rent</div>
+                    <div class="toggle on"></div>
+                  </div>
+                  <div class="recurring-bottom">
+                    <div class="recurring-meta"><span class="freq-badge">MONTHLY</span><span class="meta-text">Housing</span></div>
+                    <div class="recurring-side"><div class="recurring-amt" style="color:var(--expense);">−$1,450.00</div><div class="recurring-next">Next: Jul 1</div></div>
+                  </div>
+                </div>
+                <div class="recurring-item">
+                  <div class="recurring-top">
+                    <div class="recurring-icon" style="background:var(--plum-tint); color:var(--plum);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="3" y="6" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M3 10h18" stroke="currentColor" stroke-width="1.8"/></svg></div>
+                    <div class="recurring-name">Netflix</div>
+                    <div class="toggle on"></div>
+                  </div>
+                  <div class="recurring-bottom">
+                    <div class="recurring-meta"><span class="freq-badge">MONTHLY</span><span class="meta-text">Subscriptions</span></div>
+                    <div class="recurring-side"><div class="recurring-amt" style="color:var(--expense);">−$15.49</div><div class="recurring-next">Next: Jul 3</div></div>
+                  </div>
+                </div>
+              </div>
+              <div class="recurring-card">
+                <div class="settings-section-label">Paused</div>
+                <div class="recurring-item">
+                  <div class="recurring-top">
+                    <div class="recurring-icon" style="background:var(--paper); color:var(--ink-soft); border:1px solid var(--hair);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                    <div class="recurring-name">Gym Membership</div>
+                    <div class="toggle"></div>
+                  </div>
+                  <div class="recurring-bottom">
+                    <div class="recurring-meta"><span class="freq-badge">WEEKLY</span><span class="meta-text">Health</span></div>
+                    <div class="recurring-side"><div class="recurring-amt" style="color:var(--ink-soft);">−$12.00</div><div class="recurring-next">Paused</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="tab-bar">
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 3l9 7.5M5 9.5V20a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Dashboard</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12h4l2-7 4 14 2-7h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Activity</span></div>
+              <div class="tab-item active"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2v10l7 7A10 10 0 1112 2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Budgets</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M9 15l6-6M8.5 12.5l-2 2a2.8 2.8 0 004 4l2-2M15.5 11.5l2-2a2.8 2.8 0 00-4-4l-2 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Connect</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Settings</span></div>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <footer class="board-footer">
+      <span>Sprout Budget · hi-fi screens · daily use board</span>
+      <span>Paper-and-ink base · income teal / expense rust · Fraunces + Inter + IBM Plex Mono</span>
+    </footer>
+  </div>
+</div>
+</body>
+</html>
