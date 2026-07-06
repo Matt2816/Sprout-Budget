@@ -26,7 +26,8 @@ import com.sprout.budget.domain.transaction.MerchantName;
 import com.sprout.budget.domain.transaction.Money;
 import com.sprout.budget.domain.transaction.Transaction;
 import com.sprout.budget.domain.transaction.TransactionSource;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +35,8 @@ import java.util.Locale;
 import java.util.Optional;
 
 public class IngestTransactionsUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(IngestTransactionsUseCase.class);
 
     private final TenantContextPort tenantContext;
     private final TransactionRepository transactionRepository;
@@ -68,9 +71,11 @@ public class IngestTransactionsUseCase {
         TenantId tenantId = tenantContext.currentTenantId();
 
         if (command.merchant() == null || command.merchant().isBlank()) {
+            log.debug("Ingest skipped tenant={} reason=missing merchant", tenantId);
             return IngestTransactionResult.skipped("Merchant is required");
         }
         if (command.amount() == null || command.transactionDate() == null) {
+            log.debug("Ingest skipped tenant={} reason=missing amount or date", tenantId);
             return IngestTransactionResult.skipped("Amount and transaction date are required");
         }
 
@@ -89,6 +94,12 @@ public class IngestTransactionsUseCase {
 
         Optional<Transaction> existing = findExisting(tenantId, fingerprint, command);
         if (existing.isPresent()) {
+            log.info(
+                    "Ingest duplicate tenant={} merchant={} existingTransactionId={}",
+                    tenantId,
+                    command.merchant(),
+                    existing.get().id().value()
+            );
             return IngestTransactionResult.duplicate(existing.get());
         }
 
@@ -129,6 +140,12 @@ public class IngestTransactionsUseCase {
             Optional<Transaction> externalDuplicate =
                     transactionRepository.findByDedupeFingerprint(tenantId, externalFp);
             if (externalDuplicate.isPresent()) {
+                log.info(
+                        "Ingest duplicate by externalId tenant={} externalId={} existingTransactionId={}",
+                        tenantId,
+                        command.externalId(),
+                        externalDuplicate.get().id().value()
+                );
                 return IngestTransactionResult.duplicate(externalDuplicate.get());
             }
         }
@@ -136,14 +153,30 @@ public class IngestTransactionsUseCase {
         Transaction saved = transactionRepository.save(transaction);
 
         if (command.confidenceLevel() == ConfidenceLevel.LOW_REVIEW) {
+            log.info(
+                    "Ingest review tenant={} transactionId={} merchant={} source={}",
+                    tenantId,
+                    saved.id().value(),
+                    command.merchant(),
+                    command.source()
+            );
             return IngestTransactionResult.review(saved);
         }
+        log.info(
+                "Ingest created tenant={} transactionId={} merchant={} source={} categoryId={}",
+                tenantId,
+                saved.id().value(),
+                command.merchant(),
+                command.source(),
+                categoryId == null ? "-" : categoryId.value()
+        );
         return IngestTransactionResult.created(saved);
     }
 
     public IngestTransactionResult ingestWalletNote(String content) {
         Optional<ParsedWalletNote> parsed = walletNoteParser.parseSingle(content);
         if (parsed.isEmpty()) {
+            log.debug("Wallet note ingest skipped reason=parse failure");
             return IngestTransactionResult.skipped(
                     "Could not parse a transaction (missing or invalid Amount)."
             );
@@ -168,6 +201,11 @@ public class IngestTransactionsUseCase {
         Optional<Transaction> legacyDuplicate = transactionRepository
                 .findByWalletLegacyFingerprint(tenantId, note.walletLegacyFingerprint());
         if (legacyDuplicate.isPresent()) {
+            log.info(
+                    "Wallet note duplicate tenant={} existingTransactionId={}",
+                    tenantId,
+                    legacyDuplicate.get().id().value()
+            );
             return IngestTransactionResult.duplicate(legacyDuplicate.get());
         }
 
@@ -183,6 +221,10 @@ public class IngestTransactionsUseCase {
                 capture.location()
         );
         if (parsed.isEmpty()) {
+            log.debug(
+                    "Wallet capture skipped merchant={} reason=invalid amount or date",
+                    capture.merchant()
+            );
             return IngestTransactionResult.skipped(
                     "Could not build a transaction (missing or invalid amount or date)."
             );
@@ -195,6 +237,12 @@ public class IngestTransactionsUseCase {
         Optional<Transaction> legacyDuplicate = transactionRepository
                 .findByWalletLegacyFingerprint(tenantId, note.walletLegacyFingerprint());
         if (legacyDuplicate.isPresent()) {
+            log.info(
+                    "Wallet capture duplicate tenant={} merchant={} existingTransactionId={}",
+                    tenantId,
+                    capture.merchant(),
+                    legacyDuplicate.get().id().value()
+            );
             return IngestTransactionResult.duplicate(legacyDuplicate.get());
         }
 

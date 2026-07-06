@@ -7,10 +7,13 @@ import com.sprout.budget.domain.port.TransactionRepository;
 import com.sprout.budget.domain.tenant.TenantId;
 import com.sprout.budget.domain.transaction.Transaction;
 import com.sprout.budget.domain.transaction.TransactionId;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.Optional;
 
 public class UpdateTransactionCategoryUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(UpdateTransactionCategoryUseCase.class);
 
     private final TenantContextPort tenantContext;
     private final TransactionRepository transactionRepository;
@@ -42,6 +45,13 @@ public class UpdateTransactionCategoryUseCase {
         }
 
         Transaction updated = existing.get().withCategory(newCategoryId);
-        return Optional.of(transactionRepository.save(updated));
+        Transaction saved = transactionRepository.save(updated);
+        log.info(
+                "Transaction category updated tenant={} transactionId={} categoryId={}",
+                tenantId,
+                transactionId,
+                categoryId
+        );
+        return Optional.of(saved);
     }
 }

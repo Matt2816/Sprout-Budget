@@ -8,6 +8,8 @@ import com.sprout.budget.application.command.UpdateCategoryCommand;
 import com.sprout.budget.application.usecase.ManageCategoriesUseCase;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -27,6 +29,8 @@ import java.util.List;
 @Tag(name = "Categories")
 public class CategoryController {
 
+    private static final Logger log = LoggerFactory.getLogger(CategoryController.class);
+
     private final ManageCategoriesUseCase manageCategoriesUseCase;
 
     public CategoryController(ManageCategoriesUseCase manageCategoriesUseCase) {
@@ -35,6 +39,7 @@ public class CategoryController {
 
     @GetMapping
     public List<CategoryResponse> list() {
+        log.debug("Listing categories");
         return manageCategoriesUseCase.list().stream()
                 .map(CategoryResponse::from)
                 .toList();
@@ -42,15 +47,20 @@ public class CategoryController {
 
     @GetMapping("/{id}")
     public ResponseEntity<CategoryResponse> get(@PathVariable String id) {
+        log.debug("Fetching category id={}", id);
         return manageCategoriesUseCase.get(id)
                 .map(category -> ResponseEntity.ok(CategoryResponse.from(category)))
-                .orElse(ResponseEntity.notFound().build());
+                .orElseGet(() -> {
+                    log.info("Category not found id={}", id);
+                    return ResponseEntity.notFound().build();
+                });
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public CategoryResponse create(@Valid @RequestBody CreateCategoryRequest request) {
-        return CategoryResponse.from(manageCategoriesUseCase.create(
+        log.info("Creating category name={} slug={}", request.name(), request.slug());
+        CategoryResponse response = CategoryResponse.from(manageCategoriesUseCase.create(
                 new CreateCategoryCommand(
                         request.name(),
                         request.slug(),
@@ -59,6 +69,8 @@ public class CategoryController {
                         request.sortOrder()
                 )
         ));
+        log.info("Created category id={} name={}", response.id(), response.name());
+        return response;
     }
 
     @PutMapping("/{id}")
@@ -74,9 +86,16 @@ public class CategoryController {
                     request.color(),
                     request.sortOrder()
             ))
-                    .map(category -> ResponseEntity.ok(CategoryResponse.from(category)))
-                    .orElse(ResponseEntity.notFound().build());
+                    .map(category -> {
+                        log.info("Updated category id={}", id);
+                        return ResponseEntity.ok(CategoryResponse.from(category));
+                    })
+                    .orElseGet(() -> {
+                        log.info("Update failed, category not found id={}", id);
+                        return ResponseEntity.notFound().build();
+                    });
         } catch (IllegalArgumentException ex) {
+            log.warn("Update category rejected id={} reason={}", id, ex.getMessage());
             return ResponseEntity.badRequest().build();
         }
     }
@@ -84,10 +103,14 @@ public class CategoryController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable String id) {
         try {
-            return manageCategoriesUseCase.delete(id)
-                    ? ResponseEntity.noContent().build()
-                    : ResponseEntity.notFound().build();
+            if (manageCategoriesUseCase.delete(id)) {
+                log.info("Deleted category id={}", id);
+                return ResponseEntity.noContent().build();
+            }
+            log.info("Delete failed, category not found id={}", id);
+            return ResponseEntity.notFound().build();
         } catch (IllegalArgumentException ex) {
+            log.warn("Delete category rejected id={} reason={}", id, ex.getMessage());
             return ResponseEntity.badRequest().build();
         }
     }

@@ -11,12 +11,15 @@ import com.sprout.budget.domain.port.CategoryRepository;
 import com.sprout.budget.domain.port.MerchantRuleRepository;
 import com.sprout.budget.domain.service.MerchantCategorizationService;
 import com.sprout.budget.domain.tenant.TenantId;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
 public class ManageMerchantRulesUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(ManageMerchantRulesUseCase.class);
 
     private final TenantContextPort tenantContext;
     private final MerchantRuleRepository merchantRuleRepository;
@@ -73,7 +76,15 @@ public class ManageMerchantRulesUseCase {
                 Instant.now()
         );
 
-        return merchantRuleRepository.save(rule);
+        MerchantRule saved = merchantRuleRepository.save(rule);
+        log.info(
+                "Merchant rule created tenant={} ruleId={} pattern={} categoryId={}",
+                tenantId,
+                saved.id().value(),
+                saved.pattern(),
+                categoryId.value()
+        );
+        return saved;
     }
 
     public Optional<MerchantRule> update(String ruleId, UpdateMerchantRuleCommand command) {
@@ -117,10 +128,16 @@ public class ManageMerchantRulesUseCase {
             updated = updated.withEnabled(command.enabled());
         }
 
-        return Optional.of(merchantRuleRepository.save(updated));
+        MerchantRule saved = merchantRuleRepository.save(updated);
+        log.info("Merchant rule updated ruleId={}", saved.id().value());
+        return Optional.of(saved);
     }
 
     public boolean delete(String ruleId) {
-        return merchantRuleRepository.delete(MerchantRuleId.parse(ruleId));
+        boolean deleted = merchantRuleRepository.delete(MerchantRuleId.parse(ruleId));
+        if (deleted) {
+            log.info("Merchant rule deleted ruleId={}", ruleId);
+        }
+        return deleted;
     }
 }

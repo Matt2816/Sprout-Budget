@@ -16,13 +16,16 @@ import com.sprout.budget.domain.transaction.MerchantName;
 import com.sprout.budget.domain.transaction.Money;
 import com.sprout.budget.domain.transaction.Transaction;
 import com.sprout.budget.domain.transaction.TransactionId;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.time.Instant;
 import java.util.Currency;
 import java.util.List;
 import java.util.Optional;
 
 public class UpdateTransactionUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(UpdateTransactionUseCase.class);
 
     private final TenantContextPort tenantContext;
     private final TransactionRepository transactionRepository;
@@ -139,6 +142,8 @@ public class UpdateTransactionUseCase {
                 .updatedAt(Instant.now())
                 .build();
 
-        return Optional.of(transactionRepository.save(updated));
+        Transaction saved = transactionRepository.save(updated);
+        log.info("Transaction updated tenant={} transactionId={}", tenantId, transactionId);
+        return Optional.of(saved);
     }
 }

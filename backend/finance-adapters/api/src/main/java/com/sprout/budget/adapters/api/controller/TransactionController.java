@@ -41,8 +41,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.RestController;
-
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -53,6 +54,8 @@ import java.util.Optional;
 @RequestMapping("/api/v1/transactions")
 @Tag(name = "Transactions")
 public class TransactionController {
+
+    private static final Logger log = LoggerFactory.getLogger(TransactionController.class);
 
     private static final String CREATE_ENDPOINT = "POST /api/v1/transactions";
     private static final String WALLET_CAPTURE_ENDPOINT = "POST /api/v1/transactions/ingest/wallet";
@@ -97,6 +100,7 @@ public class TransactionController {
             @RequestParam(required = false) String cursor,
             @RequestParam(defaultValue = "50") int limit
     ) {
+        log.debug("Listing transactions cursor={} limit={}", cursor, limit);
         TransactionPageResult page = listTransactionsUseCase.list(cursor, limit);
         List<TransactionResponse> items = page.transactions().stream()
                 .map(TransactionResponse::from)
@@ -109,9 +113,13 @@ public class TransactionController {
 
     @GetMapping("/{id}")
     public ResponseEntity<TransactionResponse> get(@PathVariable String id) {
+        log.debug("Fetching transaction id={}", id);
         return getTransactionUseCase.get(id)
                 .map(tx -> ResponseEntity.ok(TransactionResponse.from(tx)))
-                .orElse(ResponseEntity.notFound().build());
+                .orElseGet(() -> {
+                    log.info("Transaction not found id={}", id);
+                    return ResponseEntity.notFound().build();
+                });
     }
 
     @PostMapping
@@ -122,11 +130,18 @@ public class TransactionController {
         Optional<ResponseEntity<IngestTransactionResponse>> cached =
                 replayIdempotent(idempotencyKey, CREATE_ENDPOINT);
         if (cached.isPresent()) {
+            log.info("Idempotent replay endpoint={} key={}", CREATE_ENDPOINT, idempotencyKey);
             return cached.get();
         }
 
         IngestTransactionResult result = createTransactionUseCase.create(toCreateCommand(request));
         ResponseEntity<IngestTransactionResponse> response = toIngestResponse(result);
+        log.info(
+                "Create transaction status={} merchant={} idempotencyKey={}",
+                result.status(),
+                request.merchant(),
+                idempotencyKey == null ? "-" : idempotencyKey
+        );
         storeIdempotent(idempotencyKey, CREATE_ENDPOINT, response);
         return response;
     }
@@ -138,18 +153,29 @@ public class TransactionController {
     ) {
         try {
             return updateTransactionUseCase.update(id, toUpdateCommand(request))
-                    .map(tx -> ResponseEntity.ok(TransactionResponse.from(tx)))
-                    .orElse(ResponseEntity.notFound().build());
+                    .map(tx -> {
+                        log.info("Updated transaction id={}", id);
+                        return ResponseEntity.ok(TransactionResponse.from(tx));
+                    })
+                    .orElseGet(() -> {
+                        log.info("Update failed, transaction not found id={}", id);
+                        return ResponseEntity.notFound().build();
+                    });
         } catch (IllegalArgumentException ex) {
+            log.warn("Update transaction rejected id={} reason={}", id, ex.getMessage());
             return ResponseEntity.badRequest().build();
         }
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable String id) {
-        return deleteTransactionUseCase.delete(id)
-                ? ResponseEntity.noContent().build()
-                : ResponseEntity.notFound().build();
+        boolean deleted = deleteTransactionUseCase.delete(id);
+        if (deleted) {
+            log.info("Deleted transaction id={}", id);
+            return ResponseEntity.noContent().build();
+        }
+        log.info("Delete failed, transaction not found id={}", id);
+        return ResponseEntity.notFound().build();
     }
 
     @PatchMapping("/{id}/category")
@@ -159,9 +185,16 @@ public class TransactionController {
     ) {
         try {
             return updateTransactionCategoryUseCase.updateCategory(id, request.categoryId())
-                    .map(tx -> ResponseEntity.ok(TransactionResponse.from(tx)))
-                    .orElse(ResponseEntity.notFound().build());
+                    .map(tx -> {
+                        log.info("Updated transaction category id={} categoryId={}", id, request.categoryId());
+                        return ResponseEntity.ok(TransactionResponse.from(tx));
+                    })
+                    .orElseGet(() -> {
+                        log.info("Category update failed, transaction not found id={}", id);
+                        return ResponseEntity.notFound().build();
+                    });
         } catch (IllegalArgumentException ex) {
+            log.warn("Category update rejected id={} reason={}", id, ex.getMessage());
             return ResponseEntity.badRequest().build();
         }
     }
@@ -172,7 +205,9 @@ public class TransactionController {
      */
     @GetMapping("/ingest/wallet/setup")
     public WalletCaptureSetupResponse walletCaptureSetup(HttpServletRequest request) {
-        return WalletCaptureSetupResponse.forBaseUrl(baseUrl(request));
+        String baseUrl = baseUrl(request);
+        log.debug("Wallet capture setup requested baseUrl={}", baseUrl);
+        return WalletCaptureSetupResponse.forBaseUrl(baseUrl);
     }
 
     @PostMapping("/ingest/wallet")
@@ -183,11 +218,18 @@ public class TransactionController {
         Optional<ResponseEntity<IngestTransactionResponse>> cached =
                 replayIdempotent(idempotencyKey, WALLET_CAPTURE_ENDPOINT);
         if (cached.isPresent()) {
+            log.info("Idempotent replay endpoint={} key={}", WALLET_CAPTURE_ENDPOINT, idempotencyKey);
             return cached.get();
         }
 
         IngestTransactionResult result = ingestTransactionsUseCase.ingestWalletCapture(toWalletCommand(request));
         ResponseEntity<IngestTransactionResponse> response = toIngestResponse(result);
+        log.info(
+                "Wallet capture ingest status={} merchant={} idempotencyKey={}",
+                result.status(),
+                request.merchant(),
+                idempotencyKey == null ? "-" : idempotencyKey
+        );
         storeIdempotent(idempotencyKey, WALLET_CAPTURE_ENDPOINT, response);
         return response;
     }
@@ -196,10 +238,17 @@ public class TransactionController {
     public ResponseEntity<WalletCaptureBatchResponse> ingestWalletCaptureBatch(
             @Valid @RequestBody List<@Valid WalletCaptureRequest> requests
     ) {
+        log.info("Wallet capture batch ingest count={}", requests.size());
         List<WalletCaptureCommand> commands = requests.stream().map(this::toWalletCommand).toList();
-        return ResponseEntity.ok(WalletCaptureBatchResponse.from(
-                ingestTransactionsUseCase.ingestWalletCaptureBatch(commands)
-        ));
+        var batchResult = ingestTransactionsUseCase.ingestWalletCaptureBatch(commands);
+        log.info(
+                "Wallet capture batch complete total={} created={} duplicates={} skipped={}",
+                batchResult.total(),
+                batchResult.created(),
+                batchResult.duplicates(),
+                batchResult.skipped()
+        );
+        return ResponseEntity.ok(WalletCaptureBatchResponse.from(batchResult));
     }
 
     private CreateTransactionCommand toCreateCommand(CreateTransactionRequest request) {

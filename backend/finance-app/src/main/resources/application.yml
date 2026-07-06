@@ -44,3 +44,7 @@ logging:
   level:
     root: INFO
     com.sprout.budget: DEBUG
+    com.sprout.budget.adapters.api.logging.RequestLoggingFilter: INFO
+    com.sprout.budget.adapters.api.error.ApiExceptionHandler: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %5p [sprout-budget-api] [%X{requestId:-}] [%X{tenantId:-}] %-40.40logger{39} : %m%n"

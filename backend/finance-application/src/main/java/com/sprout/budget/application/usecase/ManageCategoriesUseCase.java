@@ -8,13 +8,16 @@ import com.sprout.budget.domain.category.CategoryId;
 import com.sprout.budget.domain.port.CategoryRepository;
 import com.sprout.budget.domain.port.TransactionRepository;
 import com.sprout.budget.domain.tenant.TenantId;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
 public class ManageCategoriesUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(ManageCategoriesUseCase.class);
 
     private final TenantContextPort tenantContext;
     private final CategoryRepository categoryRepository;
@@ -63,7 +66,9 @@ public class ManageCategoriesUseCase {
                 false,
                 Instant.now()
         );
-        return categoryRepository.save(category);
+        Category saved = categoryRepository.save(category);
+        log.info("Category created tenant={} categoryId={} slug={}", tenantId, saved.id().value(), slug);
+        return saved;
     }
 
     public Optional<Category> update(String categoryId, UpdateCategoryCommand command) {
@@ -99,7 +104,9 @@ public class ManageCategoriesUseCase {
             updated = updated.withSortOrder(command.sortOrder());
         }
 
-        return Optional.of(categoryRepository.save(updated));
+        Category saved = categoryRepository.save(updated);
+        log.info("Category updated tenant={} categoryId={}", tenantId, id.value());
+        return Optional.of(saved);
     }
 
     public boolean delete(String categoryId) {
@@ -115,7 +122,11 @@ public class ManageCategoriesUseCase {
         if (transactionRepository.countByCategory(tenantId, id) > 0) {
             throw new IllegalArgumentException("Cannot delete category that is assigned to transactions");
         }
-        return categoryRepository.delete(tenantId, id);
+        boolean deleted = categoryRepository.delete(tenantId, id);
+        if (deleted) {
+            log.info("Category deleted tenant={} categoryId={}", tenantId, id.value());
+        }
+        return deleted;
     }
 
     private static String resolveSlug(String slug, String name) {

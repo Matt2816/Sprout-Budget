@@ -8,6 +8,8 @@ import com.sprout.budget.application.command.UpdateMerchantRuleCommand;
 import com.sprout.budget.application.usecase.ManageMerchantRulesUseCase;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -27,6 +29,8 @@ import java.util.List;
 @Tag(name = "Merchant Rules")
 public class MerchantRuleController {
 
+    private static final Logger log = LoggerFactory.getLogger(MerchantRuleController.class);
+
     private final ManageMerchantRulesUseCase manageMerchantRulesUseCase;
 
     public MerchantRuleController(ManageMerchantRulesUseCase manageMerchantRulesUseCase) {
@@ -35,6 +39,7 @@ public class MerchantRuleController {
 
     @GetMapping
     public List<MerchantRuleResponse> list() {
+        log.debug("Listing merchant rules");
         return manageMerchantRulesUseCase.listAll().stream()
                 .map(MerchantRuleResponse::from)
                 .toList();
@@ -42,15 +47,20 @@ public class MerchantRuleController {
 
     @GetMapping("/{id}")
     public ResponseEntity<MerchantRuleResponse> get(@PathVariable String id) {
+        log.debug("Fetching merchant rule id={}", id);
         return manageMerchantRulesUseCase.get(id)
                 .map(rule -> ResponseEntity.ok(MerchantRuleResponse.from(rule)))
-                .orElse(ResponseEntity.notFound().build());
+                .orElseGet(() -> {
+                    log.info("Merchant rule not found id={}", id);
+                    return ResponseEntity.notFound().build();
+                });
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public MerchantRuleResponse create(@Valid @RequestBody CreateMerchantRuleRequest request) {
-        return MerchantRuleResponse.from(manageMerchantRulesUseCase.create(
+        log.info("Creating merchant rule pattern={} categoryId={}", request.pattern(), request.categoryId());
+        MerchantRuleResponse response = MerchantRuleResponse.from(manageMerchantRulesUseCase.create(
                 new CreateMerchantRuleCommand(
                         request.pattern(),
                         request.categoryId(),
@@ -58,6 +68,8 @@ public class MerchantRuleController {
                         request.priority()
                 )
         ));
+        log.info("Created merchant rule id={} pattern={}", response.id(), response.pattern());
+        return response;
     }
 
     @PutMapping("/{id}")
@@ -73,17 +85,27 @@ public class MerchantRuleController {
                     request.priority(),
                     request.enabled()
             ))
-                    .map(rule -> ResponseEntity.ok(MerchantRuleResponse.from(rule)))
-                    .orElse(ResponseEntity.notFound().build());
+                    .map(rule -> {
+                        log.info("Updated merchant rule id={}", id);
+                        return ResponseEntity.ok(MerchantRuleResponse.from(rule));
+                    })
+                    .orElseGet(() -> {
+                        log.info("Update failed, merchant rule not found id={}", id);
+                        return ResponseEntity.notFound().build();
+                    });
         } catch (IllegalArgumentException ex) {
+            log.warn("Update merchant rule rejected id={} reason={}", id, ex.getMessage());
             return ResponseEntity.badRequest().build();
         }
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable String id) {
-        return manageMerchantRulesUseCase.delete(id)
-                ? ResponseEntity.noContent().build()
-                : ResponseEntity.notFound().build();
+        if (manageMerchantRulesUseCase.delete(id)) {
+            log.info("Deleted merchant rule id={}", id);
+            return ResponseEntity.noContent().build();
+        }
+        log.info("Delete failed, merchant rule not found id={}", id);
+        return ResponseEntity.notFound().build();
     }
 }
