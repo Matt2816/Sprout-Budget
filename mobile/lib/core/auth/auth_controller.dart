@@ -122,6 +122,8 @@ class AuthController extends ChangeNotifier {
     if (trimmed.isEmpty) return false;
 
     _serverUrl = trimmed.startsWith('http') ? trimmed : 'https://$trimmed';
+    _deploymentMode = DeploymentMode.selfHost;
+    _authRepository.refreshBaseUrl();
     SproutApiClient.instance.refreshBaseUrl();
     try {
       final config = await loadAuthConfig();
@@ -178,6 +180,7 @@ class AuthController extends ChangeNotifier {
     _deploymentMode = null;
     _email = null;
     _displayName = null;
+    _serverUrl = null;
     unawaited(_applyWalletCaptureCredentials());
     notifyListeners();
   }

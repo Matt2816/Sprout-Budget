@@ -10,11 +10,11 @@ abstract final class ApiConfig {
 
   static String get baseUrl {
     final auth = AuthController.instance;
-    if (auth.isSelfHost && auth.serverUrl != null && auth.serverUrl!.isNotEmpty) {
-      return _normalize(auth.serverUrl!);
-    }
     if (auth.isCloud) {
       return WalletCaptureBridge.cloudApiBaseUrl;
+    }
+    if (auth.serverUrl != null && auth.serverUrl!.isNotEmpty) {
+      return _normalize(auth.serverUrl!);
     }
     return defaultBaseUrl;
   }
