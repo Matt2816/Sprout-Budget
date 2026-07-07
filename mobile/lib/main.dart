@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
+import 'core/auth/auth_controller.dart';
 import 'core/routing/app_router.dart';
 import 'core/theme/sprout_theme.dart';
 import 'core/theme/theme_mode_controller.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AuthController.instance.initialize();
   runApp(const SproutApp());
 }
 

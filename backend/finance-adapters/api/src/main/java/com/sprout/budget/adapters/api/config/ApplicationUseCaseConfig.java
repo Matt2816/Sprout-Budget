@@ -99,12 +99,14 @@ public class ApplicationUseCaseConfig {
     @Bean
     ManageMerchantRulesUseCase manageMerchantRulesUseCase(
             TenantContextPort tenantContext,
+            com.sprout.budget.application.port.UserContextPort userContext,
             MerchantRuleRepository merchantRuleRepository,
             CategoryRepository categoryRepository,
             MerchantCategorizationService categorizationService
     ) {
         return new ManageMerchantRulesUseCase(
                 tenantContext,
+                userContext,
                 merchantRuleRepository,
                 categoryRepository,
                 categorizationService

@@ -1,0 +1,26 @@
+# Production same-origin gateway — Flutter web + API on one hostname.
+# Browsers see a single origin; CORS is not required.
+#
+# Usage:
+#   1. flutter build web  (from mobile/)
+#   2. Copy build/web/* to backend/deploy/web/
+#   3. docker compose --profile gateway up -d
+#   4. Open http://localhost:8090 and set server URL to http://localhost:8090
+
+:80 {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	handle /actuator/* {
+		reverse_proxy api:8080
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

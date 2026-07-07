@@ -198,6 +198,19 @@ class AppRouter {
     final isAuthRoute = location == AuthController.welcomePath ||
         location.startsWith('/auth/');
 
+    // Legacy backend without /auth/config — allow through when not enforced
+    if (auth.authConfig?.available == false) {
+      return null;
+    }
+
+    // Auth available but not enforced — show app with optional setup banner
+    if (auth.authConfig != null && !auth.authEnforced) {
+      if (isAuthRoute && auth.isAuthenticated) {
+        return '/';
+      }
+      return null;
+    }
+
     if (!auth.isAuthenticated) {
       return isAuthRoute ? null : AuthController.welcomePath;
     }

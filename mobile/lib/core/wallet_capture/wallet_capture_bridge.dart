@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/services.dart';
 
 /// Native iOS wallet capture bridge — App Intent queue, sync, and credentials.
@@ -6,10 +7,15 @@ abstract final class WalletCaptureBridge {
 
   static const cloudApiBaseUrl = 'https://api.sprout.budget';
 
+  /// Wallet capture is implemented on iOS only (Shortcuts / App Intents).
+  static bool get isSupported =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
   static Future<void> configure({
     required String baseUrl,
     String? authToken,
   }) async {
+    if (!isSupported) return;
     await _channel.invokeMethod<void>('configure', {
       'baseUrl': baseUrl,
       'authToken': authToken,
@@ -17,15 +23,20 @@ abstract final class WalletCaptureBridge {
   }
 
   static Future<void> clearCredentials() async {
+    if (!isSupported) return;
     await _channel.invokeMethod<void>('clearCredentials');
   }
 
   static Future<int> getPendingCount() async {
+    if (!isSupported) return 0;
     final count = await _channel.invokeMethod<int>('getPendingCount');
     return count ?? 0;
   }
 
   static Future<WalletCaptureSyncResult> syncNow() async {
+    if (!isSupported) {
+      return const WalletCaptureSyncResult(status: WalletCaptureSyncStatus.notConfigured);
+    }
     final result =
         await _channel.invokeMethod<Map<Object?, Object?>>('syncNow');
     if (result == null) {
@@ -35,11 +46,13 @@ abstract final class WalletCaptureBridge {
   }
 
   static Future<bool> isConfigured() async {
+    if (!isSupported) return false;
     final configured = await _channel.invokeMethod<bool>('isConfigured');
     return configured ?? false;
   }
 
   static Future<void> openShortcutsApp() async {
+    if (!isSupported) return;
     await _channel.invokeMethod<void>('openShortcutsApp');
   }
 }
@@ -93,6 +106,8 @@ Future<void> syncWalletCaptureCredentials({
   String? serverUrl,
   String? authToken,
 }) async {
+  if (!WalletCaptureBridge.isSupported) return;
+
   if (!isAuthenticated) {
     await WalletCaptureBridge.clearCredentials();
     return;

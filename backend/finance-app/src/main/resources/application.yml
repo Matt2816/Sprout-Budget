@@ -19,10 +19,36 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  forward-headers-strategy: framework
 
 sprout:
   deployment:
     mode: ${SPROUT_DEPLOYMENT_MODE:selfhost}
+  cors:
+    # Comma-separated in env: SPROUT_CORS_ALLOWED_ORIGIN_PATTERNS=http://localhost:*,https://app.sprout.budget
+    allowed-origin-patterns:
+      - http://localhost:*
+      - https://localhost:*
+      - http://127.0.0.1:*
+      - https://127.0.0.1:*
+      - http://[::1]:*
+      - https://[::1]:*
+  auth:
+    enforce: ${SPROUT_AUTH_ENFORCE:false}
+    jwt:
+      issuer: ${SPROUT_AUTH_JWT_ISSUER:https://sprout.budget}
+      access-token-ttl: ${SPROUT_AUTH_ACCESS_TTL:15m}
+      refresh-token-ttl: ${SPROUT_AUTH_REFRESH_TTL:30d}
+      reset-token-ttl: ${SPROUT_AUTH_RESET_TTL:1h}
+      signing-key: ${SPROUT_JWT_SIGNING_KEY:}
+    auth0:
+      enabled: ${SPROUT_AUTH0_ENABLED:false}
+      domain: ${AUTH0_DOMAIN:}
+      client-id: ${AUTH0_CLIENT_ID:}
+      client-secret: ${AUTH0_CLIENT_SECRET:}
+      audience: ${AUTH0_AUDIENCE:}
+      redirect-uri: ${AUTH0_REDIRECT_URI:}
+      mobile-deep-link: ${AUTH0_MOBILE_DEEP_LINK:https://app.sprout.budget/auth/callback}
 
 management:
   endpoints:

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -19,9 +20,12 @@ class SelfHostConnectScreen extends StatefulWidget {
 }
 
 class _SelfHostConnectScreenState extends State<SelfHostConnectScreen> {
-  final _urlController = TextEditingController(text: 'https://sprout.home');
+  final _urlController = TextEditingController(
+    text: kIsWeb ? 'http://localhost:8080' : 'https://sprout.home',
+  );
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _setupTokenController = TextEditingController();
 
   var _step = _SelfHostStep.url;
   var _busy = false;
@@ -33,6 +37,7 @@ class _SelfHostConnectScreenState extends State<SelfHostConnectScreen> {
     _urlController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _setupTokenController.dispose();
     super.dispose();
   }
 
@@ -68,6 +73,9 @@ class _SelfHostConnectScreenState extends State<SelfHostConnectScreen> {
     final ok = await AuthController.instance.authenticateSelfHost(
       email: _emailController.text,
       password: _passwordController.text,
+      setupToken: _setupTokenController.text.trim().isEmpty
+          ? null
+          : _setupTokenController.text.trim(),
     );
 
     if (!mounted) return;
@@ -308,6 +316,15 @@ class _SelfHostConnectScreenState extends State<SelfHostConnectScreen> {
             keyboardType: TextInputType.emailAddress,
           ),
         ),
+        if (AuthController.instance.authConfig?.setupRequired == true)
+          SproutFormField(
+            label: 'Setup token',
+            hint: 'From server logs on first boot',
+            child: SproutTextInput(
+              controller: _setupTokenController,
+              hintText: 'Paste setup token',
+            ),
+          ),
         SproutFormField(
           label: 'Password',
           child: SproutTextInput(

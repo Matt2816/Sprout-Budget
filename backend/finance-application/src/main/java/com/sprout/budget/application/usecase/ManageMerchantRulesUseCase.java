@@ -3,6 +3,8 @@ package com.sprout.budget.application.usecase;
 import com.sprout.budget.application.command.CreateMerchantRuleCommand;
 import com.sprout.budget.application.command.UpdateMerchantRuleCommand;
 import com.sprout.budget.application.port.TenantContextPort;
+import com.sprout.budget.application.port.UserContextPort;
+import com.sprout.budget.domain.auth.RoleName;
 import com.sprout.budget.domain.category.CategoryId;
 import com.sprout.budget.domain.merchant.MatchType;
 import com.sprout.budget.domain.merchant.MerchantRule;
@@ -22,17 +24,20 @@ public class ManageMerchantRulesUseCase {
     private static final Logger log = LoggerFactory.getLogger(ManageMerchantRulesUseCase.class);
 
     private final TenantContextPort tenantContext;
+    private final UserContextPort userContext;
     private final MerchantRuleRepository merchantRuleRepository;
     private final CategoryRepository categoryRepository;
     private final MerchantCategorizationService categorizationService;
 
     public ManageMerchantRulesUseCase(
             TenantContextPort tenantContext,
+            UserContextPort userContext,
             MerchantRuleRepository merchantRuleRepository,
             CategoryRepository categoryRepository,
             MerchantCategorizationService categorizationService
     ) {
         this.tenantContext = tenantContext;
+        this.userContext = userContext;
         this.merchantRuleRepository = merchantRuleRepository;
         this.categoryRepository = categoryRepository;
         this.categorizationService = categorizationService;
@@ -47,7 +52,8 @@ public class ManageMerchantRulesUseCase {
     }
 
     public Optional<MerchantRule> get(String ruleId) {
-        return merchantRuleRepository.findByIdIncludingGlobal(MerchantRuleId.parse(ruleId));
+        return merchantRuleRepository.findByIdIncludingGlobal(MerchantRuleId.parse(ruleId))
+                .filter(this::canAccess);
     }
 
     public MerchantRule create(CreateMerchantRuleCommand command) {
@@ -96,6 +102,10 @@ public class ManageMerchantRulesUseCase {
         }
 
         MerchantRule existing = existingOpt.get();
+        if (!canMutate(existing)) {
+            return Optional.empty();
+        }
+
         MerchantRule updated = existing;
 
         if (command.pattern() != null && !command.pattern().isBlank()) {
@@ -134,10 +144,28 @@ public class ManageMerchantRulesUseCase {
     }
 
     public boolean delete(String ruleId) {
+        Optional<MerchantRule> existing = merchantRuleRepository.findByIdIncludingGlobal(MerchantRuleId.parse(ruleId));
+        if (existing.isEmpty() || !canMutate(existing.get())) {
+            return false;
+        }
         boolean deleted = merchantRuleRepository.delete(MerchantRuleId.parse(ruleId));
         if (deleted) {
             log.info("Merchant rule deleted ruleId={}", ruleId);
         }
         return deleted;
+    }
+
+    private boolean canAccess(MerchantRule rule) {
+        if (rule.isGlobal()) {
+            return true;
+        }
+        return rule.tenantId().map(t -> t.equals(tenantContext.currentTenantId())).orElse(false);
+    }
+
+    private boolean canMutate(MerchantRule rule) {
+        if (rule.isGlobal()) {
+            return userContext.hasRole(RoleName.ADMIN);
+        }
+        return rule.tenantId().map(t -> t.equals(tenantContext.currentTenantId())).orElse(false);
     }
 }

@@ -18,8 +18,8 @@ services:
 
   api:
     build:
-      context: finance-app
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: backend/Dockerfile
     container_name: sprout-api
     depends_on:
       postgres:
@@ -31,9 +31,24 @@ services:
       SPRING_DATASOURCE_USERNAME: sprout
       SPROUT_DB_PASSWORD: ${SPROUT_DB_PASSWORD:-sprout}
       SPROUT_DEPLOYMENT_MODE: selfhost
+      SPROUT_AUTH_ENFORCE: "false"
       SERVER_PORT: 8080
     ports:
       - "8080:8080"
+
+  # Same-origin gateway for production-like local testing (no CORS).
+  # flutter build web && copy to deploy/web, then: docker compose --profile gateway up -d
+  gateway:
+    image: caddy:2-alpine
+    container_name: sprout-gateway
+    profiles: ["gateway"]
+    depends_on:
+      - api
+    ports:
+      - "8090:80"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy/web:/srv:ro
 
 volumes:
   sprout_pg_data:

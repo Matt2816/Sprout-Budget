@@ -1,5 +1,8 @@
 import 'package:dio/dio.dart';
 
+import '../auth/auth_controller.dart';
+import '../auth/auth_repository.dart';
+import '../auth/token_storage.dart';
 import 'api_config.dart';
 
 /// Shared HTTP client for Sprout Finance REST endpoints.
@@ -7,12 +10,13 @@ class SproutApiClient {
   SproutApiClient._() {
     _dio = Dio(
       BaseOptions(
-        baseUrl: ApiConfig.baseUrl,
+        baseUrl: ApiConfig.defaultBaseUrl,
         connectTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 30),
         headers: const {'Accept': 'application/json'},
       ),
     );
+    _dio.interceptors.add(_AuthInterceptor(_dio));
   }
 
   static final SproutApiClient instance = SproutApiClient._();
@@ -68,5 +72,48 @@ class SproutApiClient {
   Future<Response<T>> delete<T>(String path) {
     refreshBaseUrl();
     return _dio.delete<T>(path);
+  }
+}
+
+class _AuthInterceptor extends Interceptor {
+  _AuthInterceptor(this._dio);
+
+  final Dio _dio;
+  final AuthRepository _authRepository = AuthRepository();
+  bool _refreshing = false;
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+    final token = await TokenStorage.instance.accessToken;
+    if (token != null && token.isNotEmpty) {
+      options.headers['Authorization'] = 'Bearer $token';
+    }
+    handler.next(options);
+  }
+
+  @override
+  void onError(DioException err, ErrorInterceptorHandler handler) async {
+    if (err.response?.statusCode != 401 || _refreshing) {
+      return handler.next(err);
+    }
+    final refresh = await TokenStorage.instance.refreshToken;
+    if (refresh == null || refresh.isEmpty) {
+      await AuthController.instance.signOut();
+      return handler.next(err);
+    }
+    try {
+      _refreshing = true;
+      final tokens = await _authRepository.refresh(refresh);
+      await _authRepository.persistTokens(tokens);
+      final opts = err.requestOptions;
+      opts.headers['Authorization'] = 'Bearer ${tokens.accessToken}';
+      final response = await _dio.fetch(opts);
+      return handler.resolve(response);
+    } catch (_) {
+      await AuthController.instance.signOut();
+      return handler.next(err);
+    } finally {
+      _refreshing = false;
+    }
   }
 }

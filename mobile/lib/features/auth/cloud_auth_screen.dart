@@ -32,6 +32,7 @@ class _CloudAuthScreenState extends State<CloudAuthScreen> {
   void initState() {
     super.initState();
     _isSignIn = widget.signIn;
+    AuthController.instance.loadAuthConfig();
   }
 
   @override
@@ -138,7 +139,7 @@ class _CloudAuthScreenState extends State<CloudAuthScreen> {
             ),
             SproutFormField(
               label: 'Password',
-              hint: _isSignIn ? null : 'At least 8 characters',
+              hint: _isSignIn ? null : 'At least ${AuthController.instance.authConfig?.minPasswordLength ?? 10} characters',
               child: SproutTextInput(
                 controller: _passwordController,
                 hintText: '••••••••',
