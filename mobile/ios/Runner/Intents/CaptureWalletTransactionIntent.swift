@@ -8,36 +8,66 @@ struct CaptureWalletTransactionIntent: AppIntent {
     )
     static var openAppWhenRun: Bool = false
 
-    @Parameter(title: "Card Name")
-    var name: String?
+    @Parameter(
+        title: "Amount",
+        inputConnectionBehavior: .connectToPreviousIntentResult
+    )
+    var amount: String?
 
-    @Parameter(title: "Merchant")
+    @Parameter(
+        title: "Merchant",
+        inputConnectionBehavior: .connectToPreviousIntentResult
+    )
     var merchant: String?
 
-    @Parameter(title: "Amount")
-    var amount: String
+    @Parameter(
+        title: "Name",
+        inputConnectionBehavior: .connectToPreviousIntentResult
+    )
+    var name: String?
 
-    @Parameter(title: "Date")
-    var date: String
+    @Parameter(
+        title: "Card",
+        inputConnectionBehavior: .connectToPreviousIntentResult
+    )
+    var card: String?
 
-    @Parameter(title: "Location")
+    @Parameter(
+        title: "Location",
+        inputConnectionBehavior: .connectToPreviousIntentResult
+    )
     var location: String?
+
+    @Parameter(
+        title: "Date",
+        inputConnectionBehavior: .connectToPreviousIntentResult
+    )
+    var date: String?
 
     static var parameterSummary: some ParameterSummary {
         Summary("Capture \(\.$amount) at \(\.$merchant)") {
             \.$name
+            \.$card
             \.$location
+            \.$date
         }
     }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let payload = WalletCapturePayload(
-            name: name,
-            merchant: merchant,
+        guard let payload = WalletCaptureIntentResolver.resolve(
             amount: amount,
+            merchant: merchant,
+            name: name,
+            card: card,
             date: date,
             location: location
-        )
+        ) else {
+            return .result(
+                dialog: IntentDialog(
+                    stringLiteral: "Could not read Wallet transaction details. Remove and re-add the Capture Wallet Transaction action so fields connect to Shortcut Input."
+                )
+            )
+        }
 
         let idempotencyKey = UUID().uuidString
         let result = await WalletCaptureSyncService.shared.captureOnlineOrEnqueue(

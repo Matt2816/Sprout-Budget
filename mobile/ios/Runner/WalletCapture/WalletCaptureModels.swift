@@ -74,3 +74,77 @@ enum WalletCaptureSyncResult: Equatable {
     case offline
     case notConfigured
 }
+
+/// Resolves Wallet automation Shortcut Input into the ingest payload.
+enum WalletCaptureIntentResolver {
+    static func resolve(
+        amount: String?,
+        merchant: String?,
+        name: String?,
+        card: String?,
+        date: String?,
+        location: String?
+    ) -> WalletCapturePayload? {
+        guard let normalizedAmount = normalizeAmount(amount) else {
+            return nil
+        }
+
+        let payload = WalletCapturePayload(
+            name: firstNonEmpty(name, card),
+            merchant: trim(merchant),
+            amount: normalizedAmount,
+            date: resolveDate(date),
+            location: trim(location)
+        )
+
+        return payload.hasMerchantOrName ? payload : nil
+    }
+
+    static func normalizeAmount(_ raw: String?) -> String? {
+        guard let trimmed = trim(raw) else { return nil }
+
+        let cleaned = trimmed
+            .replacingOccurrences(of: "$", with: "")
+            .replacingOccurrences(of: ",", with: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard !cleaned.isEmpty,
+              cleaned.range(of: #"^-?\d+(\.\d+)?$"#, options: .regularExpression) != nil else {
+            return nil
+        }
+
+        return cleaned
+    }
+
+    static func resolveDate(_ raw: String?) -> String {
+        if let trimmed = trim(raw) {
+            return trimmed
+        }
+        return defaultWalletDateString()
+    }
+
+    static func defaultWalletDateString(now: Date = Date()) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.dateFormat = "MMMM d, yyyy 'at' h:mm:ss a"
+        let base = formatter.string(from: now)
+        let timeZone = TimeZone.current.abbreviation() ?? "UTC"
+        return "\(base) \(timeZone)"
+    }
+
+    private static func firstNonEmpty(_ values: String?...) -> String? {
+        for value in values {
+            if let trimmed = trim(value) {
+                return trimmed
+            }
+        }
+        return nil
+    }
+
+    private static func trim(_ value: String?) -> String? {
+        guard let value else { return nil }
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+}

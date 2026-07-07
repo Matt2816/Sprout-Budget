@@ -133,6 +133,50 @@ final class WalletCaptureTests: XCTestCase {
         XCTAssertEqual(store.pendingCount(), 0)
     }
 
+    func testIntentResolverBuildsPayloadFromWalletFields() {
+        let payload = WalletCaptureIntentResolver.resolve(
+            amount: "$12.34",
+            merchant: "Coffee Shop",
+            name: "Visa",
+            card: nil,
+            date: "January 15, 2026 at 3:45:12 PM EST",
+            location: "123 Main St"
+        )
+
+        XCTAssertNotNil(payload)
+        XCTAssertEqual(payload?.amount, "12.34")
+        XCTAssertEqual(payload?.merchant, "Coffee Shop")
+        XCTAssertEqual(payload?.name, "Visa")
+        XCTAssertEqual(payload?.location, "123 Main St")
+    }
+
+    func testIntentResolverFallsBackToCardName() {
+        let payload = WalletCaptureIntentResolver.resolve(
+            amount: "4.50",
+            merchant: "Target",
+            name: nil,
+            card: "Amex",
+            date: nil,
+            location: nil
+        )
+
+        XCTAssertEqual(payload?.name, "Amex")
+        XCTAssertFalse(payload?.date.isEmpty ?? true)
+    }
+
+    func testIntentResolverRejectsMissingAmount() {
+        let payload = WalletCaptureIntentResolver.resolve(
+            amount: nil,
+            merchant: "Store",
+            name: "Visa",
+            card: nil,
+            date: nil,
+            location: nil
+        )
+
+        XCTAssertNil(payload)
+    }
+
     func testPayloadRequiresMerchantOrName() {
         let invalid = WalletCapturePayload(
             name: nil,
