@@ -53,9 +53,10 @@ class AuthController extends ChangeNotifier {
 
   bool get authEnforced => _authConfig?.enforce ?? false;
 
-  /// Bootstrap: load stored tokens, refresh if possible, fetch auth config.
+  /// Bootstrap: load stored session, refresh tokens if possible.
   Future<void> initialize() async {
     if (_initialized) return;
+    await _restorePersistedSession();
     try {
       final refresh = await TokenStorage.instance.refreshToken;
       if (refresh != null && refresh.isNotEmpty) {
@@ -64,12 +65,23 @@ class AuthController extends ChangeNotifier {
         _isAuthenticated = true;
         _email = tokens.email;
         _displayName = tokens.displayName;
+        _syncApiBaseUrls();
       }
     } catch (_) {
       await TokenStorage.instance.clear();
+      _isAuthenticated = false;
+      _deploymentMode = null;
+      _serverUrl = null;
     }
     _initialized = true;
     notifyListeners();
+  }
+
+  /// Call before cloud auth API requests so [ApiConfig] targets Sprout Cloud.
+  void prepareForCloudAuth() {
+    _deploymentMode = DeploymentMode.cloud;
+    _serverUrl = null;
+    _syncApiBaseUrls();
   }
 
   Future<AuthConfig> loadAuthConfig({String? serverUrl}) async {
@@ -123,8 +135,7 @@ class AuthController extends ChangeNotifier {
 
     _serverUrl = trimmed.startsWith('http') ? trimmed : 'https://$trimmed';
     _deploymentMode = DeploymentMode.selfHost;
-    _authRepository.refreshBaseUrl();
-    SproutApiClient.instance.refreshBaseUrl();
+    _syncApiBaseUrls();
     try {
       final config = await loadAuthConfig();
       return config.available;
@@ -189,13 +200,40 @@ class AuthController extends ChangeNotifier {
 
   Future<void> _applyTokens(AuthTokenResponse tokens, DeploymentMode mode) async {
     await _authRepository.persistTokens(tokens);
+    await TokenStorage.instance.saveSession(
+      deploymentMode: mode.name,
+      serverUrl: mode == DeploymentMode.selfHost ? _serverUrl : null,
+    );
     _deploymentMode = mode;
     _email = tokens.email;
     _displayName = tokens.displayName ?? tokens.email?.split('@').first;
     _isAuthenticated = true;
     _showSetupBanner = false;
+    _syncApiBaseUrls();
     await _applyWalletCaptureCredentials(authToken: tokens.accessToken);
     notifyListeners();
+  }
+
+  Future<void> _restorePersistedSession() async {
+    final storedUrl = await TokenStorage.instance.serverUrl;
+    final storedMode = await TokenStorage.instance.deploymentMode;
+    if (storedUrl != null && storedUrl.isNotEmpty) {
+      _serverUrl = storedUrl;
+    }
+    switch (storedMode) {
+      case 'cloud':
+        _deploymentMode = DeploymentMode.cloud;
+      case 'selfHost':
+        _deploymentMode = DeploymentMode.selfHost;
+      default:
+        break;
+    }
+    _syncApiBaseUrls();
+  }
+
+  void _syncApiBaseUrls() {
+    _authRepository.refreshBaseUrl();
+    SproutApiClient.instance.refreshBaseUrl();
   }
 
   Future<void> _applyWalletCaptureCredentials({String? authToken}) async {

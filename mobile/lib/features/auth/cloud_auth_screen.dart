@@ -32,6 +32,7 @@ class _CloudAuthScreenState extends State<CloudAuthScreen> {
   void initState() {
     super.initState();
     _isSignIn = widget.signIn;
+    AuthController.instance.prepareForCloudAuth();
     AuthController.instance.loadAuthConfig();
   }
 
