@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import '../auth/auth_controller.dart';
 import '../auth/auth_repository.dart';
 import '../auth/token_storage.dart';
+import '../wallet_capture/wallet_capture_bridge.dart';
 import 'api_config.dart';
 
 /// Shared HTTP client for Sprout Finance REST endpoints.
@@ -96,6 +97,24 @@ class _AuthInterceptor extends Interceptor {
     if (err.response?.statusCode != 401 || _refreshing) {
       return handler.next(err);
     }
+
+    await WalletCaptureBridge.reconcileNativeSessionTokens();
+    final reconciledAccess = await TokenStorage.instance.accessToken;
+    if (reconciledAccess != null && reconciledAccess.isNotEmpty) {
+      try {
+        final opts = err.requestOptions;
+        opts.headers['Authorization'] = 'Bearer $reconciledAccess';
+        final response = await _dio.fetch(opts);
+        return handler.resolve(response);
+      } on DioException catch (retryErr) {
+        if (retryErr.response?.statusCode != 401) {
+          return handler.next(retryErr);
+        }
+      } catch (_) {
+        // Fall through to Dart refresh when native reconciliation did not recover auth.
+      }
+    }
+
     final refresh = await TokenStorage.instance.refreshToken;
     if (refresh == null || refresh.isEmpty) {
       await AuthController.instance.signOut();
@@ -105,6 +124,13 @@ class _AuthInterceptor extends Interceptor {
       _refreshing = true;
       final tokens = await _authRepository.refresh(refresh);
       await _authRepository.persistTokens(tokens);
+      await syncWalletCaptureCredentials(
+        isAuthenticated: AuthController.instance.isAuthenticated,
+        isSelfHost: AuthController.instance.isSelfHost,
+        serverUrl: AuthController.instance.serverUrl,
+        authToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+      );
       final opts = err.requestOptions;
       opts.headers['Authorization'] = 'Bearer ${tokens.accessToken}';
       final response = await _dio.fetch(opts);

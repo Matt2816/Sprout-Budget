@@ -111,6 +111,7 @@ final class WalletCaptureSyncService {
         }
 
         if WalletCaptureConfig.isConfigured,
+           WalletCaptureConfig.hasAuthCredentials,
            pathMonitor.currentPath.status == .satisfied {
             do {
                 let result = try await apiClient.postSingle(
@@ -125,24 +126,58 @@ final class WalletCaptureSyncService {
                 case 422:
                     let message = result.response?.message ?? "Could not save transaction."
                     return (false, message)
+                case 401:
+                    return enqueueOffline(
+                        payload: payload,
+                        idempotencyKey: idempotencyKey,
+                        message: "Saved offline — open Sprout Budget to refresh sign-in, then sync."
+                    )
                 default:
                     break
                 }
             } catch let error as WalletCaptureApiError {
-                if case .httpError(let statusCode) = error, statusCode < 500 {
+                switch error {
+                case .unauthorized:
+                    return enqueueOffline(
+                        payload: payload,
+                        idempotencyKey: idempotencyKey,
+                        message: "Saved offline — open Sprout Budget and sign in to sync."
+                    )
+                case .httpError(let statusCode) where statusCode < 500:
                     return (false, error.localizedDescription)
+                default:
+                    break
                 }
             } catch {
                 // Network or server errors fall through to offline queue.
             }
         }
 
+        if WalletCaptureConfig.isConfigured, !WalletCaptureConfig.hasAuthCredentials {
+            return enqueueOffline(
+                payload: payload,
+                idempotencyKey: idempotencyKey,
+                message: "Saved offline — open Sprout Budget and sign in to sync."
+            )
+        }
+
+        return enqueueOffline(
+            payload: payload,
+            idempotencyKey: idempotencyKey,
+            message: WalletCaptureConfig.isConfigured
+                ? "Saved offline — will sync automatically."
+                : "Saved offline — sign in to Sprout Budget to sync."
+        )
+    }
+
+    private func enqueueOffline(
+        payload: WalletCapturePayload,
+        idempotencyKey: String,
+        message: String
+    ) -> (savedOnline: Bool, message: String) {
         do {
             _ = try queueStore.enqueue(idempotencyKey: idempotencyKey, payload: payload)
-            if WalletCaptureConfig.isConfigured {
-                return (false, "Saved offline — will sync automatically.")
-            }
-            return (false, "Saved offline — sign in to Sprout Budget to sync.")
+            return (false, message)
         } catch {
             return (false, "Could not save transaction offline.")
         }

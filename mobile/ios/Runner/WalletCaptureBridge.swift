@@ -2,13 +2,29 @@ import Flutter
 import UIKit
 
 public final class WalletCaptureBridgePlugin: NSObject, FlutterPlugin {
+    private static var callbackChannel: FlutterMethodChannel?
+
     public static func register(with registrar: FlutterPluginRegistrar) {
         let channel = FlutterMethodChannel(
             name: "com.sprout.budget/wallet_capture",
             binaryMessenger: registrar.messenger()
         )
+        callbackChannel = channel
         let instance = WalletCaptureBridgePlugin()
         registrar.addMethodCallDelegate(instance, channel: channel)
+    }
+
+    /// Push rotated tokens to Flutter when native wallet capture refreshed without the app.
+    static func notifyTokensRefreshed(accessToken: String, refreshToken: String) {
+        DispatchQueue.main.async {
+            callbackChannel?.invokeMethod(
+                "onTokensRefreshed",
+                arguments: [
+                    "accessToken": accessToken,
+                    "refreshToken": refreshToken,
+                ]
+            )
+        }
     }
 
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -20,11 +36,19 @@ public final class WalletCaptureBridgePlugin: NSObject, FlutterPlugin {
                 return
             }
             let authToken = args["authToken"] as? String
-            WalletCaptureConfig.configure(baseUrl: baseUrl, authToken: authToken)
+            let refreshToken = args["refreshToken"] as? String
+            WalletCaptureConfig.configure(
+                baseUrl: baseUrl,
+                authToken: authToken,
+                refreshToken: refreshToken
+            )
             Task {
                 _ = await WalletCaptureSyncService.shared.syncPending()
             }
             result(nil)
+
+        case "getSessionTokens":
+            result(Self.encodeSessionTokens())
 
         case "clearCredentials":
             WalletCaptureConfig.clearCredentials()
@@ -51,6 +75,17 @@ public final class WalletCaptureBridgePlugin: NSObject, FlutterPlugin {
         default:
             result(FlutterMethodNotImplemented)
         }
+    }
+
+    private static func encodeSessionTokens() -> [String: String?] {
+        let access = WalletCaptureConfig.authToken?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let refresh = WalletCaptureConfig.refreshToken?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return [
+            "accessToken": access?.isEmpty == false ? access : nil,
+            "refreshToken": refresh?.isEmpty == false ? refresh : nil,
+        ]
     }
 
     private static func encodeSyncResult(_ syncResult: WalletCaptureSyncResult) -> [String: Any] {

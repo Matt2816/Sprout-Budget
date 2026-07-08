@@ -64,7 +64,7 @@ struct CaptureWalletTransactionIntent: AppIntent {
         ) else {
             return .result(
                 dialog: IntentDialog(
-                    stringLiteral: "Could not read Wallet transaction details. Remove and re-add the Capture Wallet Transaction action so fields connect to Shortcut Input."
+                    stringLiteral: "Wallet fields are not mapped. In Shortcuts, tap Amount and Merchant, choose Shortcut Input, then pick Amount and Merchant. Turn off Show When Run."
                 )
             )
         }

@@ -56,7 +56,9 @@ class AuthController extends ChangeNotifier {
   /// Bootstrap: load stored session, refresh tokens if possible.
   Future<void> initialize() async {
     if (_initialized) return;
+    WalletCaptureBridge.ensureHandlerRegistered();
     await _restorePersistedSession();
+    await WalletCaptureBridge.reconcileNativeSessionTokens();
     try {
       final refresh = await TokenStorage.instance.refreshToken;
       if (refresh != null && refresh.isNotEmpty) {
@@ -66,6 +68,10 @@ class AuthController extends ChangeNotifier {
         _email = tokens.email;
         _displayName = tokens.displayName;
         _syncApiBaseUrls();
+        await _applyWalletCaptureCredentials(
+          authToken: tokens.accessToken,
+          refreshToken: tokens.refreshToken,
+        );
       }
     } catch (_) {
       await TokenStorage.instance.clear();
@@ -210,7 +216,10 @@ class AuthController extends ChangeNotifier {
     _isAuthenticated = true;
     _showSetupBanner = false;
     _syncApiBaseUrls();
-    await _applyWalletCaptureCredentials(authToken: tokens.accessToken);
+    await _applyWalletCaptureCredentials(
+      authToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+    );
     notifyListeners();
   }
 
@@ -236,17 +245,31 @@ class AuthController extends ChangeNotifier {
     SproutApiClient.instance.refreshBaseUrl();
   }
 
-  Future<void> _applyWalletCaptureCredentials({String? authToken}) async {
+  Future<void> _applyWalletCaptureCredentials({
+    String? authToken,
+    String? refreshToken,
+  }) async {
     try {
       final token = authToken ?? await TokenStorage.instance.accessToken;
+      final refresh = refreshToken ?? await TokenStorage.instance.refreshToken;
       await syncWalletCaptureCredentials(
         isAuthenticated: _isAuthenticated,
         isSelfHost: isSelfHost,
         serverUrl: _serverUrl,
         authToken: token,
+        refreshToken: refresh,
       );
     } catch (_) {
       // Wallet capture is iOS-only; auth must not fail if the bridge is unavailable.
     }
   }
+
+  /// Pull native-rotated tokens into Dart, then push the unified session back to native.
+  Future<void> reconcileWalletCaptureSession() async {
+    await WalletCaptureBridge.reconcileNativeSessionTokens();
+    await _applyWalletCaptureCredentials();
+  }
+
+  /// Push the latest session tokens to native wallet capture (Shortcuts / App Intents).
+  Future<void> syncWalletCaptureSession() => _applyWalletCaptureCredentials();
 }

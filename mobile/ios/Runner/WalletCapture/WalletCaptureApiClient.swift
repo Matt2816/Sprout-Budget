@@ -13,6 +13,20 @@ final class WalletCaptureApiClient {
         payload: WalletCapturePayload,
         idempotencyKey: String
     ) async throws -> (statusCode: Int, response: WalletCaptureIngestResponse?) {
+        try await ensureAuthHeader()
+        return try await postSingle(payload: payload, idempotencyKey: idempotencyKey, allowRefreshRetry: true)
+    }
+
+    func postBatch(payloads: [WalletCapturePayload]) async throws -> WalletCaptureBatchResponse {
+        try await ensureAuthHeader()
+        return try await postBatch(payloads: payloads, allowRefreshRetry: true)
+    }
+
+    private func postSingle(
+        payload: WalletCapturePayload,
+        idempotencyKey: String,
+        allowRefreshRetry: Bool
+    ) async throws -> (statusCode: Int, response: WalletCaptureIngestResponse?) {
         guard let url = WalletCaptureConfig.walletCaptureURL() else {
             throw WalletCaptureApiError.notConfigured
         }
@@ -30,11 +44,22 @@ final class WalletCaptureApiClient {
             throw WalletCaptureApiError.invalidResponse
         }
 
+        if http.statusCode == 401, allowRefreshRetry, await WalletCaptureTokenRefresher.refreshAccessToken() {
+            return try await postSingle(
+                payload: payload,
+                idempotencyKey: idempotencyKey,
+                allowRefreshRetry: false
+            )
+        }
+
         let decoded = try? JSONDecoder().decode(WalletCaptureIngestResponse.self, from: data)
         return (http.statusCode, decoded)
     }
 
-    func postBatch(payloads: [WalletCapturePayload]) async throws -> WalletCaptureBatchResponse {
+    private func postBatch(
+        payloads: [WalletCapturePayload],
+        allowRefreshRetry: Bool
+    ) async throws -> WalletCaptureBatchResponse {
         guard let url = WalletCaptureConfig.walletCaptureBatchURL() else {
             throw WalletCaptureApiError.notConfigured
         }
@@ -52,11 +77,27 @@ final class WalletCaptureApiClient {
         guard let http = response as? HTTPURLResponse else {
             throw WalletCaptureApiError.invalidResponse
         }
+
+        if http.statusCode == 401, allowRefreshRetry, await WalletCaptureTokenRefresher.refreshAccessToken() {
+            return try await postBatch(payloads: payloads, allowRefreshRetry: false)
+        }
+
         guard (200 ... 299).contains(http.statusCode) else {
             throw WalletCaptureApiError.httpError(statusCode: http.statusCode)
         }
 
         return try JSONDecoder().decode(WalletCaptureBatchResponse.self, from: data)
+    }
+
+    private func ensureAuthHeader() async throws {
+        let access = WalletCaptureConfig.authToken?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !access.isEmpty {
+            return
+        }
+        guard await WalletCaptureTokenRefresher.refreshAccessToken() else {
+            throw WalletCaptureApiError.unauthorized
+        }
     }
 
     private func applyAuth(_ request: inout URLRequest) {
@@ -67,8 +108,50 @@ final class WalletCaptureApiClient {
     }
 }
 
+enum WalletCaptureTokenRefresher {
+    static func refreshAccessToken() async -> Bool {
+        guard let refreshToken = WalletCaptureConfig.refreshToken?
+            .trimmingCharacters(in: .whitespacesAndNewlines),
+              !refreshToken.isEmpty,
+              let baseUrl = WalletCaptureConfig.apiBaseUrl else {
+            return false
+        }
+
+        guard let url = URL(string: "\(WalletCaptureConfig.normalizedBaseUrl(baseUrl))/api/v1/auth/refresh") else {
+            return false
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: ["refreshToken": refreshToken])
+        request.timeoutInterval = 15
+
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+                return false
+            }
+            guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let accessToken = json["accessToken"] as? String,
+                  let rotatedRefresh = json["refreshToken"] as? String else {
+                return false
+            }
+            WalletCaptureConfig.updateTokens(accessToken: accessToken, refreshToken: rotatedRefresh)
+            WalletCaptureBridgePlugin.notifyTokensRefreshed(
+                accessToken: accessToken,
+                refreshToken: rotatedRefresh
+            )
+            return true
+        } catch {
+            return false
+        }
+    }
+}
+
 enum WalletCaptureApiError: Error, LocalizedError {
     case notConfigured
+    case unauthorized
     case invalidResponse
     case httpError(statusCode: Int)
 
@@ -76,6 +159,8 @@ enum WalletCaptureApiError: Error, LocalizedError {
         switch self {
         case .notConfigured:
             return "Wallet capture is not configured. Sign in to Sprout Budget first."
+        case .unauthorized:
+            return "Wallet capture is not authorized. Open Sprout Budget and sign in."
         case .invalidResponse:
             return "Invalid server response."
         case .httpError(let statusCode):

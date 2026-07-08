@@ -384,7 +384,7 @@ class _ShortcutsPanelState extends State<_ShortcutsPanel> {
       const SproutToastData(
         title: 'Set up Wallet capture',
         subtitle:
-            'Create a Personal Automation: Wallet transaction → Capture Wallet Transaction in Sprout. Optionally add Wi‑Fi → Sync Pending Wallet.',
+            'Automation → Transaction → Run Immediately. Add Capture Wallet Transaction, then map Amount and Merchant to Shortcut Input. Turn off Show When Run.',
         kind: SproutToastKind.info,
       ),
     );
@@ -486,7 +486,7 @@ class _ShortcutsPanelState extends State<_ShortcutsPanel> {
         ),
         const SizedBox(height: 12),
         Text(
-          'Sprout saves wallet taps offline when Wi‑Fi or cellular is unavailable, then syncs automatically when you reconnect. Category is optional — Sprout auto-categorizes from the merchant.',
+          'One-time setup: tap each field (Amount, Merchant, Name, Card), choose Shortcut Input, then pick the matching Wallet field. Mapped fields show as blue variables, not gray placeholders. Turn off Show When Run so payments run silently. Test with a small Apple Pay purchase or by tapping a configured Wallet card.',
           style: SproutFonts.body(
             fontSize: 12,
             color: colors.inkSoft,

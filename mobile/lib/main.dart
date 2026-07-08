@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'core/auth/auth_controller.dart';
@@ -12,8 +14,32 @@ Future<void> main() async {
 }
 
 /// Bootstrap shell — feature modules land in Phase 1 sprints.
-class SproutApp extends StatelessWidget {
+class SproutApp extends StatefulWidget {
   const SproutApp({super.key});
+
+  @override
+  State<SproutApp> createState() => _SproutAppState();
+}
+
+class _SproutAppState extends State<SproutApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(AuthController.instance.reconcileWalletCaptureSession());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

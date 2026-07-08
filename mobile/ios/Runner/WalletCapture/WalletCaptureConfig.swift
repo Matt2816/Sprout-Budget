@@ -6,6 +6,7 @@ enum WalletCaptureConfig {
     static let keychainService = "com.example.sproutMobile.walletCapture"
     static let apiBaseUrlKey = "apiBaseUrl"
     static let authTokenKey = "authToken"
+    static let refreshTokenKey = "refreshToken"
     static let bgTaskIdentifier = "com.example.sproutMobile.walletCaptureSync"
 
     static var isConfigured: Bool {
@@ -16,6 +17,12 @@ enum WalletCaptureConfig {
         return URL(string: normalizedBaseUrl(baseUrl)) != nil
     }
 
+    static var hasAuthCredentials: Bool {
+        let access = authToken?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let refresh = refreshToken?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return !access.isEmpty || !refresh.isEmpty
+    }
+
     static var apiBaseUrl: String? {
         readKeychain(key: apiBaseUrlKey)
     }
@@ -24,14 +31,25 @@ enum WalletCaptureConfig {
         readKeychain(key: authTokenKey)
     }
 
-    static func configure(baseUrl: String, authToken: String?) {
+    static var refreshToken: String? {
+        readKeychain(key: refreshTokenKey)
+    }
+
+    static func configure(baseUrl: String, authToken: String?, refreshToken: String?) {
         writeKeychain(key: apiBaseUrlKey, value: normalizedBaseUrl(baseUrl))
         writeKeychain(key: authTokenKey, value: authToken ?? "")
+        writeKeychain(key: refreshTokenKey, value: refreshToken ?? "")
+    }
+
+    static func updateTokens(accessToken: String, refreshToken: String) {
+        writeKeychain(key: authTokenKey, value: accessToken)
+        writeKeychain(key: refreshTokenKey, value: refreshToken)
     }
 
     static func clearCredentials() {
         deleteKeychain(key: apiBaseUrlKey)
         deleteKeychain(key: authTokenKey)
+        deleteKeychain(key: refreshTokenKey)
     }
 
     static func normalizedBaseUrl(_ baseUrl: String) -> String {
