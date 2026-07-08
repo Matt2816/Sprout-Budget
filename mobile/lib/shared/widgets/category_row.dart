@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/theme/sprout_colors.dart';
 import '../../core/theme/sprout_fonts.dart';
+import '../../core/utils/money_format.dart';
 import 'budget_bar.dart';
 import 'sprout_icon_button.dart';
 
@@ -35,7 +35,6 @@ class CategoryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.sproutColors;
-    final formatter = NumberFormat('#,##0', 'en_US');
     final fraction = limit > 0 ? (spent / limit).clamp(0.0, 1.0) : 0.0;
     final fillColor = switch (status) {
       BudgetFillStatus.ok => colors.income,
@@ -78,14 +77,14 @@ class CategoryRow extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '\$${formatter.format(spent)} spent',
+                        '${formatCurrencyCompact(spent)} spent',
                         style: SproutFonts.mono(
                           fontSize: 10.5,
                           color: colors.inkSoft,
                         ),
                       ),
                       Text(
-                        'of \$${formatter.format(limit)}',
+                        'of ${formatCurrencyCompact(limit)}',
                         style: SproutFonts.mono(
                           fontSize: 10.5,
                           color: colors.inkSoft,
@@ -113,7 +112,7 @@ class CategoryRow extends StatelessWidget {
                   if (overAmount != null) ...[
                     const SizedBox(height: 5),
                     Text(
-                      '\$${overAmount!.toStringAsFixed(0)} over budget',
+                      formatOverBudget(overAmount!),
                       style: SproutFonts.body(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,

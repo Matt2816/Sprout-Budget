@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/theme/sprout_colors.dart';
 import '../../core/theme/sprout_fonts.dart';
+import '../../core/utils/money_format.dart';
 import '../../shared/widgets/form_nav_bar.dart';
 import '../../shared/widgets/segmented_control.dart';
 import '../../shared/widgets/sprout_button.dart';
@@ -159,7 +160,7 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
               child: SproutTextInput(
                 controller: _amountController,
                 amountStyle: true,
-                hintText: '\$0.00',
+                hintText: currencyInputHint(),
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
                 onChanged: (_) => setState(() {}),

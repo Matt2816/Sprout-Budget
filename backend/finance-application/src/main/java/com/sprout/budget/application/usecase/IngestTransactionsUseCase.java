@@ -2,6 +2,7 @@ package com.sprout.budget.application.usecase;
 
 import com.sprout.budget.application.command.IngestTransactionCommand;
 import com.sprout.budget.application.command.WalletCaptureCommand;
+import com.sprout.budget.application.config.CurrencyResolver;
 import com.sprout.budget.application.port.TenantContextPort;
 import com.sprout.budget.application.port.WalletNoteParserPort;
 import com.sprout.budget.application.result.IngestBatchResult;
@@ -28,15 +29,19 @@ import com.sprout.budget.domain.transaction.Transaction;
 import com.sprout.budget.domain.transaction.TransactionSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 
 public class IngestTransactionsUseCase {
 
     private static final Logger log = LoggerFactory.getLogger(IngestTransactionsUseCase.class);
+    static final int MAX_BULK_IMPORT_ROWS = 25_000;
 
     private final TenantContextPort tenantContext;
     private final TransactionRepository transactionRepository;
@@ -46,6 +51,7 @@ public class IngestTransactionsUseCase {
     private final DedupeService dedupeService;
     private final MerchantCategorizationService categorizationService;
     private final WalletNoteParserPort walletNoteParser;
+    private final CurrencyResolver currencyResolver;
 
     public IngestTransactionsUseCase(
             TenantContextPort tenantContext,
@@ -55,7 +61,8 @@ public class IngestTransactionsUseCase {
             MerchantNormalizer merchantNormalizer,
             DedupeService dedupeService,
             MerchantCategorizationService categorizationService,
-            WalletNoteParserPort walletNoteParser
+            WalletNoteParserPort walletNoteParser,
+            CurrencyResolver currencyResolver
     ) {
         this.tenantContext = tenantContext;
         this.transactionRepository = transactionRepository;
@@ -65,6 +72,7 @@ public class IngestTransactionsUseCase {
         this.dedupeService = dedupeService;
         this.categorizationService = categorizationService;
         this.walletNoteParser = walletNoteParser;
+        this.currencyResolver = currencyResolver;
     }
 
     public IngestTransactionResult ingest(IngestTransactionCommand command) {
@@ -79,7 +87,7 @@ public class IngestTransactionsUseCase {
             return IngestTransactionResult.skipped("Amount and transaction date are required");
         }
 
-        Money money = Money.usd(command.amount());
+        Money money = resolveMoney(command.amount(), command.currency());
         String normalized = merchantNormalizer.normalize(command.merchant());
         MerchantName merchant = MerchantName.of(command.merchant(), normalized);
 
@@ -91,8 +99,9 @@ public class IngestTransactionsUseCase {
                 command.description(),
                 command.location()
         );
+        DedupeFingerprint storedFingerprint = resolveStoredFingerprint(command, fingerprint);
 
-        Optional<Transaction> existing = findExisting(tenantId, fingerprint, command);
+        Optional<Transaction> existing = findExisting(tenantId, fingerprint, storedFingerprint, command);
         if (existing.isPresent()) {
             log.info(
                     "Ingest duplicate tenant={} merchant={} existingTransactionId={}",
@@ -107,6 +116,8 @@ public class IngestTransactionsUseCase {
         CategoryId categoryId = command.explicitCategoryId() != null
                 ? command.explicitCategoryId()
                 : categorizationService.categorize(merchant, rules).orElse(null);
+
+        ConfidenceLevel confidenceLevel = resolveConfidenceLevel(command, categoryId);
 
         Optional<DedupeFingerprint> walletLegacy = dedupeService.walletLegacyFingerprint(
                 command.description(),
@@ -124,8 +135,8 @@ public class IngestTransactionsUseCase {
                 .merchant(merchant)
                 .transactionDate(command.transactionDate())
                 .source(command.source())
-                .confidenceLevel(command.confidenceLevel())
-                .dedupeFingerprint(fingerprint)
+                .confidenceLevel(confidenceLevel)
+                .dedupeFingerprint(storedFingerprint)
                 .walletLegacyFingerprint(walletLegacy.orElse(null))
                 .categoryId(categoryId)
                 .externalId(command.externalId())
@@ -135,24 +146,9 @@ public class IngestTransactionsUseCase {
                 .updatedAt(Instant.now())
                 .build();
 
-        if (command.externalId() != null && !command.externalId().isBlank()) {
-            DedupeFingerprint externalFp = DedupeFingerprint.external(command.externalId());
-            Optional<Transaction> externalDuplicate =
-                    transactionRepository.findByDedupeFingerprint(tenantId, externalFp);
-            if (externalDuplicate.isPresent()) {
-                log.info(
-                        "Ingest duplicate by externalId tenant={} externalId={} existingTransactionId={}",
-                        tenantId,
-                        command.externalId(),
-                        externalDuplicate.get().id().value()
-                );
-                return IngestTransactionResult.duplicate(externalDuplicate.get());
-            }
-        }
-
         Transaction saved = transactionRepository.save(transaction);
 
-        if (command.confidenceLevel() == ConfidenceLevel.LOW_REVIEW) {
+        if (confidenceLevel == ConfidenceLevel.LOW_REVIEW) {
             log.info(
                     "Ingest review tenant={} transactionId={} merchant={} source={}",
                     tenantId,
@@ -336,8 +332,24 @@ public class IngestTransactionsUseCase {
     private Optional<Transaction> findExisting(
             TenantId tenantId,
             DedupeFingerprint fingerprint,
+            DedupeFingerprint storedFingerprint,
             IngestTransactionCommand command
     ) {
+        if (command.externalId() != null && !command.externalId().isBlank()) {
+            Optional<Transaction> byExternal = transactionRepository.findByDedupeFingerprint(
+                    tenantId,
+                    DedupeFingerprint.external(command.externalId())
+            );
+            if (byExternal.isPresent()) {
+                return byExternal;
+            }
+        }
+
+        Optional<Transaction> byStored = transactionRepository.findByDedupeFingerprint(tenantId, storedFingerprint);
+        if (byStored.isPresent()) {
+            return byStored;
+        }
+
         Optional<Transaction> byStandard = transactionRepository.findByDedupeFingerprint(tenantId, fingerprint);
         if (byStandard.isPresent()) {
             return byStandard;
@@ -346,10 +358,77 @@ public class IngestTransactionsUseCase {
         return dedupeService.walletLegacyFingerprint(
                 command.description(),
                 command.merchant(),
-                Money.usd(command.amount()),
+                resolveMoney(command.amount(), command.currency()),
                 command.transactionDate(),
                 command.location()
         ).flatMap(walletFp -> transactionRepository.findByWalletLegacyFingerprint(tenantId, walletFp));
+    }
+
+    private Money resolveMoney(BigDecimal amount, String currency) {
+        return currencyResolver.toMoney(amount, currency);
+    }
+
+    private static DedupeFingerprint resolveStoredFingerprint(
+            IngestTransactionCommand command,
+            DedupeFingerprint standardFingerprint
+    ) {
+        if (command.externalId() != null && !command.externalId().isBlank()) {
+            return DedupeFingerprint.external(command.externalId());
+        }
+        return standardFingerprint;
+    }
+
+    private static ConfidenceLevel resolveConfidenceLevel(
+            IngestTransactionCommand command,
+            CategoryId categoryId
+    ) {
+        if (command.source() == TransactionSource.IMPORT) {
+            return categoryId != null ? ConfidenceLevel.HIGH : ConfidenceLevel.LOW_REVIEW;
+        }
+        return command.confidenceLevel();
+    }
+
+    /**
+     * Ingest a single row as part of a bulk import batch. Intra-batch duplicates are skipped
+     * without aborting the transaction; validation failures throw to roll back the whole batch.
+     */
+    public IngestTransactionResult ingestBulkRow(
+            IngestTransactionCommand command,
+            Set<String> batchFingerprints
+    ) {
+        if (command.merchant() == null || command.merchant().isBlank()) {
+            throw new IllegalArgumentException("Merchant is required");
+        }
+        if (command.amount() == null || command.transactionDate() == null) {
+            throw new IllegalArgumentException("Amount and transaction date are required");
+        }
+
+        Money money = resolveMoney(command.amount(), command.currency());
+        DedupeFingerprint fingerprint = dedupeService.computeFingerprint(
+                command.merchant(),
+                money,
+                command.transactionDate(),
+                command.source(),
+                command.description(),
+                command.location()
+        );
+        DedupeFingerprint storedFingerprint = resolveStoredFingerprint(command, fingerprint);
+        String batchKey = storedFingerprint.value();
+
+        if (batchFingerprints.contains(batchKey)) {
+            return IngestTransactionResult.duplicate(null);
+        }
+
+        IngestTransactionResult result = ingest(command);
+        if ("duplicate".equals(result.status())) {
+            return result;
+        }
+        if ("skipped".equals(result.status())) {
+            throw new IllegalArgumentException(result.message());
+        }
+
+        batchFingerprints.add(batchKey);
+        return result;
     }
 
     private static String formatNote(ParsedWalletNote note) {

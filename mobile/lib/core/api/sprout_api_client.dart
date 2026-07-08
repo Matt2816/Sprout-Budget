@@ -42,13 +42,16 @@ class SproutApiClient {
     String path, {
     Object? data,
     Map<String, dynamic>? queryParameters,
+    Options? options,
   }) {
     refreshBaseUrl();
     return _dio.post<T>(
       path,
       data: data,
       queryParameters: queryParameters,
-      options: Options(contentType: Headers.jsonContentType),
+      options: (options ?? Options()).copyWith(
+        contentType: Headers.jsonContentType,
+      ),
     );
   }
 

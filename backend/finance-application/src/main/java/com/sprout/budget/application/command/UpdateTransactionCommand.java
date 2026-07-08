@@ -23,9 +23,4 @@ public record UpdateTransactionCommand(
         CategoryId explicitCategoryId,
         boolean recategorize
 ) {
-    public UpdateTransactionCommand {
-        if (currency == null || currency.isBlank()) {
-            currency = "USD";
-        }
-    }
 }

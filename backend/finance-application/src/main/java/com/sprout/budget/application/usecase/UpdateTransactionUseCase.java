@@ -1,6 +1,7 @@
 package com.sprout.budget.application.usecase;
 
 import com.sprout.budget.application.command.UpdateTransactionCommand;
+import com.sprout.budget.application.config.CurrencyResolver;
 import com.sprout.budget.application.port.TenantContextPort;
 import com.sprout.budget.domain.category.CategoryId;
 import com.sprout.budget.domain.merchant.MerchantRule;
@@ -19,7 +20,6 @@ import com.sprout.budget.domain.transaction.TransactionId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.time.Instant;
-import java.util.Currency;
 import java.util.List;
 import java.util.Optional;
 
@@ -34,6 +34,7 @@ public class UpdateTransactionUseCase {
     private final MerchantNormalizer merchantNormalizer;
     private final DedupeService dedupeService;
     private final MerchantCategorizationService categorizationService;
+    private final CurrencyResolver currencyResolver;
 
     public UpdateTransactionUseCase(
             TenantContextPort tenantContext,
@@ -42,7 +43,8 @@ public class UpdateTransactionUseCase {
             MerchantRuleRepository merchantRuleRepository,
             MerchantNormalizer merchantNormalizer,
             DedupeService dedupeService,
-            MerchantCategorizationService categorizationService
+            MerchantCategorizationService categorizationService,
+            CurrencyResolver currencyResolver
     ) {
         this.tenantContext = tenantContext;
         this.transactionRepository = transactionRepository;
@@ -51,6 +53,7 @@ public class UpdateTransactionUseCase {
         this.merchantNormalizer = merchantNormalizer;
         this.dedupeService = dedupeService;
         this.categorizationService = categorizationService;
+        this.currencyResolver = currencyResolver;
     }
 
     public Optional<Transaction> update(String transactionId, UpdateTransactionCommand command) {
@@ -65,9 +68,7 @@ public class UpdateTransactionUseCase {
 
         Transaction existing = existingOpt.get();
         String merchant = command.merchant() != null ? command.merchant() : existing.merchant().raw();
-        Money money = command.amount() != null
-                ? new Money(command.amount(), Currency.getInstance(command.currency()))
-                : existing.amount();
+        Money money = resolveUpdatedAmount(command, existing.amount());
         var transactionDate = command.transactionDate() != null
                 ? command.transactionDate()
                 : existing.transactionDate();
@@ -145,5 +146,15 @@ public class UpdateTransactionUseCase {
         Transaction saved = transactionRepository.save(updated);
         log.info("Transaction updated tenant={} transactionId={}", tenantId, transactionId);
         return Optional.of(saved);
+    }
+
+    private Money resolveUpdatedAmount(UpdateTransactionCommand command, Money existingAmount) {
+        if (command.amount() == null) {
+            return existingAmount;
+        }
+        if (command.currency() != null && !command.currency().isBlank()) {
+            return currencyResolver.toMoney(command.amount(), command.currency());
+        }
+        return new Money(command.amount(), existingAmount.currency());
     }
 }

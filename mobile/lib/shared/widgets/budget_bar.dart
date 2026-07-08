@@ -82,7 +82,7 @@ class BudgetBar extends StatelessWidget {
           if (overAmount != null) ...[
             const SizedBox(height: 5),
             Text(
-              '\$${overAmount!.toStringAsFixed(0)} over budget',
+              formatOverBudget(overAmount!),
               style: SproutFonts.body(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w600,

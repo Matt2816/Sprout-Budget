@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/api/category_repository.dart';
+import '../../core/utils/money_format.dart';
 import '../../core/theme/sprout_colors.dart';
 import '../../core/theme/sprout_fonts.dart';
 import '../../shared/widgets/color_picker_row.dart';
@@ -176,7 +177,7 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
               child: SproutTextInput(
                 controller: _budgetController,
                 amountStyle: true,
-                hintText: '\$0.00',
+                hintText: currencyInputHint(),
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
                 onChanged: (_) => setState(() {}),

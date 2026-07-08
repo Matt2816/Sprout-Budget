@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sprout Budget — Import statement flow (Wireframe v0.1)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+  :root{
+    --paper:#FAF7F1; --card:#FFFFFF; --ink:#211F1D; --ink-soft:#6B6560; --hair:#E5DFD5;
+    --navy:#2B3A55; --navy-deep:#1C2740; --income:#1E8A6E; --income-tint:#E4F3EE;
+    --expense:#C1502E; --expense-tint:#FBEAE3; --gold:#D4A24C; --gold-tint:#F3EEE0;
+    --plum:#6B4B6E; --plum-tint:#EDEAF0; --slate:#5C7285; --slate-tint:#EAEEF1;
+    --ghost:#EFEAE1; --ghost-line:#DED7CB;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{
+    background:radial-gradient(circle, var(--hair) 1px, transparent 1px) 0 0/22px 22px, var(--paper);
+    font-family:'Inter',system-ui,sans-serif; color:var(--ink); padding:56px 40px 90px; overflow-x:auto;
+    -webkit-font-smoothing:antialiased;
+  }
+  .page{ max-width:1780px; margin:0 auto; }
+  header{ max-width:820px; margin-bottom:30px; }
+  .eyebrow{ font-family:'IBM Plex Mono',monospace; font-size:12px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-soft); margin-bottom:14px; display:flex; align-items:center; gap:10px; }
+  .eyebrow .dot{ width:6px; height:6px; border-radius:50%; background:var(--navy); }
+  h1{ font-family:'Fraunces',serif; font-size:36px; line-height:1.08; margin-bottom:14px; letter-spacing:-.01em; }
+  header p{ color:var(--ink-soft); font-size:15px; line-height:1.6; max-width:680px; }
+  header p b{ color:var(--ink); }
+
+  .legend{ display:flex; flex-wrap:wrap; gap:10px 22px; margin-top:22px; padding:15px 20px; background:var(--card); border:1px solid var(--hair); border-radius:12px; align-items:center; }
+  .legend-item{ display:flex; align-items:center; gap:8px; font-size:12px; color:var(--ink-soft); }
+  .legend-item b{ color:var(--ink); font-weight:600; }
+  .legend-sw{ width:24px; height:14px; border-radius:4px; flex-shrink:0; }
+  .legend-sw.laneA{ background:var(--slate-tint); border:1px solid var(--slate); }
+  .legend-sw.laneB{ background:var(--plum-tint); border:1px solid var(--plum); }
+  .legend-sw.async{ background:var(--gold-tint); border:1px solid var(--gold); }
+  .legend-sw.line{ height:0; border-top:2px solid var(--navy); border-radius:0; }
+  .legend-sw.line.dash{ border-top:2px dashed var(--ink-soft); }
+
+  /* ---- flow grid ---- */
+  .flow{ display:flex; flex-wrap:wrap; gap:52px 40px; margin-top:52px; align-items:flex-start; }
+  .frame{ width:264px; }
+  .frame-cap{ display:flex; align-items:center; gap:9px; margin-bottom:12px; min-height:24px; }
+  .step-badge{ width:23px; height:23px; border-radius:50%; background:var(--navy); color:#fff; font-family:'IBM Plex Mono',monospace; font-size:10.5px; font-weight:600; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .step-badge.entry{ background:var(--gold); color:var(--ink); }
+  .step-badge.laneA{ background:var(--slate); }
+  .step-badge.laneB{ background:var(--plum); }
+  .step-badge.result{ background:var(--income); }
+  .frame-cap .name{ font-size:13.5px; font-weight:600; }
+  .frame-cap .lane{ font-family:'IBM Plex Mono',monospace; font-size:9px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:#fff; border-radius:5px; padding:2px 7px; margin-left:auto; }
+  .frame-cap .lane.a{ background:var(--slate); }
+  .frame-cap .lane.b{ background:var(--plum); }
+
+  .phone{ width:264px; background:var(--ink); border-radius:30px; padding:10px; box-shadow:0 22px 44px -22px rgba(28,39,64,.4); }
+  .screen{ position:relative; width:100%; height:530px; background:var(--paper); border-radius:22px; overflow:hidden; display:flex; flex-direction:column; }
+  .screen.laneA{ background:linear-gradient(var(--slate-tint),var(--slate-tint)) top/100% 4px no-repeat, var(--paper); }
+  .screen.laneB{ background:linear-gradient(var(--plum-tint),var(--plum-tint)) top/100% 4px no-repeat, var(--paper); }
+  .notch{ position:absolute; top:8px; left:50%; transform:translateX(-50%); width:74px; height:16px; background:var(--ink); border-radius:11px; z-index:5; }
+  .statusbar{ display:flex; justify-content:space-between; padding:9px 16px 0; font-family:'IBM Plex Mono',monospace; font-size:9px; color:var(--ink-soft); }
+  .navrow{ display:flex; align-items:center; gap:8px; padding:8px 15px 6px; }
+  .navrow .back{ font-size:15px; color:var(--ink-soft); width:20px; }
+  .navrow .ttl{ font-size:13px; font-weight:700; flex:1; }
+  .navrow .cancel{ font-size:11px; color:var(--expense); font-weight:600; }
+  .body{ flex:1; padding:4px 15px 8px; overflow:hidden; display:flex; flex-direction:column; }
+  .home{ width:90px; height:4px; border-radius:3px; background:var(--ink); opacity:.3; margin:6px auto 8px; }
+
+  /* wireframe primitives */
+  .g-line{ height:9px; border-radius:3px; background:var(--ghost); margin-bottom:6px; }
+  .g-line.sm{ height:7px; }
+  .g-block{ background:var(--ghost); border-radius:8px; }
+  .ghost-ico{ width:34px; height:34px; border-radius:9px; background:var(--ghost); flex-shrink:0; display:flex; align-items:center; justify-content:center; color:var(--ink-soft); font-size:13px; }
+  .lbl-mono{ font-family:'IBM Plex Mono',monospace; font-size:8px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-soft); }
+
+  .card-w{ background:var(--card); border:1px solid var(--hair); border-radius:12px; padding:12px; }
+  .card-w + .card-w{ margin-top:10px; }
+
+  .cta{ background:var(--navy); color:#fff; border-radius:10px; padding:11px; text-align:center; font-size:12px; font-weight:600; }
+  .cta.ghost{ background:var(--card); color:var(--ink); border:1px solid var(--hair); }
+  .cta.income{ background:var(--income); }
+  .cta.danger{ background:var(--expense); }
+  .cta.disabled{ background:var(--hair); color:var(--ink-soft); }
+  .map-drop.unset{ border-color:var(--expense); border-style:dashed; color:var(--expense); }
+  .confirm-tab{ width:26px; height:28px; border-radius:7px; border:1px solid var(--income); background:var(--income-tint); color:var(--income); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; flex-shrink:0; margin-left:6px; }
+  .map-note{ font-size:9px; color:var(--ink-soft); font-style:italic; padding:5px 0 0; line-height:1.4; }
+
+  .badge-fmt{ display:inline-flex; font-family:'IBM Plex Mono',monospace; font-size:8.5px; font-weight:600; color:var(--slate); background:var(--slate-tint); border:1px solid var(--slate); border-radius:5px; padding:3px 6px; }
+  .badge-fmt.b{ color:var(--plum); background:var(--plum-tint); border-color:var(--plum); }
+
+  /* progress */
+  .prog-track{ height:6px; border-radius:4px; background:var(--hair); overflow:hidden; }
+  .prog-fill{ height:100%; border-radius:4px; background:var(--navy); }
+  .prog-indeterminate{ height:6px; border-radius:4px; background:var(--hair); position:relative; overflow:hidden; }
+  .prog-indeterminate::after{ content:''; position:absolute; left:12%; top:0; width:42%; height:100%; background:var(--navy); border-radius:4px; }
+  .spinner-ring{ width:52px; height:52px; border-radius:50%; border:5px solid var(--hair); border-top-color:var(--navy); margin:0 auto; }
+
+  /* tabular grid (Lane A) */
+  .grid-prev{ border:1px solid var(--hair); border-radius:9px; overflow:hidden; background:var(--card); }
+  .grid-head{ display:grid; grid-template-columns:1fr 1fr 1.2fr; background:var(--slate-tint); }
+  .grid-head span{ padding:6px 7px; font-family:'IBM Plex Mono',monospace; font-size:8px; font-weight:600; color:var(--slate); border-right:1px dashed var(--ghost-line); text-transform:uppercase; }
+  .grid-row{ display:grid; grid-template-columns:1fr 1fr 1.2fr; border-top:1px solid var(--hair); }
+  .grid-row span{ padding:6px 7px; font-family:'IBM Plex Mono',monospace; font-size:8px; color:var(--ink-soft); border-right:1px dashed var(--ghost-line); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .grid-scroll-hint{ font-family:'IBM Plex Mono',monospace; font-size:8px; color:var(--slate); text-align:right; margin-top:5px; }
+
+  /* mapping rows */
+  .map-row{ display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px dashed var(--hair); }
+  .map-row:last-child{ border-bottom:none; }
+  .map-target{ font-size:11px; font-weight:600; width:66px; flex-shrink:0; }
+  .req-dot{ color:var(--expense); font-weight:700; }
+  .map-drop{ flex:1; height:28px; border:1px solid var(--hair); border-radius:7px; background:var(--card); display:flex; align-items:center; justify-content:space-between; padding:0 8px; font-family:'IBM Plex Mono',monospace; font-size:9px; color:var(--ink-soft); }
+  .map-drop .chev{ color:var(--slate); }
+  .map-drop.set{ border-color:var(--slate); }
+  .map-drop.ignore{ opacity:.5; font-style:italic; }
+  .pill-match{ flex:1; height:28px; border-radius:7px; background:var(--plum-tint); border:1px solid var(--plum); display:flex; align-items:center; justify-content:space-between; padding:0 8px; font-family:'IBM Plex Mono',monospace; font-size:9px; color:var(--plum); }
+  .pill-match .auto{ font-size:7.5px; letter-spacing:.04em; }
+
+  .seg{ display:flex; background:var(--card); border:1px solid var(--hair); border-radius:9px; padding:3px; gap:3px; }
+  .seg span{ flex:1; text-align:center; font-size:10px; font-weight:600; padding:7px 4px; border-radius:6px; color:var(--ink-soft); }
+  .seg span.on{ background:var(--navy); color:#fff; }
+
+  .toggle-mini{ width:36px; height:21px; border-radius:14px; background:var(--hair); position:relative; flex-shrink:0; }
+  .toggle-mini.on{ background:var(--navy); }
+  .toggle-mini::after{ content:''; position:absolute; top:2px; left:2px; width:17px; height:17px; border-radius:50%; background:#fff; }
+  .toggle-mini.on::after{ left:17px; }
+
+  .flag-row{ display:flex; align-items:center; gap:8px; padding:7px 9px; border:1px solid var(--expense); background:var(--expense-tint); border-radius:8px; margin-bottom:6px; }
+  .flag-row .n{ font-family:'IBM Plex Mono',monospace; font-size:9px; font-weight:600; color:var(--expense); flex-shrink:0; }
+  .flag-row .why{ font-size:10px; color:var(--ink); flex:1; }
+
+  .result-check{ width:56px; height:56px; border-radius:50%; background:var(--income-tint); border:2px solid var(--income); color:var(--income); display:flex; align-items:center; justify-content:center; margin:0 auto 12px; font-size:26px; }
+  .result-check.err{ background:var(--expense-tint); border-color:var(--expense); color:var(--expense); }
+
+  .dup-row{ display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px dashed var(--hair); font-size:10px; }
+  .dup-row .m{ color:var(--ink); font-weight:600; }
+  .dup-row .against{ color:var(--ink-soft); font-family:'IBM Plex Mono',monospace; font-size:8.5px; }
+
+  /* transaction-style review row (matches app list) */
+  .txr{ display:flex; align-items:center; gap:9px; padding:8px 0; border-bottom:1px solid var(--hair); }
+  .txr:last-child{ border-bottom:none; }
+  .txr .ic{ width:28px; height:28px; border-radius:8px; background:var(--ghost); flex-shrink:0; }
+  .txr .mid{ flex:1; min-width:0; }
+  .txr .nm{ font-size:11px; font-weight:600; }
+  .txr .sub{ font-size:9px; color:var(--ink-soft); font-family:'IBM Plex Mono',monospace; margin-top:1px; }
+  .txr .amt{ font-family:'IBM Plex Mono',monospace; font-size:11px; font-weight:600; flex-shrink:0; }
+  .txr .amt.inc{ color:var(--income); }
+  .txr .amt.exp{ color:var(--expense); }
+
+  /* Transactions screen (Activity tab) */
+  .navrow.tx-nav{ justify-content:space-between; }
+  .nav-add{ width:26px; height:26px; border-radius:8px; background:var(--navy); color:#fff; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:600; flex-shrink:0; box-shadow:0 0 0 3px var(--slate-tint); }
+  .search-w{ display:flex; align-items:center; gap:7px; padding:7px 10px; background:var(--card); border:1px solid var(--hair); border-radius:9px; margin-bottom:8px; }
+  .search-w .ico{ width:12px; height:12px; border-radius:50%; border:1.5px solid var(--ink-soft); flex-shrink:0; opacity:.6; }
+  .search-w .ph{ font-size:10px; color:var(--ink-soft); }
+  .filter-chips{ display:flex; gap:5px; overflow:hidden; margin-bottom:6px; }
+  .filter-chips span{ font-size:8.5px; font-weight:600; padding:4px 7px; border-radius:14px; border:1px solid var(--hair); background:var(--card); color:var(--ink-soft); white-space:nowrap; }
+  .filter-chips span.on{ background:var(--navy); color:#fff; border-color:var(--navy); }
+  .date-lbl{ font-family:'IBM Plex Mono',monospace; font-size:7.5px; font-weight:600; letter-spacing:.06em; color:var(--ink-soft); margin:6px 0 2px; }
+  .tabbar-w{ display:flex; border-top:1px solid var(--hair); background:var(--card); padding:5px 2px 2px; flex-shrink:0; }
+  .tabbar-w .tab{ flex:1; text-align:center; font-size:7px; color:var(--ink-soft); padding:2px 0; }
+  .tabbar-w .tab.on{ color:var(--navy); font-weight:700; }
+  .tabbar-w .tab .ic{ width:14px; height:14px; border-radius:4px; background:var(--ghost); margin:0 auto 2px; }
+  .tabbar-w .tab.on .ic{ background:var(--slate-tint); }
+
+  /* action chooser sheet */
+  .sheet-wrap{ position:absolute; inset:0; z-index:8; display:flex; flex-direction:column; justify-content:flex-end; }
+  .sheet-scrim{ position:absolute; inset:0; background:rgba(20,17,14,.42); }
+  .sheet{ position:relative; z-index:1; background:var(--card); border-top:1px solid var(--hair); border-radius:18px 18px 0 0; padding:14px 0 16px; box-shadow:0 -12px 30px -14px rgba(28,39,64,.3); }
+  .sheet-handle{ width:34px; height:4px; border-radius:3px; background:var(--hair); margin:0 auto 14px; }
+  .sheet-opts{ display:flex; flex-direction:column; gap:8px; padding:0 20px; }
+  .sheet-opt{ display:flex; align-items:center; gap:10px; padding:11px 14px; background:var(--card); border:1px solid var(--hair); border-radius:12px; min-height:44px; }
+  .sheet-opt.primary{ border-color:var(--navy); box-shadow:0 0 0 1px var(--navy); }
+  .sheet-opt .opt-ico{ width:32px; height:32px; border-radius:9px; background:var(--ghost); display:flex; align-items:center; justify-content:center; font-size:13px; color:var(--ink-soft); flex-shrink:0; }
+  .sheet-opt.primary .opt-ico{ background:var(--navy); color:#fff; }
+  .sheet-opt .opt-txt{ flex:1; min-width:0; }
+  .sheet-opt .opt-txt .t{ font-size:11.5px; font-weight:600; }
+  .sheet-opt .opt-txt .s{ font-size:9px; color:var(--ink-soft); margin-top:1px; font-family:'IBM Plex Mono',monospace; }
+  .sheet-opt .chev{ color:var(--slate); font-size:14px; }
+  .sheet-opt.primary .chev{ color:var(--navy); }
+
+  .profile-row{ display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--hair); }
+  .profile-row .pin{ font-family:'IBM Plex Mono',monospace; font-size:8px; color:#fff; background:var(--slate); border-radius:4px; padding:2px 5px; }
+  .profile-row .pin.b{ background:var(--plum); }
+  .profile-row .pmid{ flex:1; }
+  .profile-row .pnm{ font-size:11.5px; font-weight:600; }
+  .profile-row .pmeta{ font-size:9px; color:var(--ink-soft); font-family:'IBM Plex Mono',monospace; margin-top:1px; }
+  .swipe-hint{ font-size:8.5px; color:var(--expense); font-family:'IBM Plex Mono',monospace; }
+
+  /* exit dialog frame */
+  .dialog-bg{ position:absolute; inset:0; background:rgba(20,17,14,.42); display:flex; align-items:center; justify-content:center; padding:22px; }
+  .dialog{ background:var(--card); border-radius:16px; padding:18px; text-align:center; width:100%; box-shadow:0 20px 44px -14px rgba(0,0,0,.4); }
+  .dialog .dt{ font-family:'Fraunces',serif; font-size:15px; font-weight:600; margin-bottom:7px; }
+  .dialog .db{ font-size:11px; color:var(--ink-soft); line-height:1.5; margin-bottom:16px; }
+  .dialog .da{ display:flex; gap:8px; }
+  .dialog .da .cta{ flex:1; font-size:11px; padding:10px; }
+
+  /* annotation callouts */
+  .anno{ position:relative; margin-top:11px; padding-left:16px; font-size:10.5px; line-height:1.4; color:var(--ink-soft); }
+  .anno::before{ content:''; position:absolute; left:0; top:5px; width:7px; height:7px; border-radius:2px; background:var(--gold); }
+  .anno b{ color:var(--ink); font-weight:600; }
+  .anno.a::before{ background:var(--slate); }
+  .anno.b::before{ background:var(--plum); }
+
+  .lane-divider{ width:100%; display:flex; align-items:center; gap:14px; margin:16px 0 -8px; }
+  .lane-divider .txt{ font-family:'IBM Plex Mono',monospace; font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-soft); white-space:nowrap; }
+  .lane-divider .rule{ flex:1; height:1px; background:var(--hair); }
+  .lane-divider .chip{ font-family:'IBM Plex Mono',monospace; font-size:9.5px; font-weight:600; color:#fff; border-radius:6px; padding:3px 9px; }
+  .lane-divider .chip.a{ background:var(--slate); }
+  .lane-divider .chip.b{ background:var(--plum); }
+
+  .board-footer{ margin-top:76px; padding-top:20px; border-top:1px solid var(--hair); display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft); }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="eyebrow"><span class="dot"></span>Wireframe v0.1 · Import statement</div>
+    <h1>Sprout Budget — import a statement</h1>
+    <p>On-device import wizard. <b>Parsing, mapping, and validation all run on-device</b> — the backend is called once, at the end, for the all-or-nothing bulk insert. Lightweight and thumb-reachable, no drag-and-drop, no spreadsheet density. Every async step shows progress; every screen has a back/cancel path that clears temp data. Two lanes split after preview: <b>Lane A</b> for tabular files (grid), <b>Lane B</b> for structured files (card list, mostly pre-mapped).</p>
+    <div class="legend">
+      <div class="legend-item"><span class="legend-sw laneA"></span><b>Lane A</b> — tabular (CSV / TSV)</div>
+      <div class="legend-item"><span class="legend-sw laneB"></span><b>Lane B</b> — structured (QIF / OFX / QFX / XML)</div>
+      <div class="legend-item"><span class="legend-sw async"></span>Async step — progress required</div>
+      <div class="legend-item"><span class="legend-sw line"></span>On-device</div>
+      <div class="legend-item"><span class="legend-sw line dash"></span>Single backend call (end)</div>
+    </div>
+  </header>
+
+  <div class="flow">
+
+    <!-- 1 IMPORT ENTRY -->
+    <div class="frame">
+      <div class="frame-cap"><span class="step-badge entry">1</span><span class="name">Import entry</span></div>
+      <div class="phone" data-screen-label="01 Import entry — Transactions + chooser"><div class="screen">
+        <div class="notch"></div>
+        <div class="statusbar"><span>9:41</span><span>100%</span></div>
+        <div class="navrow tx-nav"><span class="ttl">Transactions</span><span class="nav-add">+</span></div>
+        <div class="body" style="padding-bottom:0;">
+          <div class="search-w"><span class="ico"></span><span class="ph">Search transactions…</span></div>
+          <div class="filter-chips"><span class="on">All</span><span>Income</span><span>Expenses</span><span>Needs review</span></div>
+          <div style="opacity:.45;">
+            <div class="date-lbl">JUN 28</div>
+            <div class="txr"><div class="ic"></div><div class="mid"><div class="nm">Client Payment</div><div class="sub">Income</div></div><div class="amt inc">+$850.00</div></div>
+            <div class="txr"><div class="ic"></div><div class="mid"><div class="nm">Whole Foods</div><div class="sub">Groceries</div></div><div class="amt exp">−$64.18</div></div>
+            <div class="date-lbl">JUN 25</div>
+            <div class="txr"><div class="ic"></div><div class="mid"><div class="nm">Netflix</div><div class="sub">Subscriptions</div></div><div class="amt exp">−$15.49</div></div>
+          </div>
+        </div>
+        <div class="tabbar-w">
+          <div class="tab"><div class="ic"></div>Dashboard</div>
+          <div class="tab on"><div class="ic"></div>Activity</div>
+          <div class="tab"><div class="ic"></div>Budgets</div>
+          <div class="tab"><div class="ic"></div>Connect</div>
+          <div class="tab"><div class="ic"></div>Settings</div>
+        </div>
+        <div class="sheet-wrap">
+          <div class="sheet-scrim"></div>
+          <div class="sheet">
+            <div class="sheet-handle"></div>
+            <div class="sheet-opts">
+              <div class="sheet-opt">
+                <div class="opt-ico">✎</div>
+                <div class="opt-txt"><div class="t">Add transaction manually</div><div class="s" style="font-family:'Inter',sans-serif;">Enter one by hand</div></div>
+                <span class="chev">›</span>
+              </div>
+              <div class="sheet-opt primary">
+                <div class="opt-ico">⇪</div>
+                <div class="opt-txt"><div class="t">Import statements</div><div class="s">CSV · TSV · QIF · OFX · QFX · XML</div></div>
+                <span class="chev">›</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="home"></div>
+      </div></div>
+      <div class="anno"><b>Entry</b> from <b>Transactions</b> screen (<b>Activity tab</b>) — "+" opens this two-option chooser sheet.</div>
+      <div class="anno">"Add transaction manually" (screen TBD) · <b>"Import statements"</b> → this wizard.</div>
+    </div>
+
+    <!-- 1b FILE PICKER (after "Import statements") -->
+    <div class="frame">
+      <div class="frame-cap"><span class="step-badge entry">1b</span><span class="name">Choose file</span></div>
+      <div class="phone" data-screen-label="01b Import entry — file picker"><div class="screen">
+        <div class="notch"></div>
+        <div class="statusbar"><span>9:41</span><span>100%</span></div>
+        <div class="navrow"><span class="back">‹</span><span class="ttl">Import statement</span><span class="cancel">Cancel</span></div>
+        <div class="body">
+          <div class="lbl-mono" style="margin-bottom:8px;">Import statements → choose a file</div>
+          <div class="card-w" style="text-align:center; padding:18px 12px;">
+            <div class="ghost-ico" style="width:44px; height:44px; margin:0 auto 10px; border-radius:12px;">⇪</div>
+            <div class="g-line" style="width:70%; margin:0 auto 6px;"></div>
+            <div class="g-line sm" style="width:50%; margin:0 auto;"></div>
+          </div>
+          <div class="cta" style="margin-top:12px;">Choose file</div>
+          <div class="lbl-mono" style="margin:14px 0 7px;">Supported formats</div>
+          <div style="display:flex; flex-wrap:wrap; gap:5px;">
+            <span class="badge-fmt">CSV</span><span class="badge-fmt">TSV</span>
+            <span class="badge-fmt b">QIF</span><span class="badge-fmt b">OFX</span>
+            <span class="badge-fmt b">QFX</span><span class="badge-fmt b">XML</span>
+          </div>
+        </div>
+        <div class="home"></div>
+      </div></div>
+      <div class="anno"><b>CTA</b> "Choose file" opens the native file-picker sheet — only after "Import statements" is tapped.</div>
+      <div class="anno">Format badges: slate = tabular, plum = structured.</div>
+    </div>
+
+    <!-- 2 VALIDATION / LOADING -->
+    <div class="frame">
+      <div class="frame-cap"><span class="step-badge">2</span><span class="name">Validate file</span><span class="lane" style="background:var(--gold); color:var(--ink);">ASYNC</span></div>
+      <div class="phone" data-screen-label="02 Validate file"><div class="screen">
+        <div class="notch"></div>
+        <div class="statusbar"><span>9:41</span><span>100%</span></div>
+        <div class="navrow"><span class="ttl">Checking file</span><span class="cancel">Cancel</span></div>
+        <div class="body">
+          <div class="card-w">
+            <div class="g-line" style="width:60%; margin-bottom:10px;"></div>
+            <div class="prog-indeterminate"></div>
+            <div class="lbl-mono" style="margin-top:9px;">Size · format · security scan</div>
+          </div>
+          <div class="lane-divider" style="margin:14px 0 8px;"><span class="txt" style="font-size:9px;">Error state</span><span class="rule"></span></div>
+          <div class="card-w" style="border-color:var(--expense);">
+            <div style="display:flex; gap:8px; align-items:flex-start;">
+              <div class="ghost-ico" style="background:var(--expense-tint); color:var(--expense);">!</div>
+              <div>
+                <div style="font-size:11px; font-weight:600; color:var(--expense);">File too large</div>
+                <div style="font-size:10px; color:var(--ink-soft); margin-top:2px; line-height:1.4;">Max 10&nbsp;MB. Unsupported / corrupted files show a matching message.</div>
+              </div>
+            </div>
+            <div class="cta ghost" style="margin-top:10px; font-size:11px; padding:9px;">Choose a different file</div>
+          </div>
+        </div>
+        <div class="home"></div>
+      </div></div>
+      <div class="anno"><b>Progress</b> indeterminate bar while checking — never blank.</div>
+      <div class="anno"><b>Retry</b> "Choose a different file" on any validation error.</div>
+    </div>
+
+    <!-- 3 PARSING -->
+    <div class="frame">
+      <div class="frame-cap"><span class="step-badge">3</span><span class="name">Parsing</span><span class="lane" style="background:var(--gold); color:var(--ink);">ASYNC</span></div>
+      <div class="phone" data-screen-label="03 Parsing"><div class="screen">
+        <div class="notch"></div>
+        <div class="statusbar"><span>9:41</span><span>100%</span></div>
+        <div class="navrow"><span class="ttl">Reading statement</span><span class="cancel">Cancel</span></div>
+        <div class="body" style="justify-content:center; align-items:center; text-align:center;">
+          <div class="spinner-ring" style="margin-bottom:16px;"></div>
+          <div style="font-family:'Fraunces',serif; font-size:15px; font-weight:600; margin-bottom:6px;">Reading your statement…</div>
+          <div style="font-size:10.5px; color:var(--ink-soft); margin-bottom:16px;">Running on your device · nothing sent yet</div>
+          <div style="width:80%;">
+            <div class="prog-track"><div class="prog-fill" style="width:64%;"></div></div>
+            <div class="lbl-mono" style="margin-top:7px;">768 / 1,204 rows</div>
+          </div>
+        </div>
+        <div class="home"></div>
+      </div></div>
+      <div class="anno"><b>Determinate</b> bar with row count — reads fast, background isolate, not a spinner-of-doom.</div>
+    </div>
+
+    <!-- LANE A DIVIDER -->
+    <div class="lane-divider"><span class="chip a">LANE A</span><span class="txt">Tabular — CSV / TSV</span><span class="rule"></span></div>
+
+    <!-- 4A PREVIEW TABULAR -->
+    <div class="frame">
+      <div class="frame-cap"><span class="step-badge laneA">4a</span><span class="name">Preview</span><span class="lane a">Tabular</span></div>
+      <div class="phone" data-screen-label="04a Preview — tabular"><div class="screen laneA">
+        <div class="notch"></div>
+        <div class="statusbar"><span>9:41</span><span>100%</span></div>
+        <div class="navrow"><span class="back">‹</span><span class="ttl">Preview</span><span class="cancel">Cancel</span></div>
+        <div class="body">
+          <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px;">
+            <div class="lbl-mono">chase-may.csv</div>
+            <div class="lbl-mono">1,204 rows</div>
+          </div>
+          <div class="card-w" style="padding:10px; display:flex; align-items:center; gap:9px; margin-bottom:10px;">
+            <div class="toggle-mini on"></div>
+            <div style="font-size:10.5px;">Row 1 contains headers</div>
+          </div>
+          <div class="grid-prev">
+            <div class="grid-head"><span>Col A</span><span>Col B</span><span>Col C</span></div>
+            <div class="grid-row"><span>03/04/2026</span><span>WHOLE FOODS</span><span>-47.23</span></div>
+            <div class="grid-row"><span>03/05/2026</span><span>NETFLIX.COM</span><span>-15.49</span></div>
+            <div class="grid-row"><span>03/05/2026</span><span>ACME PAYROLL</span><span>+3200.00</span></div>
+            <div class="grid-row"><span>03/06/2026</span><span>UBER *EATS</span><span>-28.10</span></div>
+          </div>
+          <div class="grid-scroll-hint">← scroll rows / cols →</div>
+        </div>
+        <div class="home"></div>
+      </div></div>
+      <div class="anno a">First ~20 rows, paginated, horizontally scrollable grid.</div>
+      <div class="anno a"><b>Toggle</b> "Row 1 contains headers?" · file name + row count pinned top.</div>
+    </div>
+
+    <!-- 5A MAPPING TABULAR -->
+    <div class="frame">
+      <div class="frame-cap"><span class="step-badge laneA">5a</span><span class="name">Field mapping</span><span class="lane a">Tabular</span></div>
+      <div class="phone" data-screen-label="05a Field mapping — tabular"><div class="screen laneA">
+        <div class="notch"></div>
+        <div class="statusbar"><span>9:41</span><span>100%</span></div>
+        <div class="navrow"><span class="back">‹</span><span class="ttl">Map columns</span><span class="cancel">Cancel</span></div>
+        <div class="body">
+          <div class="lbl-mono" style="margin-bottom:6px;"><span class="req-dot">•</span> required &nbsp; ◦ optional</div>
+          <div class="map-row"><span class="map-target"><span class="req-dot">•</span> Date</span><div class="map-drop set">Col A<span class="chev">▾</span></div></div>
+          <div class="map-row"><span class="map-target"><span class="req-dot">•</span> Merchant</span><div class="map-drop unset">Select column<span class="chev">▾</span></div></div>
+          <div class="map-row"><span class="map-target"><span class="req-dot">•</span> Amount</span><div class="map-drop set">Col C<span class="chev">▾</span></div></div>
+          <div class="map-row"><span class="map-target">Description</span><div class="map-drop">Select column<span class="chev">▾</span></div></div>
+          <div class="map-row"><span class="map-target">Memo</span><div class="map-drop">Select column<span class="chev">▾</span></div></div>
+          <div class="map-note">If both Description and Memo are filled, we'll combine them into one description.</div>
+          <div class="map-row"><span class="map-target">Currency</span><div class="map-drop set">= "USD"<span class="chev">▾</span></div></div>
+          <div class="map-row"><span class="map-target">Reference<br><span style="font-weight:400; font-size:8px; color:var(--ink-soft);">Bank/txn ID</span></span><div class="map-drop ignore">Ignore column<span class="chev">▾</span></div></div>
+
+          <!-- Debit/Credit sign convention — distinct card -->
+          <div class="card-w" style="background:var(--slate-tint); border-color:var(--slate); margin-top:12px; padding:11px;">
+            <div class="lbl-mono" style="color:var(--slate); margin-bottom:8px;">Split Debit / Credit columns</div>
+            <div class="map-row" style="border:none; padding:4px 0;"><span class="map-target">Debit</span><div class="map-drop">Select column<span class="chev">▾</span></div></div>
+            <div class="map-row" style="border:none; padding:4px 0;"><span class="map-target">Credit</span><div class="map-drop">Select column<span class="chev">▾</span></div></div>
+            <div style="font-size:9.5px; font-weight:600; margin:9px 0 6px;">Which side is positive?</div>
+            <div class="seg">
+              <span class="on">Credits positive</span>
+              <span>Debits positive</span>
+            </div>
+            <div class="map-note" style="font-style:normal;">Sets how the merged Amount is signed.</div>
+          </div>
+
+          <div class="cta disabled" style="margin-top:12px;">Continue</div>
+          <div style="font-size:9.5px; color:var(--expense); text-align:center; margin-top:6px; font-weight:600;">Select a Merchant column to continue</div>
+        </div>
+        <div class="home"></div>
+      </div></div>
+      <div class="anno a"><b>Dropdown</b> per target field → detected column names. No drag-and-drop. <b>No Account field.</b></div>
+      <div class="anno a"><b>Merchant required</b> — Continue stays disabled with a hint until a column is picked (no auto-select).</div>
+      <div class="anno a"><b>Sign convention</b> "Which side is positive?" lives in its own card — it interprets Amount, not just maps a column.</div>
+    </div>
+
+    <!-- LANE B DIVIDER -->
+    <div class="lane-divider"><span class="chip b">LANE B</span><span class="txt">Structured — QIF / OFX / QFX / XML</span><span class="rule"></span></div>
+
+    <!-- 4B PREVIEW STRUCTURED -->
+    <div class="frame">
+      <div class="frame-cap"><span class="step-badge laneB">4b</span><span class="name">Preview</span><span class="lane b">Structured</span></div>
+      <div class="phone" data-screen-label="04b Preview — structured"><div class="screen laneB">
+        <div class="notch"></div>
+        <div class="statusbar"><span>9:41</span><span>100%</span></div>
+        <div class="navrow"><span class="back">‹</span><span class="ttl">Preview</span><span class="cancel">Cancel</span></div>
+        <div class="body">
+          <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px;">
+            <div class="lbl-mono">amex-mar.ofx</div>
+            <div class="lbl-mono">312 tx</div>
+          </div>
+          <div class="card-w">
+            <div style="display:flex; justify-content:space-between;"><div class="g-line" style="width:52%; margin:0;"></div><span class="badge-fmt b" style="font-size:7.5px;">OFX</span></div>
+            <div style="font-size:10px; color:var(--ink-soft); margin-top:8px; line-height:1.7; font-family:'IBM Plex Mono',monospace;">
+              DTPOSTED · 2026-03-04<br>NAME · Whole Foods<br>TRNAMT · −47.23<br>FITID · 84420-A
+            </div>
+          </div>
+          <div class="card-w">
+            <div style="display:flex; justify-content:space-between;"><div class="g-line" style="width:44%; margin:0;"></div><span class="badge-fmt b" style="font-size:7.5px;">OFX</span></div>
+            <div style="font-size:10px; color:var(--ink-soft); margin-top:8px; line-height:1.7; font-family:'IBM Plex Mono',monospace;">
+              DTPOSTED · 2026-03-05<br>NAME · Netflix<br>TRNAMT · −15.49<br>FITID · 84421-A
+            </div>
+          </div>
+        </div>
+        <div class="home"></div>
+      </div></div>
+      <div class="anno b"><b>Card list</b>, not a grid — parsed fields shown per transaction.</div>
+      <div class="anno b">A few sample parsed transactions to confirm the file read cleanly.</div>
+    </div>
+
+    <!-- 5B MAPPING STRUCTURED -->
+    <div class="frame">
+      <div class="frame-cap"><span class="step-badge laneB">5b</span><span class="name">Field mapping</span><span class="lane b">Structured</span></div>
+      <div class="phone" data-screen-label="05b Field mapping — structured"><div class="screen laneB">
+        <div class="notch"></div>
+        <div class="statusbar"><span>9:41</span><span>100%</span></div>
+        <div class="navrow"><span class="back">‹</span><span class="ttl">Confirm mapping</span><span class="cancel">Cancel</span></div>
+        <div class="body">
+          <div class="card-w" style="background:var(--plum-tint); border-color:var(--plum); padding:9px 11px; margin-bottom:10px;">
+            <div style="font-size:10.5px; color:var(--plum); font-weight:600;">✓ We mapped this for you</div>
+            <div style="font-size:9.5px; color:var(--ink-soft); margin-top:2px;">Tap any field to override.</div>
+          </div>
+          <div class="map-row"><span class="map-target"><span class="req-dot">•</span> Date</span><div class="pill-match">DTPOSTED<span class="auto">AUTO</span></div></div>
+          <div class="map-row"><span class="map-target"><span class="req-dot">•</span> Merchant</span><div class="pill-match" style="border-color:var(--income); background:var(--income-tint); color:var(--income);">NAME<span class="auto">AUTO</span></div><div class="confirm-tab">✓</div></div>
+          <div class="map-row"><span class="map-target"><span class="req-dot">•</span> Amount</span><div class="pill-match">TRNAMT<span class="auto">AUTO</span></div></div>
+          <div class="map-row"><span class="map-target">Description</span><div class="pill-match">MEMO<span class="auto">AUTO</span></div></div>
+          <div class="map-row"><span class="map-target">Memo</span><div class="map-drop">Not present<span class="chev">▾</span></div></div>
+          <div class="map-note">If both Description and Memo are filled, we'll combine them into one description.</div>
+          <div class="map-row"><span class="map-target">Reference<br><span style="font-weight:400; font-size:8px; color:var(--ink-soft);">Bank/txn ID</span></span><div class="pill-match">FITID<span class="auto">AUTO</span></div></div>
+          <div class="cta" style="margin-top:12px;">Continue</div>
+        </div>
+        <div class="home"></div>
+      </div></div>
+      <div class="anno b"><b>Pre-filled pills</b> (OFX &lt;TRNAMT&gt; → Amount) shown as already-matched — visually distinct from Lane A. <b>No Account field.</b></div>
+      <div class="anno b"><b>Merchant confirm</b> — required, so it gets a distinct ✓ tap to acknowledge instead of silently passing through.</div>
+      <div class="anno b">Tap any pill to override the default mapping.</div>
+    </div>
+
+    <!-- REJOIN DIVIDER -->
+    <div class="lane-divider"><span class="chip" style="background:var(--navy);">BOTH LANES</span><span class="txt">Rejoin — shared tail</span><span class="rule"></span></div>
+
+    <!-- 6 DATE FORMAT -->
+    <div class="frame">
+      <div class="frame-cap"><span class="step-badge">6</span><span class="name">Date format</span></div>
+      <div class="phone" data-screen-label="06 Date format"><div class="screen">
+        <div class="notch"></div>
+        <div class="statusbar"><span>9:41</span><span>100%</span></div>
+        <div class="navrow"><span class="back">‹</span><span class="ttl">Date format</span><span class="cancel">Cancel</span></div>
+        <div class="body">
+          <div class="lbl-mono" style="margin-bottom:8px;">How are dates written?</div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div class="card-w" style="padding:11px; display:flex; align-items:center; gap:9px; border-color:var(--navy); box-shadow:0 0 0 1px var(--navy);">
+              <div style="width:16px; height:16px; border-radius:50%; border:5px solid var(--navy);"></div>
+              <span style="font-family:'IBM Plex Mono',monospace; font-size:11px; font-weight:600;">MM/DD/YYYY</span>
+            </div>
+            <div class="card-w" style="padding:11px; display:flex; align-items:center; gap:9px;">
+              <div style="width:16px; height:16px; border-radius:50%; border:1px solid var(--hair);"></div>
+              <span style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft);">DD/MM/YYYY</span>
+            </div>
+            <div class="card-w" style="padding:11px; display:flex; align-items:center; gap:9px;">
+              <div style="width:16px; height:16px; border-radius:50%; border:1px solid var(--hair);"></div>
+              <span style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft);">YYYY-MM-DD</span>
+            </div>
+          </div>
+          <div class="card-w" style="margin-top:12px; text-align:center; background:var(--gold-tint); border-color:var(--gold);">
+            <div class="lbl-mono" style="margin-bottom:4px;">From your file</div>
+            <div style="font-family:'Fraunces',serif; font-size:16px; font-weight:600;">Does this look right?</div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:14px; color:var(--navy); font-weight:600; margin-top:4px;">March 4, 2026 — 03/04/2026</div>
+          </div>
+        </div>
+        <div class="home"></div>
+      </div></div>
+      <div class="anno"><b>Picker</b> three formats · <b>live example</b> uses one real date from the file to confirm visually.</div>
+    </div>
+
+    <!-- 7 VALIDATION SUMMARY -->
+    <div class="frame">
+      <div class="frame-cap"><span class="step-badge">7</span><span class="name">Validation summary</span></div>
+      <div class="phone" data-screen-label="07 Validation summary"><div class="screen">
+        <div class="notch"></div>
+        <div class="statusbar"><span>9:41</span><span>100%</span></div>
+        <div class="navrow"><span class="back">‹</span><span class="ttl">Summary</span><span class="cancel">Cancel</span></div>
+        <div class="body">
+          <div class="card-w" style="text-align:center;">
+            <div style="font-family:'Fraunces',serif; font-size:22px; font-weight:600;">1,204 rows parsed</div>
+            <div style="font-size:11px; color:var(--expense); font-weight:600; margin-top:4px;">3 rows have issues</div>
+          </div>
+          <div class="lbl-mono" style="margin:12px 0 7px;">Flagged rows ▾</div>
+          <div class="flag-row"><span class="n">R.482</span><span class="why">Bad amount — "N/A"</span></div>
+          <div class="flag-row"><span class="n">R.911</span><span class="why">Missing date</span></div>
+          <div class="flag-row"><span class="n">R.1150</span><span class="why">Unmapped currency</span></div>
+          <div style="display:flex; gap:8px; margin-top:10px;">
+            <div class="cta ghost" style="flex:1; font-size:11px; padding:9px;">Back to mapping</div>
+            <div class="cta" style="flex:1; font-size:11px; padding:9px;">Skip 3 & continue</div>
+          </div>
+        </div>
+        <div class="home"></div>
+      </div></div>
+      <div class="anno"><b>Compact summary</b> card · expandable flagged-row list with reason.</div>
+      <div class="anno">Two paths: <b>skip flagged & continue</b>, or go back to fix mapping.</div>
+    </div>
+
+    <!-- 8 REVIEW -->
+    <div class="frame">
+      <div class="frame-cap"><span class="step-badge">8</span><span class="name">Review transactions</span></div>
+      <div class="phone" data-screen-label="08 Review transactions"><div class="screen">
+        <div class="notch"></div>
+        <div class="statusbar"><span>9:41</span><span>100%</span></div>
+        <div class="navrow"><span class="back">‹</span><span class="ttl">Review</span><span class="cancel">Cancel</span></div>
+        <div class="body">
+          <div class="card-w" style="text-align:center; padding:10px; margin-bottom:8px;">
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:13px; font-weight:600; color:var(--income);">1,201 transactions ready</div>
+          </div>
+          <div style="flex:1; overflow:hidden;">
+            <div class="txr"><div class="ic"></div><div class="mid"><div class="nm">Whole Foods</div><div class="sub">Mar 4 · Groceries</div></div><div class="amt" style="color:var(--expense);">−47.23</div></div>
+            <div class="txr"><div class="ic"></div><div class="mid"><div class="nm">Netflix</div><div class="sub">Mar 5 · Subscriptions</div></div><div class="amt" style="color:var(--expense);">−15.49</div></div>
+            <div class="txr"><div class="ic"></div><div class="mid"><div class="nm">Acme Payroll</div><div class="sub">Mar 5 · Income</div></div><div class="amt" style="color:var(--income);">+3,200.00</div></div>
+            <div class="txr"><div class="ic"></div><div class="mid"><div class="nm">Uber Eats</div><div class="sub">Mar 6 · Dining</div></div><div class="amt" style="color:var(--expense);">−28.10</div></div>
+          </div>
+          <div class="cta" style="margin-top:8px;">Import transactions</div>
+        </div>
+        <div class="home"></div>
+      </div></div>
+      <div class="anno">Finalized transactions as cards — <b>same style as the app's normal list</b>, feels familiar not tool-like.</div>
+      <div class="anno">Running total top · <b>primary CTA</b> "Import transactions" (single backend call).</div>
+    </div>
+
+    <!-- 9 RESULT -->
+    <div class="frame">
+      <div class="frame-cap"><span class="step-badge result">9</span><span class="name">Import result</span></div>
+      <div class="phone" data-screen-label="09 Import result — success"><div class="screen">
+        <div class="notch"></div>
+        <div class="statusbar"><span>9:41</span><span>100%</span></div>
+        <div class="navrow"><span class="ttl">Import complete</span></div>
+        <div class="body">
+          <div style="text-align:center; margin-top:6px;">
+            <div class="result-check">✓</div>
+            <div style="font-family:'Fraunces',serif; font-size:18px; font-weight:600;">1,180 imported</div>
+            <div style="font-size:11px; color:var(--ink-soft); margin-top:3px;">21 skipped as duplicates</div>
+          </div>
+          <div class="lbl-mono" style="margin:14px 0 6px;">Skipped duplicates ▾</div>
+          <div class="card-w" style="padding:10px 12px;">
+            <div class="dup-row"><span class="m">Netflix −15.49</span><span class="against">matched #84210</span></div>
+            <div class="dup-row"><span class="m">Uber −28.10</span><span class="against">matched #84198</span></div>
+            <div class="dup-row" style="border-bottom:none;"><span class="m">Spotify −9.99</span><span class="against">matched #84077</span></div>
+          </div>
+          <div class="cta income" style="margin-top:10px;">Done</div>
+          <div class="anno" style="margin-top:8px;"><b>All-or-nothing:</b> no partial-success state — copy reflects the single-transaction guarantee.</div>
+        </div>
+        <div class="home"></div>
+      </div></div>
+      <div class="anno result">Success: large check · imported vs. skipped-duplicate counts.</div>
+    </div>
+
+    <!-- 9b RESULT ERROR -->
+    <div class="frame">
+      <div class="frame-cap"><span class="step-badge" style="background:var(--expense);">9b</span><span class="name">Result — batch rejected</span></div>
+      <div class="phone" data-screen-label="09b Import result — rejected"><div class="screen">
+        <div class="notch"></div>
+        <div class="statusbar"><span>9:41</span><span>100%</span></div>
+        <div class="navrow"><span class="ttl">Import failed</span></div>
+        <div class="body">
+          <div style="text-align:center; margin-top:6px;">
+            <div class="result-check err">!</div>
+            <div style="font-family:'Fraunces',serif; font-size:17px; font-weight:600; color:var(--expense);">Batch rejected</div>
+            <div style="font-size:10.5px; color:var(--ink-soft); margin-top:4px; line-height:1.5; padding:0 6px;">Nothing was imported. It's all-or-nothing, so your ledger is unchanged.</div>
+          </div>
+          <div class="lbl-mono" style="margin:14px 0 6px;">What failed ▾</div>
+          <div class="flag-row"><span class="n">R.640</span><span class="why">Amount exceeds column limit</span></div>
+          <div class="flag-row"><span class="n">R.641</span><span class="why">Invalid currency code "XZ"</span></div>
+          <div class="cta danger" style="margin-top:10px;">Fix and retry</div>
+        </div>
+        <div class="home"></div>
+      </div></div>
+      <div class="anno">Error: which rows failed and why · <b>"Fix and retry"</b> jumps back into the wizard.</div>
+      <div class="anno"><b>Never</b> a partial-success state.</div>
+    </div>
+
+    <!-- 10 PROFILES -->
+    <div class="frame">
+      <div class="frame-cap"><span class="step-badge" style="background:var(--slate);">10</span><span class="name">Import profiles</span><span class="lane" style="background:var(--hair); color:var(--ink-soft);">SECONDARY</span></div>
+      <div class="phone" data-screen-label="10 Import profiles"><div class="screen">
+        <div class="notch"></div>
+        <div class="statusbar"><span>9:41</span><span>100%</span></div>
+        <div class="navrow"><span class="back">‹</span><span class="ttl">Import profiles</span></div>
+        <div class="body">
+          <div class="lbl-mono" style="margin-bottom:6px;">Saved mappings by bank</div>
+          <div class="profile-row"><span class="pin">CSV</span><div class="pmid"><div class="pnm">Chase Checking</div><div class="pmeta">Used 2d ago</div></div><span class="swipe-hint">⇠ del</span></div>
+          <div class="profile-row"><span class="pin b">OFX</span><div class="pmid"><div class="pnm">Amex Platinum</div><div class="pmeta">Used 1w ago</div></div><span class="swipe-hint">⇠ del</span></div>
+          <div class="profile-row"><span class="pin b">QFX</span><div class="pmid"><div class="pnm">Fidelity Cash</div><div class="pmeta">Used 3w ago</div></div><span class="swipe-hint">⇠ del</span></div>
+          <div class="profile-row" style="border-bottom:none;"><span class="pin">TSV</span><div class="pmid"><div class="pnm">Local Credit Union</div><div class="pmeta">Used 2mo ago</div></div><span class="swipe-hint">⇠ del</span></div>
+          <div class="anno" style="margin-top:10px;">Each profile: <b>format type + last-used</b>. Swipe-to-delete or tap to edit.</div>
+        </div>
+        <div class="home"></div>
+      </div></div>
+      <div class="anno">Secondary management screen — lower priority, reached from Import entry •••.</div>
+    </div>
+
+    <!-- EXIT DIALOG -->
+    <div class="frame">
+      <div class="frame-cap"><span class="step-badge" style="background:var(--expense);">✕</span><span class="name">Cancel import dialog</span><span class="lane" style="background:var(--hair); color:var(--ink-soft);">GLOBAL</span></div>
+      <div class="phone" data-screen-label="11 Cancel import dialog"><div class="screen">
+        <div class="notch"></div>
+        <div class="statusbar"><span>9:41</span><span>100%</span></div>
+        <div class="navrow"><span class="back">‹</span><span class="ttl" style="opacity:.5;">Map columns</span><span class="cancel">Cancel</span></div>
+        <div class="body" style="opacity:.4;">
+          <div class="map-row"><span class="map-target">Date</span><div class="map-drop set">Col A ▾</div></div>
+          <div class="map-row"><span class="map-target">Merchant</span><div class="map-drop set">Col B ▾</div></div>
+          <div class="map-row"><span class="map-target">Amount</span><div class="map-drop set">Col C ▾</div></div>
+        </div>
+        <div class="dialog-bg">
+          <div class="dialog">
+            <div class="dt">Cancel import?</div>
+            <div class="db">Your file data will be cleared. Nothing has been saved to your ledger yet.</div>
+            <div class="da">
+              <div class="cta ghost">Keep going</div>
+              <div class="cta danger">Cancel import</div>
+            </div>
+          </div>
+        </div>
+        <div class="home"></div>
+      </div></div>
+      <div class="anno"><b>Global exit path</b> — the "Cancel" affordance on every screen triggers this dialog, which <b>clears temp parsed data</b> on confirm.</div>
+    </div>
+
+  </div>
+
+  <footer class="board-footer">
+    <span>Sprout Budget · wireframe v0.1 · import statement (on-device parse → single backend insert)</span>
+    <span>Grow into your budget.</span>
+  </footer>
+</div>
+</body>
+</html>

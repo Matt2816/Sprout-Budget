@@ -13,17 +13,28 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
   flyway:
     enabled: true
     locations: classpath:db/migration
+  servlet:
+    multipart:
+      max-request-size: 20MB
 
 server:
   port: ${SERVER_PORT:8080}
   forward-headers-strategy: framework
+  tomcat:
+    max-swallow-size: 20MB
+  max-http-request-header-size: 16KB
 
 sprout:
   deployment:
     mode: ${SPROUT_DEPLOYMENT_MODE:selfhost}
+  currency:
+    default: ${SPROUT_CURRENCY_DEFAULT:CAD}
   cors:
     # Comma-separated in env: SPROUT_CORS_ALLOWED_ORIGIN_PATTERNS=http://localhost:*,https://app.sprout.budget
     allowed-origin-patterns:

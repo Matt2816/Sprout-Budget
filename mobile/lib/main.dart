@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/auth/auth_controller.dart';
+import 'core/preferences/app_preferences_controller.dart';
 import 'core/routing/app_router.dart';
 import 'core/theme/sprout_theme.dart';
 import 'core/theme/theme_mode_controller.dart';
@@ -12,7 +14,8 @@ import 'shared/widgets/sprout_toast.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AuthController.instance.initialize();
-  runApp(const SproutApp());
+  await AppPreferencesController.instance.initialize();
+  runApp(const ProviderScope(child: SproutApp()));
 }
 
 /// Bootstrap shell — feature modules land in Phase 1 sprints.
@@ -94,7 +97,10 @@ class _SproutAppState extends State<SproutApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: ThemeModeController.instance,
+      listenable: Listenable.merge([
+        ThemeModeController.instance,
+        AppPreferencesController.instance,
+      ]),
       builder: (context, _) {
         return MaterialApp.router(
           title: 'Sprout',

@@ -20,6 +20,8 @@ import '../../features/recurring/models/recurring_item.dart';
 import '../../features/reports/reports_screen.dart';
 import '../../features/settings/feedback_screen.dart';
 import '../../features/settings/settings_screen.dart';
+import '../../features/import/screens/import_wizard_screen.dart';
+import '../../features/transactions/transaction_create_screen.dart';
 import '../../features/transactions/transaction_form_screen.dart';
 import '../../features/transactions/transactions_screen.dart';
 import '../../features/transactions/models/transaction_item.dart';
@@ -75,6 +77,16 @@ class AppRouter {
                 path: '/activity',
                 builder: (context, state) => const TransactionsScreen(),
                 routes: [
+                  GoRoute(
+                    path: 'transactions/new',
+                    parentNavigatorKey: _rootNavigatorKey,
+                    builder: (context, state) => const TransactionCreateScreen(),
+                  ),
+                  GoRoute(
+                    path: 'import',
+                    parentNavigatorKey: _rootNavigatorKey,
+                    builder: (context, state) => const ImportWizardScreen(),
+                  ),
                   GoRoute(
                     path: 'transactions/:id/edit',
                     parentNavigatorKey: _rootNavigatorKey,

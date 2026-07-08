@@ -29,7 +29,7 @@ class DedupeServiceTest {
         DedupeFingerprint fromService = dedupeService.walletLegacyFingerprint(
                 "American Express",
                 "Wendys 6758",
-                Money.usd("12.34"),
+                Money.cad("12.34"),
                 LocalDate.of(2026, 1, 15),
                 "123 Main St"
         ).orElseThrow();
@@ -41,7 +41,7 @@ class DedupeServiceTest {
     void standardFingerprintUsesNormalizedMerchant() {
         DedupeFingerprint a = dedupeService.computeFingerprint(
                 "Wendys 6758",
-                Money.usd("5.00"),
+                Money.cad("5.00"),
                 LocalDate.of(2026, 1, 1),
                 TransactionSource.WALLET,
                 null,
@@ -49,7 +49,7 @@ class DedupeServiceTest {
         );
         DedupeFingerprint b = dedupeService.computeFingerprint(
                 "wendys",
-                Money.usd("5.00"),
+                Money.cad("5.00"),
                 LocalDate.of(2026, 1, 1),
                 TransactionSource.PLAID,
                 null,
@@ -63,7 +63,7 @@ class DedupeServiceTest {
     void differentAmountsProduceDifferentFingerprints() {
         DedupeFingerprint a = dedupeService.computeFingerprint(
                 "Starbucks",
-                Money.usd("5.00"),
+                Money.cad("5.00"),
                 LocalDate.of(2026, 1, 1),
                 TransactionSource.MANUAL,
                 null,
@@ -71,7 +71,7 @@ class DedupeServiceTest {
         );
         DedupeFingerprint b = dedupeService.computeFingerprint(
                 "Starbucks",
-                Money.usd("6.00"),
+                Money.cad("6.00"),
                 LocalDate.of(2026, 1, 1),
                 TransactionSource.MANUAL,
                 null,

@@ -2,6 +2,7 @@ package com.sprout.budget.adapters.api.controller;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sprout.budget.adapters.api.dto.BulkImportResponse;
 import com.sprout.budget.adapters.api.dto.CreateTransactionRequest;
 import com.sprout.budget.adapters.api.dto.IngestTransactionResponse;
 import com.sprout.budget.adapters.api.dto.TransactionResponse;
@@ -10,10 +11,14 @@ import com.sprout.budget.adapters.api.dto.UpdateTransactionRequest;
 import com.sprout.budget.adapters.api.dto.WalletCaptureBatchResponse;
 import com.sprout.budget.adapters.api.dto.WalletCaptureRequest;
 import com.sprout.budget.adapters.api.dto.WalletCaptureSetupResponse;
+import com.sprout.budget.application.command.IngestTransactionCommand;
 import com.sprout.budget.application.command.CreateTransactionCommand;
 import com.sprout.budget.application.command.UpdateTransactionCommand;
 import com.sprout.budget.application.command.WalletCaptureCommand;
+import com.sprout.budget.application.port.BulkImportPort;
 import com.sprout.budget.application.port.TenantContextPort;
+import com.sprout.budget.application.exception.BulkImportValidationException;
+import com.sprout.budget.application.result.BulkImportResult;
 import com.sprout.budget.application.result.IngestTransactionResult;
 import com.sprout.budget.application.result.TransactionPageResult;
 import com.sprout.budget.application.usecase.CreateTransactionUseCase;
@@ -60,10 +65,13 @@ public class TransactionController {
     private static final String CREATE_ENDPOINT = "POST /api/v1/transactions";
     private static final String WALLET_CAPTURE_ENDPOINT = "POST /api/v1/transactions/ingest/wallet";
 
+    private static final String BULK_IMPORT_ENDPOINT = "POST /api/v1/transactions/bulk-import";
+
     private final CreateTransactionUseCase createTransactionUseCase;
     private final UpdateTransactionUseCase updateTransactionUseCase;
     private final DeleteTransactionUseCase deleteTransactionUseCase;
     private final IngestTransactionsUseCase ingestTransactionsUseCase;
+    private final BulkImportPort bulkImportPort;
     private final ListTransactionsUseCase listTransactionsUseCase;
     private final GetTransactionUseCase getTransactionUseCase;
     private final UpdateTransactionCategoryUseCase updateTransactionCategoryUseCase;
@@ -76,6 +84,7 @@ public class TransactionController {
             UpdateTransactionUseCase updateTransactionUseCase,
             DeleteTransactionUseCase deleteTransactionUseCase,
             IngestTransactionsUseCase ingestTransactionsUseCase,
+            BulkImportPort bulkImportPort,
             ListTransactionsUseCase listTransactionsUseCase,
             GetTransactionUseCase getTransactionUseCase,
             UpdateTransactionCategoryUseCase updateTransactionCategoryUseCase,
@@ -87,6 +96,7 @@ public class TransactionController {
         this.updateTransactionUseCase = updateTransactionUseCase;
         this.deleteTransactionUseCase = deleteTransactionUseCase;
         this.ingestTransactionsUseCase = ingestTransactionsUseCase;
+        this.bulkImportPort = bulkImportPort;
         this.listTransactionsUseCase = listTransactionsUseCase;
         this.getTransactionUseCase = getTransactionUseCase;
         this.updateTransactionCategoryUseCase = updateTransactionCategoryUseCase;
@@ -251,6 +261,53 @@ public class TransactionController {
         return ResponseEntity.ok(WalletCaptureBatchResponse.from(batchResult));
     }
 
+    @PostMapping("/bulk-import")
+    public ResponseEntity<BulkImportResponse> bulkImport(
+            @Valid @RequestBody List<@Valid CreateTransactionRequest> requests,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey
+    ) throws JsonProcessingException {
+        log.info("Bulk import requested count={} idempotencyKey={}", requests.size(), idempotencyKey);
+
+        Optional<ResponseEntity<BulkImportResponse>> cached =
+                replayBulkImportIdempotent(idempotencyKey);
+        if (cached.isPresent()) {
+            return cached.get();
+        }
+
+        try {
+            List<IngestTransactionCommand> commands = requests.stream()
+                    .map(this::toIngestCommand)
+                    .toList();
+            BulkImportResult result = bulkImportPort.importBatch(commands);
+            ResponseEntity<BulkImportResponse> response = ResponseEntity.ok(BulkImportResponse.from(result));
+            storeBulkImportIdempotent(idempotencyKey, response);
+            return response;
+        } catch (BulkImportValidationException ex) {
+            BulkImportResponse body = BulkImportResponse.from(BulkImportResult.error(ex.errors()));
+            return ResponseEntity.unprocessableEntity().body(body);
+        }
+    }
+
+    private IngestTransactionCommand toIngestCommand(CreateTransactionRequest request) {
+        CategoryId explicitCategoryId = request.categoryId() != null && !request.categoryId().isBlank()
+                ? CategoryId.parse(request.categoryId())
+                : null;
+        return new IngestTransactionCommand(
+                request.merchant(),
+                request.amount(),
+                request.currency(),
+                request.transactionDate(),
+                request.source(),
+                request.confidenceLevel(),
+                request.description(),
+                request.externalId(),
+                request.location(),
+                request.cardType(),
+                request.accountId(),
+                explicitCategoryId
+        );
+    }
+
     private CreateTransactionCommand toCreateCommand(CreateTransactionRequest request) {
         CategoryId explicitCategoryId = request.categoryId() != null && !request.categoryId().isBlank()
                 ? CategoryId.parse(request.categoryId())
@@ -350,6 +407,43 @@ public class TransactionController {
                 tenantContext.currentTenantId(),
                 key,
                 endpoint,
+                objectMapper.writeValueAsString(response.getBody()),
+                Instant.now().plus(24, ChronoUnit.HOURS)
+        );
+    }
+
+    private Optional<ResponseEntity<BulkImportResponse>> replayBulkImportIdempotent(
+            String key
+    ) throws JsonProcessingException {
+        if (key == null || key.isBlank()) {
+            return Optional.empty();
+        }
+        TenantId tenantId = tenantContext.currentTenantId();
+        return idempotencyKeyRepository.findResponse(tenantId, key, BULK_IMPORT_ENDPOINT)
+                .map(json -> {
+                    try {
+                        BulkImportResponse body = objectMapper.readValue(json, BulkImportResponse.class);
+                        HttpStatus status = "error".equals(body.status())
+                                ? HttpStatus.UNPROCESSABLE_ENTITY
+                                : HttpStatus.OK;
+                        return ResponseEntity.status(status).body(body);
+                    } catch (JsonProcessingException ex) {
+                        throw new IllegalStateException("Invalid idempotency payload", ex);
+                    }
+                });
+    }
+
+    private void storeBulkImportIdempotent(
+            String key,
+            ResponseEntity<BulkImportResponse> response
+    ) throws JsonProcessingException {
+        if (key == null || key.isBlank() || response.getBody() == null) {
+            return;
+        }
+        idempotencyKeyRepository.save(
+                tenantContext.currentTenantId(),
+                key,
+                BULK_IMPORT_ENDPOINT,
                 objectMapper.writeValueAsString(response.getBody()),
                 Instant.now().plus(24, ChronoUnit.HOURS)
         );
