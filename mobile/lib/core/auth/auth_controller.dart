@@ -67,6 +67,7 @@ class AuthController extends ChangeNotifier {
   Future<void> initialize() async {
     if (_initialized) return;
     WalletCaptureBridge.ensureHandlerRegistered();
+    WalletCaptureBridge.onNativeSyncCompleted = _stageWalletSyncAnnouncement;
     await _restorePersistedSession();
     await WalletCaptureBridge.reconcileNativeSessionTokens();
 
@@ -312,10 +313,13 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Pull native-rotated tokens into Dart, then push the unified session back to native.
+  /// Pull native-rotated tokens into Dart, push credentials, and drain any pending captures.
   Future<void> reconcileWalletCaptureSession() async {
     await WalletCaptureBridge.reconcileNativeSessionTokens();
     await _applyWalletCaptureCredentials();
+    if (!_isAuthenticated) return;
+    final result = await drainWalletCaptureQueue(isAuthenticated: true);
+    _stageWalletSyncAnnouncement(result);
   }
 
   /// Push the latest session tokens to native wallet capture (Shortcuts / App Intents).

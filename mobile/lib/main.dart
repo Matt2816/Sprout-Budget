@@ -29,6 +29,10 @@ class _SproutAppState extends State<SproutApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     AuthController.instance.addListener(_onAuthControllerChanged);
+    // initialize() may stage a wallet sync announcement before this widget mounts.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _onAuthControllerChanged();
+    });
   }
 
   @override
@@ -43,26 +47,41 @@ class _SproutAppState extends State<SproutApp> with WidgetsBindingObserver {
     if (announcement == null) return;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (AuthController.instance.pendingWalletSyncAnnouncement != announcement) {
-        return;
-      }
-      AuthController.instance.clearWalletSyncAnnouncement();
-
-      final context = AppRouter.rootNavigatorKey.currentContext;
-      if (context == null || !context.mounted) return;
-
-      final uploaded = announcement.created + announcement.duplicates;
-      showSproutToast(
-        context,
-        SproutToastData(
-          title: 'Wallet sync complete',
-          subtitle: '$uploaded offline transaction${uploaded == 1 ? '' : 's'} uploaded'
-              '${announcement.skipped > 0 ? ' · ${announcement.skipped} need review' : ''}',
-          kind: SproutToastKind.success,
-        ),
-      );
+      _tryShowWalletSyncAnnouncement(announcement, attempt: 0);
     });
+  }
+
+  void _tryShowWalletSyncAnnouncement(
+    WalletCaptureSyncResult announcement, {
+    required int attempt,
+  }) {
+    if (!mounted) return;
+    if (AuthController.instance.pendingWalletSyncAnnouncement != announcement) {
+      return;
+    }
+
+    final navigatorContext = AppRouter.rootNavigatorKey.currentContext;
+    if (navigatorContext == null || !navigatorContext.mounted) {
+      if (attempt < 8) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _tryShowWalletSyncAnnouncement(announcement, attempt: attempt + 1);
+        });
+      }
+      return;
+    }
+
+    AuthController.instance.clearWalletSyncAnnouncement();
+
+    final uploaded = announcement.created + announcement.duplicates;
+    showSproutToast(
+      navigatorContext,
+      SproutToastData(
+        title: 'Wallet sync complete',
+        subtitle: '$uploaded offline transaction${uploaded == 1 ? '' : 's'} uploaded'
+            '${announcement.skipped > 0 ? ' · ${announcement.skipped} need review' : ''}',
+        kind: SproutToastKind.success,
+      ),
+    );
   }
 
   @override

@@ -32,7 +32,8 @@ final class WalletCaptureSyncService {
             let satisfied = path.status == .satisfied
             if satisfied && !self.lastPathSatisfied && self.isFlutterSessionReady {
                 Task {
-                    _ = await self.syncPending()
+                    let result = await self.syncPending()
+                    self.notifyFlutterIfSynced(result)
                 }
             }
             self.lastPathSatisfied = satisfied
@@ -43,13 +44,20 @@ final class WalletCaptureSyncService {
         scheduleBackgroundRefresh()
     }
 
-    /// Defer queue drain until Flutter has reconciled session tokens to avoid refresh-token races.
+    /// Defer reconnect-triggered queue drain until Flutter has reconciled session tokens.
     func markFlutterSessionReady() {
-        guard !isFlutterSessionReady else { return }
         isFlutterSessionReady = true
-        Task {
-            _ = await syncPending()
-        }
+    }
+
+    private func notifyFlutterIfSynced(_ result: WalletCaptureSyncResult) {
+        guard isFlutterSessionReady else { return }
+        guard case .synced(let created, let duplicates, let skipped) = result else { return }
+        guard created + duplicates > 0 else { return }
+        WalletCaptureBridgePlugin.notifySyncCompleted(
+            created: created,
+            duplicates: duplicates,
+            skipped: skipped
+        )
     }
 
     func isNetworkAvailable() -> Bool {

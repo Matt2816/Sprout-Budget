@@ -27,6 +27,20 @@ public final class WalletCaptureBridgePlugin: NSObject, FlutterPlugin {
         }
     }
 
+    static func notifySyncCompleted(created: Int, duplicates: Int, skipped: Int) {
+        DispatchQueue.main.async {
+            callbackChannel?.invokeMethod(
+                "onSyncCompleted",
+                arguments: [
+                    "status": "synced",
+                    "created": created,
+                    "duplicates": duplicates,
+                    "skipped": skipped,
+                ]
+            )
+        }
+    }
+
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         switch call.method {
         case "configure":

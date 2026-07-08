@@ -10,6 +10,7 @@ abstract final class WalletCaptureBridge {
   static const cloudApiBaseUrl = 'https://api.sprout.budget';
 
   static var _handlerRegistered = false;
+  static void Function(WalletCaptureSyncResult result)? onNativeSyncCompleted;
 
   /// Wallet capture is implemented on iOS only (Shortcuts / App Intents).
   static bool get isSupported =>
@@ -19,8 +20,14 @@ abstract final class WalletCaptureBridge {
     if (_handlerRegistered || !isSupported) return;
     _handlerRegistered = true;
     _channel.setMethodCallHandler((call) async {
-      if (call.method == 'onTokensRefreshed') {
-        await _applyNativeTokens(call.arguments);
+      switch (call.method) {
+        case 'onTokensRefreshed':
+          await _applyNativeTokens(call.arguments);
+        case 'onSyncCompleted':
+          final args = call.arguments;
+          if (args is Map<Object?, Object?>) {
+            onNativeSyncCompleted?.call(WalletCaptureSyncResult.fromMap(args));
+          }
       }
     });
   }
@@ -192,7 +199,5 @@ Future<WalletCaptureSyncResult?> drainWalletCaptureQueue({
   required bool isAuthenticated,
 }) async {
   if (!WalletCaptureBridge.isSupported || !isAuthenticated) return null;
-  final pending = await WalletCaptureBridge.getPendingCount();
-  if (pending == 0) return null;
   return WalletCaptureBridge.syncNow();
 }
