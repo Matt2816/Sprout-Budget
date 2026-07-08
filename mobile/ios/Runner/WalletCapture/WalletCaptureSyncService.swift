@@ -11,6 +11,7 @@ final class WalletCaptureSyncService {
     private let monitorQueue = DispatchQueue(label: "com.sprout.budget.walletCapturePathMonitor")
     private var isMonitoring = false
     private var isSyncing = false
+    private var isFlutterSessionReady = false
     private var lastPathSatisfied = false
 
     init(
@@ -29,7 +30,7 @@ final class WalletCaptureSyncService {
         pathMonitor.pathUpdateHandler = { [weak self] path in
             guard let self else { return }
             let satisfied = path.status == .satisfied
-            if satisfied && !self.lastPathSatisfied {
+            if satisfied && !self.lastPathSatisfied && self.isFlutterSessionReady {
                 Task {
                     _ = await self.syncPending()
                 }
@@ -40,7 +41,12 @@ final class WalletCaptureSyncService {
 
         registerBackgroundTask()
         scheduleBackgroundRefresh()
+    }
 
+    /// Defer queue drain until Flutter has reconciled session tokens to avoid refresh-token races.
+    func markFlutterSessionReady() {
+        guard !isFlutterSessionReady else { return }
+        isFlutterSessionReady = true
         Task {
             _ = await syncPending()
         }

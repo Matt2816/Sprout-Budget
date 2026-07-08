@@ -83,6 +83,12 @@ abstract final class WalletCaptureBridge {
     await _channel.invokeMethod<void>('openShortcutsApp');
   }
 
+  /// Lets native queue drain run only after Dart has adopted the current session tokens.
+  static Future<void> markFlutterSessionReady() async {
+    if (!isSupported) return;
+    await _channel.invokeMethod<void>('markFlutterSessionReady');
+  }
+
   static Future<bool> _applyNativeTokens(Object? arguments) async {
     if (arguments is! Map) return false;
 
@@ -179,4 +185,14 @@ Future<void> syncWalletCaptureCredentials({
     authToken: access,
     refreshToken: refresh,
   );
+}
+
+/// Push credentials to native, then drain the offline queue when authenticated.
+Future<WalletCaptureSyncResult?> drainWalletCaptureQueue({
+  required bool isAuthenticated,
+}) async {
+  if (!WalletCaptureBridge.isSupported || !isAuthenticated) return null;
+  final pending = await WalletCaptureBridge.getPendingCount();
+  if (pending == 0) return null;
+  return WalletCaptureBridge.syncNow();
 }

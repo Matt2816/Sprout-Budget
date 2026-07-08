@@ -30,6 +30,7 @@ class AuthController extends ChangeNotifier {
   String? _serverUrl;
   AuthConfig? _authConfig;
   bool _showSetupBanner = false;
+  WalletCaptureSyncResult? _pendingWalletSyncAnnouncement;
 
   bool get isAuthenticated => _isAuthenticated;
 
@@ -53,32 +54,54 @@ class AuthController extends ChangeNotifier {
 
   bool get authEnforced => _authConfig?.enforce ?? false;
 
+  WalletCaptureSyncResult? get pendingWalletSyncAnnouncement =>
+      _pendingWalletSyncAnnouncement;
+
+  void clearWalletSyncAnnouncement() {
+    if (_pendingWalletSyncAnnouncement == null) return;
+    _pendingWalletSyncAnnouncement = null;
+    notifyListeners();
+  }
+
   /// Bootstrap: load stored session, refresh tokens if possible.
   Future<void> initialize() async {
     if (_initialized) return;
     WalletCaptureBridge.ensureHandlerRegistered();
     await _restorePersistedSession();
     await WalletCaptureBridge.reconcileNativeSessionTokens();
-    try {
-      final refresh = await TokenStorage.instance.refreshToken;
-      if (refresh != null && refresh.isNotEmpty) {
-        final tokens = await _authRepository.refresh(refresh);
-        await _authRepository.persistTokens(tokens);
+
+    final access = await TokenStorage.instance.accessToken;
+    final refresh = await TokenStorage.instance.refreshToken;
+
+    if (refresh != null && refresh.isNotEmpty) {
+      if (access != null && access.isNotEmpty) {
         _isAuthenticated = true;
-        _email = tokens.email;
-        _displayName = tokens.displayName;
         _syncApiBaseUrls();
-        await _applyWalletCaptureCredentials(
-          authToken: tokens.accessToken,
-          refreshToken: tokens.refreshToken,
+        await _finishWalletCaptureBootstrap(
+          authToken: access,
+          refreshToken: refresh,
         );
+      } else {
+        try {
+          final tokens = await _authRepository.refresh(refresh);
+          await _authRepository.persistTokens(tokens);
+          _isAuthenticated = true;
+          _email = tokens.email;
+          _displayName = tokens.displayName;
+          _syncApiBaseUrls();
+          await _finishWalletCaptureBootstrap(
+            authToken: tokens.accessToken,
+            refreshToken: tokens.refreshToken,
+          );
+        } catch (_) {
+          await TokenStorage.instance.clear();
+          _isAuthenticated = false;
+          _deploymentMode = null;
+          _serverUrl = null;
+        }
       }
-    } catch (_) {
-      await TokenStorage.instance.clear();
-      _isAuthenticated = false;
-      _deploymentMode = null;
-      _serverUrl = null;
     }
+
     _initialized = true;
     notifyListeners();
   }
@@ -216,7 +239,7 @@ class AuthController extends ChangeNotifier {
     _isAuthenticated = true;
     _showSetupBanner = false;
     _syncApiBaseUrls();
-    await _applyWalletCaptureCredentials(
+    await _finishWalletCaptureBootstrap(
       authToken: tokens.accessToken,
       refreshToken: tokens.refreshToken,
     );
@@ -262,6 +285,31 @@ class AuthController extends ChangeNotifier {
     } catch (_) {
       // Wallet capture is iOS-only; auth must not fail if the bridge is unavailable.
     }
+  }
+
+  Future<void> _finishWalletCaptureBootstrap({
+    String? authToken,
+    String? refreshToken,
+  }) async {
+    await _applyWalletCaptureCredentials(
+      authToken: authToken,
+      refreshToken: refreshToken,
+    );
+    if (!_isAuthenticated) return;
+
+    await WalletCaptureBridge.markFlutterSessionReady();
+    final result = await drainWalletCaptureQueue(isAuthenticated: true);
+    _stageWalletSyncAnnouncement(result);
+  }
+
+  void _stageWalletSyncAnnouncement(WalletCaptureSyncResult? result) {
+    if (result == null || result.status != WalletCaptureSyncStatus.synced) {
+      return;
+    }
+    final uploaded = result.created + result.duplicates;
+    if (uploaded == 0) return;
+    _pendingWalletSyncAnnouncement = result;
+    notifyListeners();
   }
 
   /// Pull native-rotated tokens into Dart, then push the unified session back to native.

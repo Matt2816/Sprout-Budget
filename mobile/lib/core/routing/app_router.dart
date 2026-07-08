@@ -30,6 +30,8 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>();
 /// App routes — tab shell mirrors the five `.tab-item` entries in
 /// `screens-dashboard-activity.html`. Unauthenticated users land on welcome.
 class AppRouter {
+  static GlobalKey<NavigatorState> get rootNavigatorKey => _rootNavigatorKey;
+
   static final GoRouter router = GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: AuthController.welcomePath,

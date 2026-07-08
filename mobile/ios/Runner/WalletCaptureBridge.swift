@@ -42,9 +42,10 @@ public final class WalletCaptureBridgePlugin: NSObject, FlutterPlugin {
                 authToken: authToken,
                 refreshToken: refreshToken
             )
-            Task {
-                _ = await WalletCaptureSyncService.shared.syncPending()
-            }
+            result(nil)
+
+        case "markFlutterSessionReady":
+            WalletCaptureSyncService.shared.markFlutterSessionReady()
             result(nil)
 
         case "getSessionTokens":

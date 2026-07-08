@@ -6,6 +6,8 @@ import 'core/auth/auth_controller.dart';
 import 'core/routing/app_router.dart';
 import 'core/theme/sprout_theme.dart';
 import 'core/theme/theme_mode_controller.dart';
+import 'core/wallet_capture/wallet_capture_bridge.dart';
+import 'shared/widgets/sprout_toast.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,12 +28,41 @@ class _SproutAppState extends State<SproutApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    AuthController.instance.addListener(_onAuthControllerChanged);
   }
 
   @override
   void dispose() {
+    AuthController.instance.removeListener(_onAuthControllerChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _onAuthControllerChanged() {
+    final announcement = AuthController.instance.pendingWalletSyncAnnouncement;
+    if (announcement == null) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (AuthController.instance.pendingWalletSyncAnnouncement != announcement) {
+        return;
+      }
+      AuthController.instance.clearWalletSyncAnnouncement();
+
+      final context = AppRouter.rootNavigatorKey.currentContext;
+      if (context == null || !context.mounted) return;
+
+      final uploaded = announcement.created + announcement.duplicates;
+      showSproutToast(
+        context,
+        SproutToastData(
+          title: 'Wallet sync complete',
+          subtitle: '$uploaded offline transaction${uploaded == 1 ? '' : 's'} uploaded'
+              '${announcement.skipped > 0 ? ' · ${announcement.skipped} need review' : ''}',
+          kind: SproutToastKind.success,
+        ),
+      );
+    });
   }
 
   @override
