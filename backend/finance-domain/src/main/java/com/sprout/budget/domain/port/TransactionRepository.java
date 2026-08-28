@@ -6,8 +6,10 @@ import com.sprout.budget.domain.transaction.DedupeFingerprint;
 import com.sprout.budget.domain.transaction.Transaction;
 import com.sprout.budget.domain.transaction.TransactionId;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface TransactionRepository {
@@ -30,6 +32,12 @@ public interface TransactionRepository {
     long countByTenant(TenantId tenantId);
 
     long countByCategory(TenantId tenantId, CategoryId categoryId);
+
+    Map<CategoryId, BigDecimal> sumAmountByCategory(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    );
 
     boolean delete(TenantId tenantId, TransactionId id);
 }

@@ -82,7 +82,7 @@ public final class WalletNotesParser {
 
         String resolvedLocation = location == null ? "" : location.trim();
         String cardType = inferCardType(resolvedName);
-        Money money = Money.usd(amountStr);
+        Money money = Money.cad(amountStr);
 
         DedupeFingerprint walletLegacy = DedupeFingerprint.walletLegacy(
                 resolvedName,

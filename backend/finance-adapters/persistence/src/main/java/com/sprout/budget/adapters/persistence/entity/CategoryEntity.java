@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -32,6 +33,9 @@ public class CategoryEntity {
 
     @Column(name = "is_system", nullable = false)
     private boolean system;
+
+    @Column(name = "monthly_budget")
+    private BigDecimal monthlyBudget;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -98,6 +102,14 @@ public class CategoryEntity {
 
     public void setSystem(boolean system) {
         this.system = system;
+    }
+
+    public BigDecimal getMonthlyBudget() {
+        return monthlyBudget;
+    }
+
+    public void setMonthlyBudget(BigDecimal monthlyBudget) {
+        this.monthlyBudget = monthlyBudget;
     }
 
     public Instant getCreatedAt() {

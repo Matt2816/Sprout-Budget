@@ -17,6 +17,7 @@ import com.sprout.budget.domain.transaction.Transaction;
 import com.sprout.budget.domain.transaction.TransactionId;
 import com.sprout.budget.domain.transaction.TransactionSource;
 
+import java.math.BigDecimal;
 import java.util.Currency;
 
 public final class PersistenceMapper {
@@ -88,6 +89,7 @@ public final class PersistenceMapper {
                 entity.getColor(),
                 entity.getSortOrder(),
                 entity.isSystem(),
+                entity.getMonthlyBudget(),
                 entity.getCreatedAt()
         );
     }
@@ -102,6 +104,7 @@ public final class PersistenceMapper {
         entity.setColor(category.color());
         entity.setSortOrder(category.sortOrder());
         entity.setSystem(category.system());
+        entity.setMonthlyBudget(category.monthlyBudget());
         entity.setCreatedAt(category.createdAt());
         return entity;
     }

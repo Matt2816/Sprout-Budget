@@ -20,12 +20,12 @@ public record Money(BigDecimal amount, Currency currency) {
         return new Money(new BigDecimal(normalized), Currency.getInstance(currencyCode));
     }
 
-    public static Money usd(BigDecimal amount) {
-        return new Money(amount, Currency.getInstance("USD"));
+    public static Money cad(BigDecimal amount) {
+        return new Money(amount, Currency.getInstance("CAD"));
     }
 
-    public static Money usd(String amount) {
-        return of(amount, "USD");
+    public static Money cad(String amount) {
+        return of(amount, "CAD");
     }
 
     public boolean isExpense() {

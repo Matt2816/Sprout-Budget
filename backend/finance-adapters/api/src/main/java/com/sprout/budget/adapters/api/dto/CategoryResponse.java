@@ -2,6 +2,8 @@ package com.sprout.budget.adapters.api.dto;
 
 import com.sprout.budget.domain.category.Category;
 
+import java.math.BigDecimal;
+
 public record CategoryResponse(
         String id,
         String slug,
@@ -9,7 +11,8 @@ public record CategoryResponse(
         String icon,
         String color,
         int sortOrder,
-        boolean system
+        boolean system,
+        BigDecimal monthlyBudget
 ) {
     public static CategoryResponse from(Category category) {
         return new CategoryResponse(
@@ -19,7 +22,8 @@ public record CategoryResponse(
                 category.icon(),
                 category.color(),
                 category.sortOrder(),
-                category.system()
+                category.system(),
+                category.monthlyBudget()
         );
     }
 }

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/api/transaction_repository.dart';
 import '../../core/theme/sprout_colors.dart';
 import '../../core/theme/sprout_fonts.dart';
+import '../import/widgets/activity_add_sheet.dart';
 import '../../shared/widgets/delete_confirm_dialog.dart';
 import '../../shared/widgets/search_box.dart';
 import '../../shared/widgets/sprout_toast.dart';
@@ -123,6 +124,24 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     });
   }
 
+  Future<void> _openAddChooser() async {
+    final choice = await showActivityAddSheet(context);
+    if (!mounted || choice == null) return;
+
+    switch (choice) {
+      case ActivityAddChoice.manual:
+        final created = await context.push('/activity/transactions/new');
+        if (created != null && mounted) {
+          await _load();
+        }
+      case ActivityAddChoice.import:
+        final imported = await context.push<bool>('/activity/import');
+        if (imported == true && mounted) {
+          await _load();
+        }
+    }
+  }
+
   Future<void> _confirmHighStakesDelete(TransactionItem item) async {
     final confirmed = await showDeleteConfirmDialog(
       context,
@@ -151,13 +170,32 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
-              child: Text(
-                'Transactions',
-                style: SproutFonts.body(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: colors.ink,
-                ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Transactions',
+                      style: SproutFonts.body(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: colors.ink,
+                      ),
+                    ),
+                  ),
+                  Material(
+                    color: colors.navy,
+                    borderRadius: BorderRadius.circular(10),
+                    child: InkWell(
+                      onTap: _openAddChooser,
+                      borderRadius: BorderRadius.circular(10),
+                      child: const SizedBox(
+                        width: 34,
+                        height: 34,
+                        child: Icon(Icons.add, color: Colors.white, size: 20),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             SproutSearchBox(

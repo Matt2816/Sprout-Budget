@@ -7,6 +7,7 @@ import '../../core/theme/sprout_fonts.dart';
 import '../../core/theme/theme_mode_controller.dart';
 import '../../shared/widgets/settings_group.dart';
 import '../../shared/widgets/sprout_toggle.dart';
+import 'widgets/currency_settings_row.dart';
 /// Settings — port of "01 Settings — mode-aware" in
 /// `screens-settings-feedback.html`.
 class SettingsScreen extends StatefulWidget {
@@ -107,6 +108,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 value: _budgetAlerts,
                 onChanged: (v) => setState(() => _budgetAlerts = v),
               ),
+              const CurrencySettingsRow(),
               ListenableBuilder(
                 listenable: ThemeModeController.instance,
                 builder: (context, _) {

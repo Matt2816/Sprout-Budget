@@ -1,9 +1,13 @@
 package com.sprout.budget.adapters.api.config;
 
 import com.sprout.budget.application.config.DomainServices;
+import com.sprout.budget.application.config.CurrencyResolver;
+import com.sprout.budget.application.port.DefaultCurrencyPort;
 import com.sprout.budget.application.port.WalletNoteParserPort;
+import com.sprout.budget.application.usecase.BulkImportTransactionsUseCase;
 import com.sprout.budget.application.usecase.CreateTransactionUseCase;
 import com.sprout.budget.application.usecase.DeleteTransactionUseCase;
+import com.sprout.budget.application.usecase.GetCategorySummariesUseCase;
 import com.sprout.budget.application.usecase.GetTransactionUseCase;
 import com.sprout.budget.application.usecase.IngestTransactionsUseCase;
 import com.sprout.budget.application.usecase.ListCategoriesUseCase;
@@ -41,6 +45,11 @@ public class ApplicationUseCaseConfig {
     }
 
     @Bean
+    CurrencyResolver currencyResolver(DefaultCurrencyPort defaultCurrencyPort) {
+        return new CurrencyResolver(defaultCurrencyPort);
+    }
+
+    @Bean
     IngestTransactionsUseCase ingestTransactionsUseCase(
             TenantContextPort tenantContext,
             TransactionRepository transactionRepository,
@@ -49,7 +58,8 @@ public class ApplicationUseCaseConfig {
             MerchantNormalizer merchantNormalizer,
             DedupeService dedupeService,
             MerchantCategorizationService categorizationService,
-            WalletNoteParserPort walletNoteParser
+            WalletNoteParserPort walletNoteParser,
+            CurrencyResolver currencyResolver
     ) {
         return new IngestTransactionsUseCase(
                 tenantContext,
@@ -59,7 +69,8 @@ public class ApplicationUseCaseConfig {
                 merchantNormalizer,
                 dedupeService,
                 categorizationService,
-                walletNoteParser
+                walletNoteParser,
+                currencyResolver
         );
     }
 
@@ -114,6 +125,13 @@ public class ApplicationUseCaseConfig {
     }
 
     @Bean
+    BulkImportTransactionsUseCase bulkImportTransactionsUseCase(
+            IngestTransactionsUseCase ingestTransactionsUseCase
+    ) {
+        return new BulkImportTransactionsUseCase(ingestTransactionsUseCase);
+    }
+
+    @Bean
     CreateTransactionUseCase createTransactionUseCase(IngestTransactionsUseCase ingestTransactionsUseCase) {
         return new CreateTransactionUseCase(ingestTransactionsUseCase);
     }
@@ -126,7 +144,8 @@ public class ApplicationUseCaseConfig {
             MerchantRuleRepository merchantRuleRepository,
             MerchantNormalizer merchantNormalizer,
             DedupeService dedupeService,
-            MerchantCategorizationService categorizationService
+            MerchantCategorizationService categorizationService,
+            CurrencyResolver currencyResolver
     ) {
         return new UpdateTransactionUseCase(
                 tenantContext,
@@ -135,7 +154,8 @@ public class ApplicationUseCaseConfig {
                 merchantRuleRepository,
                 merchantNormalizer,
                 dedupeService,
-                categorizationService
+                categorizationService,
+                currencyResolver
         );
     }
 
@@ -154,5 +174,14 @@ public class ApplicationUseCaseConfig {
             TransactionRepository transactionRepository
     ) {
         return new ManageCategoriesUseCase(tenantContext, categoryRepository, transactionRepository);
+    }
+
+    @Bean
+    GetCategorySummariesUseCase getCategorySummariesUseCase(
+            TenantContextPort tenantContext,
+            CategoryRepository categoryRepository,
+            TransactionRepository transactionRepository
+    ) {
+        return new GetCategorySummariesUseCase(tenantContext, categoryRepository, transactionRepository);
     }
 }

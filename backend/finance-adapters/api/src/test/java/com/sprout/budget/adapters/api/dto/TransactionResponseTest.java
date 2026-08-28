@@ -42,7 +42,7 @@ class TransactionResponseTest {
         return Transaction.builder()
                 .id(TransactionId.generate())
                 .tenantId(TenantId.BOOTSTRAP)
-                .amount(Money.usd(new BigDecimal("12.34")))
+                .amount(Money.cad(new BigDecimal("12.34")))
                 .merchant(MerchantName.of("Unknown Shop", "UNKNOWN SHOP"))
                 .transactionDate(LocalDate.of(2026, 6, 1))
                 .source(TransactionSource.MANUAL)

@@ -4,6 +4,7 @@ import com.sprout.budget.domain.auth.User;
 import com.sprout.budget.domain.auth.UserId;
 import com.sprout.budget.domain.port.UserRepository;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
@@ -30,7 +31,7 @@ public class SproutJwtValidator implements OAuth2TokenValidator<Jwt> {
                 );
             }
             Instant issuedAt = token.getIssuedAt();
-            if (issuedAt != null && issuedAt.isBefore(user.tokensValidAfter())) {
+            if (issuedAt != null && isRevokedByTokensValidAfter(issuedAt, user.tokensValidAfter())) {
                 return OAuth2TokenValidatorResult.failure(
                         new OAuth2Error("invalid_token", "Token revoked", null)
                 );
@@ -46,5 +47,15 @@ public class SproutJwtValidator implements OAuth2TokenValidator<Jwt> {
                     new OAuth2Error("invalid_token", "Invalid token", null)
             );
         }
+    }
+
+    /**
+     * JWT {@code iat} is encoded with second precision, while {@code tokens_valid_after}
+     * keeps sub-second timestamps from the database. Compare at second boundaries so a
+     * token issued during signup is not rejected as revoked.
+     */
+    static boolean isRevokedByTokensValidAfter(Instant issuedAt, Instant tokensValidAfter) {
+        return issuedAt.truncatedTo(ChronoUnit.SECONDS)
+                .isBefore(tokensValidAfter.truncatedTo(ChronoUnit.SECONDS));
     }
 }

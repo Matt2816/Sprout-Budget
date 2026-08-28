@@ -12,8 +12,11 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -84,6 +87,21 @@ public class JpaTransactionRepository implements TransactionRepository {
     @Override
     public long countByCategory(TenantId tenantId, CategoryId categoryId) {
         return jpaRepository.countByTenantIdAndCategoryId(tenantId.value(), categoryId.value());
+    }
+
+    @Override
+    public Map<CategoryId, BigDecimal> sumAmountByCategory(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    ) {
+        Map<CategoryId, BigDecimal> totals = new HashMap<>();
+        jpaRepository.sumAmountByCategory(tenantId.value(), startInclusive, endExclusive)
+                .forEach(row -> totals.put(
+                        CategoryId.of(row.getCategoryId()),
+                        row.getTotal() == null ? BigDecimal.ZERO : row.getTotal()
+                ));
+        return totals;
     }
 
     @Override

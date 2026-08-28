@@ -1,4 +1,5 @@
 import 'sprout_api_client.dart';
+import '../preferences/app_preferences_controller.dart';
 import '../../features/transactions/models/transaction_item.dart';
 import 'category_repository.dart';
 
@@ -44,7 +45,7 @@ class TransactionRepository {
       data: {
         'merchant': merchant,
         'amount': amount.abs(),
-        'currency': 'USD',
+        'currency': AppPreferencesController.instance.currencyCode,
         'transactionDate':
             transactionDate.toIso8601String().split('T').first,
         'source': 'MANUAL',

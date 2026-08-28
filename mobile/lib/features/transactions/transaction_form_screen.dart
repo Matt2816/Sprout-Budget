@@ -10,6 +10,7 @@ import '../../shared/widgets/chip_select_row.dart';
 import '../../shared/widgets/delete_confirm_dialog.dart';
 import '../../shared/widgets/form_nav_bar.dart';
 import '../../shared/widgets/source_chip.dart';
+import '../../shared/widgets/sprout_date_field.dart';
 import '../../shared/widgets/sprout_form_field.dart';
 import '../../shared/widgets/sprout_toast.dart';
 import '../../shared/widgets/type_segmented_control.dart';
@@ -32,7 +33,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 
   late final TextEditingController _amountController;
   late final TextEditingController _descriptionController;
-  late final TextEditingController _dateController;
+  late DateTime _selectedDate;
   late bool _isIncome;
   late String? _selectedCategoryId;
   var _saving = false;
@@ -48,9 +49,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       text: NumberFormat('#,##0.00', 'en_US').format(item.amount.abs()),
     );
     _descriptionController = TextEditingController(text: item.name);
-    _dateController = TextEditingController(
-      text: item.dateLabel ?? DateFormat('MMMM d, yyyy').format(DateTime.now()),
-    );
+    _selectedDate = item.transactionDate ?? DateTime.now();
     _loadCategories();
   }
 
@@ -68,7 +67,6 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   void dispose() {
     _amountController.dispose();
     _descriptionController.dispose();
-    _dateController.dispose();
     super.dispose();
   }
 
@@ -78,11 +76,6 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     final value = double.tryParse(raw);
     if (value == null) return null;
     return _isIncome ? value : -value;
-  }
-
-  DateTime? _parseDate() {
-    return widget.item.transactionDate ??
-        DateFormat('MMMM d, yyyy').tryParse(_dateController.text.trim());
   }
 
   bool get _canSave {
@@ -105,7 +98,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     try {
       final amount = _parseAmount()!;
       final merchant = _descriptionController.text.trim();
-      final date = _parseDate() ?? DateTime.now();
+      final date = _selectedDate;
       var updated = await _transactions.update(
         widget.item.id,
         merchant: merchant,
@@ -228,10 +221,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
               ),
             SproutFormField(
               label: 'Date',
-              child: SproutTextInput(
-                controller: _dateController,
-                readOnly: true,
-                onTap: () {},
+              child: SproutDateField(
+                value: _selectedDate,
+                onChanged: (date) => setState(() => _selectedDate = date),
               ),
             ),
             if (source != null)

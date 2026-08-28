@@ -23,9 +23,6 @@ public record CreateTransactionCommand(
         CategoryId explicitCategoryId
 ) {
     public CreateTransactionCommand {
-        if (currency == null || currency.isBlank()) {
-            currency = "USD";
-        }
         if (source == null) {
             source = TransactionSource.MANUAL;
         }
