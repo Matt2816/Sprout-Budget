@@ -5,7 +5,9 @@ import 'package:intl/intl.dart';
 import '../../core/theme/sprout_colors.dart';
 import '../../core/theme/sprout_fonts.dart';
 import '../../core/utils/money_format.dart';
+import '../../core/utils/sprout_dates.dart';
 import '../../shared/widgets/form_nav_bar.dart';
+import '../../shared/widgets/sprout_date_field.dart';
 import '../../shared/widgets/segmented_control.dart';
 import '../../shared/widgets/sprout_button.dart';
 import '../../shared/widgets/sprout_form_field.dart';
@@ -30,7 +32,7 @@ class RecurringFormScreen extends StatefulWidget {
 class _RecurringFormScreenState extends State<RecurringFormScreen> {
   late final TextEditingController _nameController;
   late final TextEditingController _amountController;
-  late final TextEditingController _nextDateController;
+  late DateTime _nextDate;
   late bool _isIncome;
   late String _frequency;
   late bool _isActive;
@@ -54,16 +56,17 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
           ? NumberFormat('#,##0.00', 'en_US').format(existing.amount.abs())
           : '',
     );
-    _nextDateController = TextEditingController(
-      text: existing?.nextLabel.replaceFirst('Next: ', '') ?? 'July 1, 2026',
-    );
+    _nextDate = SproutDates.parseRecurringNextLabel(
+          existing?.nextLabel ?? '',
+          fallback: DateTime.now(),
+        ) ??
+        DateTime.now();
   }
 
   @override
   void dispose() {
     _nameController.dispose();
     _amountController.dispose();
-    _nextDateController.dispose();
     super.dispose();
   }
 
@@ -102,7 +105,7 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
     final amount = _parseAmount()!;
     final freqLabel = _frequency.toUpperCase();
     final nextLabel = _isActive
-        ? 'Next: ${_nextDateController.text.replaceAll(', 2026', '')}'
+        ? SproutDates.formatRecurringNextLabel(_nextDate)
         : 'Paused';
 
     final item = RecurringItem(
@@ -178,10 +181,9 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
             SproutFormField(
               label: 'Next date',
               hint: 'Future transactions are created automatically on this date.',
-              child: SproutTextInput(
-                controller: _nextDateController,
-                readOnly: true,
-                onTap: () {},
+              child: SproutDateField(
+                value: _nextDate,
+                onChanged: (date) => setState(() => _nextDate = date),
               ),
             ),
             Padding(

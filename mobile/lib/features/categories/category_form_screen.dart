@@ -73,12 +73,19 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
     };
   }
 
+  double? _parseBudget() {
+    final raw = _budgetController.text.replaceAll(RegExp(r'[^\d.]'), '');
+    if (raw.isEmpty) return null;
+    return double.tryParse(raw);
+  }
+
   Future<void> _save() async {
     if (!_canSave) return;
     setState(() => _saving = true);
     try {
       final name = _nameController.text.trim();
       final icon = _iconForColor(_selectedColor);
+      final monthlyBudget = _parseBudget();
       final CategoryItem saved;
       if (widget.isEditing) {
         saved = await _repository.update(
@@ -86,12 +93,14 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
           name: name,
           paletteColor: _selectedColor,
           icon: icon,
+          monthlyBudget: monthlyBudget,
         );
       } else {
         saved = await _repository.create(
           name: name,
           paletteColor: _selectedColor,
           icon: icon,
+          monthlyBudget: monthlyBudget,
         );
       }
       if (!mounted) return;
@@ -173,7 +182,7 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
             ),
             SproutFormField(
               label: 'Monthly budget',
-              hint: 'Budget tracking is coming soon — not saved to the server yet.',
+              hint: 'Optional monthly spending limit for this category.',
               child: SproutTextInput(
                 controller: _budgetController,
                 amountStyle: true,

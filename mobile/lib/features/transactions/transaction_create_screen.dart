@@ -1,13 +1,12 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
-
 import '../../core/api/category_repository.dart';
 import '../../core/api/transaction_repository.dart';
 import '../../core/theme/sprout_colors.dart';
 import '../../shared/widgets/chip_select_row.dart';
 import '../../shared/widgets/form_nav_bar.dart';
+import '../../shared/widgets/sprout_date_field.dart';
 import '../../shared/widgets/sprout_form_field.dart';
 import '../../shared/widgets/sprout_toast.dart';
 import '../../shared/widgets/type_segmented_control.dart';
@@ -27,10 +26,8 @@ class _TransactionCreateScreenState extends State<TransactionCreateScreen> {
 
   final _amountController = TextEditingController();
   final _descriptionController = TextEditingController();
-  final _dateController = TextEditingController(
-    text: DateFormat('MMMM d, yyyy').format(DateTime.now()),
-  );
 
+  var _selectedDate = DateTime.now();
   var _isIncome = false;
   String? _selectedCategoryId;
   var _saving = false;
@@ -54,7 +51,6 @@ class _TransactionCreateScreenState extends State<TransactionCreateScreen> {
   void dispose() {
     _amountController.dispose();
     _descriptionController.dispose();
-    _dateController.dispose();
     super.dispose();
   }
 
@@ -64,11 +60,6 @@ class _TransactionCreateScreenState extends State<TransactionCreateScreen> {
     final value = double.tryParse(raw);
     if (value == null) return null;
     return _isIncome ? value : -value;
-  }
-
-  DateTime? _parseDate() {
-    return DateFormat('MMMM d, yyyy').tryParse(_dateController.text.trim()) ??
-        DateFormat('yyyy-MM-dd').tryParse(_dateController.text.trim());
   }
 
   bool get _canSave {
@@ -84,7 +75,7 @@ class _TransactionCreateScreenState extends State<TransactionCreateScreen> {
       final created = await _transactions.create(
         merchant: _descriptionController.text.trim(),
         amount: _parseAmount()!,
-        transactionDate: _parseDate() ?? DateTime.now(),
+        transactionDate: _selectedDate,
         categoryId: _selectedCategoryId,
       );
       if (!mounted) return;
@@ -149,9 +140,10 @@ class _TransactionCreateScreenState extends State<TransactionCreateScreen> {
             ),
             SproutFormField(
               label: 'Date',
-              child: SproutTextInput(
-                controller: _dateController,
+              child: SproutDateField(
+                value: _selectedDate,
                 hintText: 'June 28, 2026',
+                onChanged: (date) => setState(() => _selectedDate = date),
               ),
             ),
             if (categoryLabels.isNotEmpty)

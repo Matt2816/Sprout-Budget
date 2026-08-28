@@ -45,7 +45,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     try {
       final results = await Future.wait([
         _transactions.list(limit: 100),
-        _categories.list(),
+        _categories.summary(),
       ]);
       if (!mounted) return;
       setState(() {
@@ -100,25 +100,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   List<BudgetBar> get _budgetBars {
-    final spentByCategory = <String, double>{};
-    for (final item in _items) {
-      if (item.categoryId == null || item.amount >= 0) continue;
-      spentByCategory.update(
-        item.categoryId!,
-        (value) => value + item.amount.abs(),
-        ifAbsent: () => item.amount.abs(),
-      );
-    }
+    final ranked = List<CategoryItem>.of(_categoriesList)
+      ..sort((a, b) => b.spent.compareTo(a.spent));
 
-    return _categoriesList.take(4).map((category) {
-      final spent = spentByCategory[category.id] ?? 0;
-      return BudgetBar(
-        name: category.name,
-        spent: spent,
-        limit: spent > 0 ? spent * 1.2 : 100,
-        status: BudgetFillStatus.ok,
-      );
-    }).toList();
+    return ranked
+        .where((category) => category.budgetLimit > 0 || category.spent > 0)
+        .take(4)
+        .map(
+          (category) => BudgetBar(
+            name: category.name,
+            spent: category.spent,
+            limit: category.budgetLimit > 0 ? category.budgetLimit : 100,
+            status: category.status,
+          ),
+        )
+        .toList();
   }
 
   @override

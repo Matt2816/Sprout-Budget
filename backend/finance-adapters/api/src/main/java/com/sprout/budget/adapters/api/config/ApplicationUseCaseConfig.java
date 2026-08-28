@@ -7,6 +7,7 @@ import com.sprout.budget.application.port.WalletNoteParserPort;
 import com.sprout.budget.application.usecase.BulkImportTransactionsUseCase;
 import com.sprout.budget.application.usecase.CreateTransactionUseCase;
 import com.sprout.budget.application.usecase.DeleteTransactionUseCase;
+import com.sprout.budget.application.usecase.GetCategorySummariesUseCase;
 import com.sprout.budget.application.usecase.GetTransactionUseCase;
 import com.sprout.budget.application.usecase.IngestTransactionsUseCase;
 import com.sprout.budget.application.usecase.ListCategoriesUseCase;
@@ -173,5 +174,14 @@ public class ApplicationUseCaseConfig {
             TransactionRepository transactionRepository
     ) {
         return new ManageCategoriesUseCase(tenantContext, categoryRepository, transactionRepository);
+    }
+
+    @Bean
+    GetCategorySummariesUseCase getCategorySummariesUseCase(
+            TenantContextPort tenantContext,
+            CategoryRepository categoryRepository,
+            TransactionRepository transactionRepository
+    ) {
+        return new GetCategorySummariesUseCase(tenantContext, categoryRepository, transactionRepository);
     }
 }

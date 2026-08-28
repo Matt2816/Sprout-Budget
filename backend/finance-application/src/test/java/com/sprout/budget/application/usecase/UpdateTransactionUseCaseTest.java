@@ -29,6 +29,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Currency;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -139,6 +140,15 @@ class UpdateTransactionUseCaseTest {
         @Override
         public long countByCategory(TenantId tenantId, CategoryId categoryId) {
             return 0;
+        }
+
+        @Override
+        public Map<CategoryId, BigDecimal> sumAmountByCategory(
+                TenantId tenantId,
+                LocalDate startInclusive,
+                LocalDate endExclusive
+        ) {
+            return Map.of();
         }
 
         @Override

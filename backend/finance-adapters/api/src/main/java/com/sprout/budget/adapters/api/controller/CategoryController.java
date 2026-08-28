@@ -1,10 +1,12 @@
 package com.sprout.budget.adapters.api.controller;
 
 import com.sprout.budget.adapters.api.dto.CategoryResponse;
+import com.sprout.budget.adapters.api.dto.CategorySummaryListResponse;
 import com.sprout.budget.adapters.api.dto.CreateCategoryRequest;
 import com.sprout.budget.adapters.api.dto.UpdateCategoryRequest;
 import com.sprout.budget.application.command.CreateCategoryCommand;
 import com.sprout.budget.application.command.UpdateCategoryCommand;
+import com.sprout.budget.application.usecase.GetCategorySummariesUseCase;
 import com.sprout.budget.application.usecase.ManageCategoriesUseCase;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -19,9 +21,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.YearMonth;
 import java.util.List;
 
 @RestController
@@ -32,9 +36,14 @@ public class CategoryController {
     private static final Logger log = LoggerFactory.getLogger(CategoryController.class);
 
     private final ManageCategoriesUseCase manageCategoriesUseCase;
+    private final GetCategorySummariesUseCase getCategorySummariesUseCase;
 
-    public CategoryController(ManageCategoriesUseCase manageCategoriesUseCase) {
+    public CategoryController(
+            ManageCategoriesUseCase manageCategoriesUseCase,
+            GetCategorySummariesUseCase getCategorySummariesUseCase
+    ) {
         this.manageCategoriesUseCase = manageCategoriesUseCase;
+        this.getCategorySummariesUseCase = getCategorySummariesUseCase;
     }
 
     @GetMapping
@@ -43,6 +52,15 @@ public class CategoryController {
         return manageCategoriesUseCase.list().stream()
                 .map(CategoryResponse::from)
                 .toList();
+    }
+
+    @GetMapping("/summary")
+    public CategorySummaryListResponse summary(@RequestParam(required = false) String month) {
+        YearMonth target = month == null || month.isBlank()
+                ? YearMonth.now()
+                : YearMonth.parse(month);
+        log.debug("Fetching category summary month={}", target);
+        return CategorySummaryListResponse.from(getCategorySummariesUseCase.execute(target));
     }
 
     @GetMapping("/{id}")
@@ -66,7 +84,8 @@ public class CategoryController {
                         request.slug(),
                         request.icon(),
                         request.color(),
-                        request.sortOrder()
+                        request.sortOrder(),
+                        request.monthlyBudget()
                 )
         ));
         log.info("Created category id={} name={}", response.id(), response.name());
@@ -84,7 +103,8 @@ public class CategoryController {
                     request.slug(),
                     request.icon(),
                     request.color(),
-                    request.sortOrder()
+                    request.sortOrder(),
+                    request.monthlyBudget()
             ))
                     .map(category -> {
                         log.info("Updated category id={}", id);

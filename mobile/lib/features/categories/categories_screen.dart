@@ -37,7 +37,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       _error = false;
     });
     try {
-      final items = await _repository.list();
+      final items = await _repository.summary();
       if (!mounted) return;
       setState(() {
         _items = items;

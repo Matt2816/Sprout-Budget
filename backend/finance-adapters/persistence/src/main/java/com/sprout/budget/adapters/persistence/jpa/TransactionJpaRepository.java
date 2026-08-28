@@ -42,4 +42,19 @@ public interface TransactionJpaRepository extends JpaRepository<TransactionEntit
     );
 
     long deleteByTenantIdAndId(UUID tenantId, UUID id);
+
+    @Query("""
+            SELECT t.categoryId AS categoryId, SUM(t.amount) AS total
+            FROM TransactionEntity t
+            WHERE t.tenantId = :tenantId
+              AND t.categoryId IS NOT NULL
+              AND t.transactionDate >= :start
+              AND t.transactionDate < :end
+            GROUP BY t.categoryId
+            """)
+    List<CategorySpendProjection> sumAmountByCategory(
+            @Param("tenantId") UUID tenantId,
+            @Param("start") LocalDate start,
+            @Param("end") LocalDate end
+    );
 }

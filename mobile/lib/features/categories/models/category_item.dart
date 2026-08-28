@@ -33,6 +33,7 @@ class CategoryItem {
 
   factory CategoryItem.fromJson(Map<String, dynamic> json) {
     final palette = paletteFromApiColor(json['color'] as String?);
+    final monthlyBudget = (json['monthlyBudget'] as num?)?.toDouble() ?? 0;
     return CategoryItem(
       id: json['id'] as String,
       name: json['name'] as String,
@@ -40,10 +41,39 @@ class CategoryItem {
       paletteColor: palette,
       icon: iconFromApiName(json['icon'] as String?),
       spent: 0,
-      budgetLimit: 0,
+      budgetLimit: monthlyBudget,
       status: BudgetFillStatus.ok,
       system: json['system'] as bool? ?? false,
     );
+  }
+
+  factory CategoryItem.fromSummaryJson(Map<String, dynamic> json) {
+    final palette = paletteFromApiColor(json['color'] as String?);
+    final spent = (json['spentThisMonth'] as num?)?.toDouble() ?? 0;
+    final budget = (json['monthlyBudget'] as num?)?.toDouble() ?? 0;
+    return CategoryItem(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      slug: json['slug'] as String?,
+      paletteColor: palette,
+      icon: iconFromApiName(json['icon'] as String?),
+      spent: spent,
+      budgetLimit: budget,
+      status: _statusFromApi(json['budgetStatus'] as String?),
+      overAmount: (json['overAmount'] as num?)?.toDouble(),
+      system: json['system'] as bool? ?? false,
+    );
+  }
+
+  static BudgetFillStatus _statusFromApi(String? raw) {
+    switch (raw) {
+      case 'warn':
+        return BudgetFillStatus.warn;
+      case 'over':
+        return BudgetFillStatus.over;
+      default:
+        return BudgetFillStatus.ok;
+    }
   }
 
   CategoryItem copyWith({
@@ -54,6 +84,8 @@ class CategoryItem {
     double? budgetLimit,
     BudgetFillStatus? status,
     double? overAmount,
+    bool? system,
+    String? slug,
   }) {
     return CategoryItem(
       id: id,
@@ -64,6 +96,8 @@ class CategoryItem {
       budgetLimit: budgetLimit ?? this.budgetLimit,
       status: status ?? this.status,
       overAmount: overAmount ?? this.overAmount,
+      system: system ?? this.system,
+      slug: slug ?? this.slug,
     );
   }
 

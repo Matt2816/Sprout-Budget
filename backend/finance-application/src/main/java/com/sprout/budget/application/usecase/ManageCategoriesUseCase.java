@@ -10,6 +10,7 @@ import com.sprout.budget.domain.port.TransactionRepository;
 import com.sprout.budget.domain.tenant.TenantId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
@@ -64,6 +65,7 @@ public class ManageCategoriesUseCase {
                 command.color(),
                 command.sortOrder(),
                 false,
+                command.monthlyBudget(),
                 Instant.now()
         );
         Category saved = categoryRepository.save(category);
@@ -102,6 +104,9 @@ public class ManageCategoriesUseCase {
         }
         if (command.sortOrder() != null) {
             updated = updated.withSortOrder(command.sortOrder());
+        }
+        if (command.monthlyBudget() != null) {
+            updated = updated.withMonthlyBudget(command.monthlyBudget());
         }
 
         Category saved = categoryRepository.save(updated);
