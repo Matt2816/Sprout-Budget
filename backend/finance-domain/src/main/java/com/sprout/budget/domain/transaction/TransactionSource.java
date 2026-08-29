@@ -6,5 +6,6 @@ public enum TransactionSource {
     EMAIL,
     IMPORT,
     PLAID,
-    MANUAL
+    MANUAL,
+    RECURRING
 }

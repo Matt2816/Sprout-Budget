@@ -49,7 +49,7 @@ public class TransactionEntity {
     @Column(name = "confidence_level", nullable = false)
     private String confidenceLevel;
 
-    @Column(name = "dedupe_fingerprint", nullable = false)
+    @Column(name = "dedupe_fingerprint", nullable = false, length = 68)
     private String dedupeFingerprint;
 
     @Column(name = "wallet_legacy_fingerprint")

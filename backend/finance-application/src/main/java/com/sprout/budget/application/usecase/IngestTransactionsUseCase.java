@@ -76,7 +76,10 @@ public class IngestTransactionsUseCase {
     }
 
     public IngestTransactionResult ingest(IngestTransactionCommand command) {
-        TenantId tenantId = tenantContext.currentTenantId();
+        return ingestForTenant(tenantContext.currentTenantId(), command);
+    }
+
+    public IngestTransactionResult ingestForTenant(TenantId tenantId, IngestTransactionCommand command) {
 
         if (command.merchant() == null || command.merchant().isBlank()) {
             log.debug("Ingest skipped tenant={} reason=missing merchant", tenantId);

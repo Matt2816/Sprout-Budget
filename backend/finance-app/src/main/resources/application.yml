@@ -35,6 +35,10 @@ sprout:
     mode: ${SPROUT_DEPLOYMENT_MODE:selfhost}
   currency:
     default: ${SPROUT_CURRENCY_DEFAULT:CAD}
+  recurring:
+    scheduler-enabled: ${SPROUT_RECURRING_SCHEDULER_ENABLED:true}
+    scheduler-cron: ${SPROUT_RECURRING_SCHEDULER_CRON:0 */15 * * * *}
+    batch-size: ${SPROUT_RECURRING_BATCH_SIZE:50}
   cors:
     # Comma-separated in env: SPROUT_CORS_ALLOWED_ORIGIN_PATTERNS=http://localhost:*,https://app.sprout.budget
     allowed-origin-patterns:

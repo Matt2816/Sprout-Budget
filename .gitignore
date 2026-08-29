@@ -30,6 +30,7 @@ Thumbs.db
 .env
 .env.local
 *.pem
+scripts/remote-deploy.env
 
 # Flutter / Dart
 mobile/.dart_tool/
