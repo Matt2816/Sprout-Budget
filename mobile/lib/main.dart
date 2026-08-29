@@ -90,6 +90,8 @@ class _SproutAppState extends State<SproutApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      // Adopt native tokens and drain the wallet queue. Do not rotate refresh
+      // tokens here — that raced with native reconnect sync and signed users out.
       unawaited(AuthController.instance.reconcileWalletCaptureSession());
     }
   }

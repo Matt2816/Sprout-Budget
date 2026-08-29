@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 
 import '../auth/auth_controller.dart';
 import '../auth/auth_repository.dart';
+import '../auth/auth_session.dart';
 import '../auth/token_storage.dart';
 import '../wallet_capture/wallet_capture_bridge.dart';
 import 'api_config.dart';
@@ -81,16 +82,19 @@ class SproutApiClient {
   }
 }
 
+enum _SessionRefreshResult { success, invalid, transient, missing }
+
 class _AuthInterceptor extends Interceptor {
   _AuthInterceptor(this._dio);
 
   final Dio _dio;
   final AuthRepository _authRepository = AuthRepository();
 
-  static const _authRetriedKey = 'auth_retried';
+  static const _nativeRetriedKey = 'auth_native_retried';
+  static const _refreshRetriedKey = 'auth_refresh_retried';
 
   bool _refreshing = false;
-  Completer<bool>? _refreshCompleter;
+  Completer<_SessionRefreshResult>? _refreshCompleter;
 
   @override
   void onRequest(
@@ -111,37 +115,58 @@ class _AuthInterceptor extends Interceptor {
     }
 
     final opts = err.requestOptions;
-    if (opts.extra[_authRetriedKey] == true) {
-      await AuthController.instance.signOut();
-      return handler.next(err);
+
+    if (opts.extra[_nativeRetriedKey] != true) {
+      final adopted = await WalletCaptureBridge.reconcileNativeSessionTokens();
+      if (adopted) {
+        return _retryRequest(opts, handler, {_nativeRetriedKey: true});
+      }
     }
 
-    final tokensUpdated = await WalletCaptureBridge.reconcileNativeSessionTokens();
-    if (tokensUpdated) {
-      return _retryRequest(opts, handler);
+    if (opts.extra[_refreshRetriedKey] != true) {
+      await WalletCaptureBridge.reconcileNativeSessionTokens();
+      final result = await _refreshSession();
+      switch (result) {
+        case _SessionRefreshResult.success:
+          return _retryRequest(opts, handler, {
+            _nativeRetriedKey: true,
+            _refreshRetriedKey: true,
+          });
+        case _SessionRefreshResult.invalid:
+          final adopted =
+              await WalletCaptureBridge.reconcileNativeSessionTokens();
+          if (adopted) {
+            return _retryRequest(opts, handler, {
+              _nativeRetriedKey: true,
+              _refreshRetriedKey: true,
+            });
+          }
+          await AuthController.instance.signOut();
+          return handler.next(err);
+        case _SessionRefreshResult.transient:
+          return handler.next(err);
+        case _SessionRefreshResult.missing:
+          await AuthController.instance.signOut();
+          return handler.next(err);
+      }
     }
 
-    final refreshed = await _refreshSession();
-    if (!refreshed) {
-      await AuthController.instance.signOut();
-      return handler.next(err);
-    }
-
-    return _retryRequest(opts, handler);
+    await AuthController.instance.signOut();
+    return handler.next(err);
   }
 
-  Future<bool> _refreshSession() async {
+  Future<_SessionRefreshResult> _refreshSession() async {
     if (_refreshing) {
       return _refreshCompleter!.future;
     }
 
     _refreshing = true;
-    _refreshCompleter = Completer<bool>();
+    _refreshCompleter = Completer<_SessionRefreshResult>();
     try {
       final refresh = await TokenStorage.instance.refreshToken;
       if (refresh == null || refresh.isEmpty) {
-        _refreshCompleter!.complete(false);
-        return false;
+        _refreshCompleter!.complete(_SessionRefreshResult.missing);
+        return _SessionRefreshResult.missing;
       }
 
       final tokens = await _authRepository.refresh(refresh);
@@ -153,11 +178,17 @@ class _AuthInterceptor extends Interceptor {
         authToken: tokens.accessToken,
         refreshToken: tokens.refreshToken,
       );
-      _refreshCompleter!.complete(true);
-      return true;
+      _refreshCompleter!.complete(_SessionRefreshResult.success);
+      return _SessionRefreshResult.success;
+    } on DioException catch (error) {
+      final result = AuthSession.isInvalidRefresh(error)
+          ? _SessionRefreshResult.invalid
+          : _SessionRefreshResult.transient;
+      _refreshCompleter!.complete(result);
+      return result;
     } catch (_) {
-      _refreshCompleter!.complete(false);
-      return false;
+      _refreshCompleter!.complete(_SessionRefreshResult.transient);
+      return _SessionRefreshResult.transient;
     } finally {
       _refreshing = false;
       _refreshCompleter = null;
@@ -167,12 +198,13 @@ class _AuthInterceptor extends Interceptor {
   Future<void> _retryRequest(
     RequestOptions opts,
     ErrorInterceptorHandler handler,
+    Map<String, bool> extraFlags,
   ) async {
     try {
       final token = await TokenStorage.instance.accessToken;
+      final extra = Map<String, dynamic>.from(opts.extra)..addAll(extraFlags);
       final retryOpts = opts.copyWith(
-        extra: Map<String, dynamic>.from(opts.extra)
-          ..[_authRetriedKey] = true,
+        extra: extra,
         headers: Map<String, dynamic>.from(opts.headers),
       );
       if (token != null && token.isNotEmpty) {

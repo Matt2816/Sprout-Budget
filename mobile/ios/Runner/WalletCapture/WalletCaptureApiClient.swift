@@ -110,9 +110,7 @@ final class WalletCaptureApiClient {
 
 enum WalletCaptureTokenRefresher {
     static func refreshAccessToken() async -> Bool {
-        guard let refreshToken = WalletCaptureConfig.refreshToken?
-            .trimmingCharacters(in: .whitespacesAndNewlines),
-              !refreshToken.isEmpty,
+        guard let refreshToken = currentRefreshToken(),
               let baseUrl = WalletCaptureConfig.apiBaseUrl else {
             return false
         }
@@ -130,12 +128,13 @@ enum WalletCaptureTokenRefresher {
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
             guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-                return false
+                // Flutter may have rotated first — keep that session and retry ingest.
+                return keychainHasNewerRefresh(than: refreshToken)
             }
             guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let accessToken = json["accessToken"] as? String,
                   let rotatedRefresh = json["refreshToken"] as? String else {
-                return false
+                return keychainHasNewerRefresh(than: refreshToken)
             }
             WalletCaptureConfig.updateTokens(accessToken: accessToken, refreshToken: rotatedRefresh)
             WalletCaptureBridgePlugin.notifyTokensRefreshed(
@@ -144,8 +143,23 @@ enum WalletCaptureTokenRefresher {
             )
             return true
         } catch {
+            return keychainHasNewerRefresh(than: refreshToken)
+        }
+    }
+
+    private static func currentRefreshToken() -> String? {
+        let token = WalletCaptureConfig.refreshToken?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return token.isEmpty ? nil : token
+    }
+
+    private static func keychainHasNewerRefresh(than sentRefresh: String) -> Bool {
+        guard let latest = currentRefreshToken(), latest != sentRefresh else {
             return false
         }
+        let access = WalletCaptureConfig.authToken?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return !access.isEmpty
     }
 }
 

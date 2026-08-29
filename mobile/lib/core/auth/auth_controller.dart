@@ -7,6 +7,7 @@ import '../api/sprout_api_client.dart';
 import '../wallet_capture/wallet_capture_bridge.dart';
 import 'auth_config.dart';
 import 'auth_repository.dart';
+import 'auth_session.dart';
 import 'token_storage.dart';
 
 /// How the user chose to run Sprout — cloud-hosted or self-hosted server.
@@ -63,7 +64,8 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Bootstrap: load stored session, refresh tokens if possible.
+  /// Bootstrap: restore a stored session. Refresh only when the access token
+  /// is expired. Network errors keep the user signed in.
   Future<void> initialize() async {
     if (_initialized) return;
     WalletCaptureBridge.ensureHandlerRegistered();
@@ -74,22 +76,14 @@ class AuthController extends ChangeNotifier {
     final refresh = await TokenStorage.instance.refreshToken;
 
     if (refresh != null && refresh.isNotEmpty) {
-      try {
-        final tokens = await _authRepository.refresh(refresh);
-        await _authRepository.persistTokens(tokens);
-        _isAuthenticated = true;
-        _email = tokens.email;
-        _displayName = tokens.displayName ?? tokens.email?.split('@').first;
+      _isAuthenticated = true;
+      final access = await TokenStorage.instance.accessToken;
+      if (AuthSession.accessTokenNeedsRefresh(access)) {
+        await _refreshStoredSession(refresh);
+      }
+      if (_isAuthenticated) {
         _syncApiBaseUrls();
-        await _finishWalletCaptureBootstrap(
-          authToken: tokens.accessToken,
-          refreshToken: tokens.refreshToken,
-        );
-      } catch (_) {
-        await TokenStorage.instance.clear();
-        _isAuthenticated = false;
-        _deploymentMode = null;
-        _serverUrl = null;
+        await _finishWalletCaptureBootstrap();
       }
     }
 
@@ -303,34 +297,42 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Pull native-rotated tokens into Dart, refresh the session, and drain captures.
+  /// Adopt tokens native wallet capture may have rotated, then drain the
+  /// offline queue. Does not rotate the refresh token — that race with native
+  /// sync on reconnect was signing users out.
   Future<void> reconcileWalletCaptureSession() async {
     await WalletCaptureBridge.reconcileNativeSessionTokens();
-    if (_isAuthenticated) {
-      await _refreshSessionSilently();
-    }
     await _applyWalletCaptureCredentials();
     if (!_isAuthenticated) return;
     final result = await drainWalletCaptureQueue(isAuthenticated: true);
     _stageWalletSyncAnnouncement(result);
   }
 
-  Future<void> _refreshSessionSilently() async {
-    final refresh = await TokenStorage.instance.refreshToken;
-    if (refresh == null || refresh.isEmpty) return;
+  Future<void> _refreshStoredSession(String refresh) async {
     try {
-      final tokens = await _authRepository.refresh(refresh);
+      final latest = await TokenStorage.instance.refreshToken ?? refresh;
+      final tokens = await _authRepository.refresh(latest);
       await _authRepository.persistTokens(tokens);
       _email = tokens.email ?? _email;
       _displayName =
           tokens.displayName ?? tokens.email?.split('@').first ?? _displayName;
-      await _applyWalletCaptureCredentials(
-        authToken: tokens.accessToken,
-        refreshToken: tokens.refreshToken,
-      );
+    } on DioException catch (error) {
+      if (AuthSession.isInvalidRefresh(error)) {
+        await _clearInvalidSession();
+      }
     } catch (_) {
-      await signOut();
+      // Keep the stored session when refresh fails for an unexpected reason.
     }
+  }
+
+  Future<void> _clearInvalidSession() async {
+    await TokenStorage.instance.clear();
+    _isAuthenticated = false;
+    _deploymentMode = null;
+    _email = null;
+    _displayName = null;
+    _serverUrl = null;
+    await _applyWalletCaptureCredentials();
   }
 
   /// Push the latest session tokens to native wallet capture (Shortcuts / App Intents).
