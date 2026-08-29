@@ -44,7 +44,7 @@ class TransactionRepository {
       '/api/v1/transactions',
       data: {
         'merchant': merchant,
-        'amount': amount.abs(),
+        'amount': amount,
         'currency': AppPreferencesController.instance.currencyCode,
         'transactionDate':
             transactionDate.toIso8601String().split('T').first,
@@ -72,7 +72,7 @@ class TransactionRepository {
       '/api/v1/transactions/$id',
       data: {
         if (merchant != null) 'merchant': merchant,
-        if (amount != null) 'amount': amount.abs(),
+        if (amount != null) 'amount': amount,
         if (transactionDate != null)
           'transactionDate':
               transactionDate.toIso8601String().split('T').first,

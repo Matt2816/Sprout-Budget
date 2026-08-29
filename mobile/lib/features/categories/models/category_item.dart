@@ -49,7 +49,7 @@ class CategoryItem {
 
   factory CategoryItem.fromSummaryJson(Map<String, dynamic> json) {
     final palette = paletteFromApiColor(json['color'] as String?);
-    final spent = (json['spentThisMonth'] as num?)?.toDouble() ?? 0;
+    final spent = ((json['spentThisMonth'] as num?)?.toDouble() ?? 0).abs();
     final budget = (json['monthlyBudget'] as num?)?.toDouble() ?? 0;
     return CategoryItem(
       id: json['id'] as String,

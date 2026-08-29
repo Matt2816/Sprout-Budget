@@ -8,6 +8,7 @@ import '../../core/theme/sprout_fonts.dart';
 import '../../core/utils/money_format.dart';
 import '../../shared/widgets/budget_bar.dart';
 import '../../shared/widgets/section_head.dart';
+import '../../shared/widgets/sprout_palette_color.dart';
 import '../../shared/widgets/summary_pill.dart';
 import '../../shared/widgets/tx_row.dart';
 import '../categories/models/category_item.dart';
@@ -84,7 +85,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           date.year == now.year &&
           date.month == now.month &&
           item.amount < 0;
-    }).fold(0, (sum, item) => sum + item.amount);
+    }).fold(0.0, (sum, item) => sum + item.amount.abs());
   }
 
   int get _reviewCount => _items.where((item) => item.needsReview).length;
@@ -99,7 +100,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return sorted.take(5).toList();
   }
 
-  List<BudgetBar> get _budgetBars {
+  List<BudgetBar> _budgetBars(SproutColors colors) {
     final ranked = List<CategoryItem>.of(_categoriesList)
       ..sort((a, b) => b.spent.compareTo(a.spent));
 
@@ -111,7 +112,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             name: category.name,
             spent: category.spent,
             limit: category.budgetLimit > 0 ? category.budgetLimit : 100,
-            status: category.status,
+            fillColor: category.paletteColor.resolve(colors),
           ),
         )
         .toList();
@@ -257,7 +258,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   marginTop: 4,
                   onTrailingTap: () => context.go('/budgets'),
                 ),
-                for (final budget in _budgetBars) budget,
+                for (final budget in _budgetBars(colors)) budget,
                 SectionHead(
                   title: 'Recent transactions',
                   trailing: _reviewCount > 0

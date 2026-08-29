@@ -81,8 +81,10 @@ class TransactionItem {
     String? categoryLabel,
   ) {
     if (needsReview) return TransactionCategory.review;
-    if (amount >= 0) return TransactionCategory.income;
     final label = categoryLabel?.toLowerCase() ?? '';
+    if (amount >= 0 && (categoryLabel == null || label == 'income')) {
+      return TransactionCategory.income;
+    }
     if (label.contains('grocer')) return TransactionCategory.groceries;
     if (label.contains('subscri')) return TransactionCategory.subscriptions;
     if (label.contains('transit') || label.contains('transport')) {

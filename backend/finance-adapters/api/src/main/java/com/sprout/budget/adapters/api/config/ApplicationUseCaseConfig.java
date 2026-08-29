@@ -132,8 +132,11 @@ public class ApplicationUseCaseConfig {
     }
 
     @Bean
-    CreateTransactionUseCase createTransactionUseCase(IngestTransactionsUseCase ingestTransactionsUseCase) {
-        return new CreateTransactionUseCase(ingestTransactionsUseCase);
+    CreateTransactionUseCase createTransactionUseCase(
+            IngestTransactionsUseCase ingestTransactionsUseCase,
+            CurrencyResolver currencyResolver
+    ) {
+        return new CreateTransactionUseCase(ingestTransactionsUseCase, currencyResolver);
     }
 
     @Bean

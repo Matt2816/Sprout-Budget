@@ -30,6 +30,31 @@ class GetCategorySummariesUseCaseTest {
     private static final CategoryId INCOME_ID = CategoryId.parse("10000000-0000-0000-0000-000000000008");
 
     @Test
+    void expenseSpendIsReportedAsPositiveMagnitude() {
+        Category coffee = category(COFFEE_ID, "coffee", "Coffee", new BigDecimal("200"));
+
+        Map<CategoryId, BigDecimal> spend = new HashMap<>();
+        spend.put(COFFEE_ID, new BigDecimal("-180"));
+
+        GetCategorySummariesUseCase useCase = new GetCategorySummariesUseCase(
+                () -> TENANT,
+                new StubCategoryRepository(List.of(coffee)),
+                new StubTransactionRepository(spend)
+        );
+
+        var result = useCase.execute(YearMonth.of(2026, 6));
+
+        var coffeeSummary = result.categories().stream()
+                .filter(item -> item.category().id().equals(COFFEE_ID))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(new BigDecimal("180"), coffeeSummary.spentThisMonth());
+        assertEquals(BudgetStatus.WARN, coffeeSummary.budgetStatus());
+        assertEquals(new BigDecimal("20"), coffeeSummary.remaining());
+        assertNull(coffeeSummary.overAmount());
+    }
+
+    @Test
     void incomeCategoryAlwaysReportsZeroSpend() {
         Category coffee = category(COFFEE_ID, "coffee", "Coffee", new BigDecimal("200"));
         Category income = category(INCOME_ID, "income", "Income", null);

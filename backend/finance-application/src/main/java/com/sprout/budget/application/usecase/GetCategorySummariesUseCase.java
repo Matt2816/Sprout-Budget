@@ -59,7 +59,7 @@ public class GetCategorySummariesUseCase {
     ) {
         BigDecimal spent = INCOME_SLUG.equals(category.slug())
                 ? BigDecimal.ZERO
-                : spendByCategory.getOrDefault(category.id(), BigDecimal.ZERO);
+                : spendByCategory.getOrDefault(category.id(), BigDecimal.ZERO).abs();
         BudgetStatus.Evaluation evaluation = BudgetStatus.evaluate(spent, category.monthlyBudget());
         return new CategorySummaryItem(
                 category,
