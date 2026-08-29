@@ -133,6 +133,21 @@ class UpdateTransactionUseCaseTest {
         }
 
         @Override
+        public List<Transaction> findNeedsReviewPage(
+                TenantId tenantId,
+                LocalDate cursorDate,
+                TransactionId cursorId,
+                int limit
+        ) {
+            return List.of();
+        }
+
+        @Override
+        public long countNeedsReview(TenantId tenantId) {
+            return 0;
+        }
+
+        @Override
         public long countByTenant(TenantId tenantId) {
             return 0;
         }

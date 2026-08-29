@@ -14,6 +14,7 @@ import '../../shared/widgets/tx_row.dart';
 import '../categories/models/category_item.dart';
 import '../../core/api/category_repository.dart';
 import '../transactions/models/transaction_item.dart';
+import '../transactions/models/transaction_review_page.dart';
 
 /// Home dashboard backed by transaction and category APIs.
 class DashboardScreen extends StatefulWidget {
@@ -31,6 +32,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   var _error = false;
   List<TransactionItem> _items = const [];
   List<CategoryItem> _categoriesList = const [];
+  var _reviewCount = 0;
 
   @override
   void initState() {
@@ -47,11 +49,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final results = await Future.wait([
         _transactions.list(limit: 100),
         _categories.summary(),
+        _transactions.listNeedsReview(limit: 1),
       ]);
       if (!mounted) return;
       setState(() {
         _items = results[0] as List<TransactionItem>;
         _categoriesList = results[1] as List<CategoryItem>;
+        _reviewCount = (results[2] as TransactionReviewPage).totalCount;
         _loading = false;
       });
     } catch (_) {
@@ -88,7 +92,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }).fold(0.0, (sum, item) => sum + item.amount.abs());
   }
 
-  int get _reviewCount => _items.where((item) => item.needsReview).length;
+  int get _reviewCountDisplay => _reviewCount;
 
   List<TransactionItem> get _recentTransactions {
     final sorted = List<TransactionItem>.of(_items)
@@ -261,11 +265,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 for (final budget in _budgetBars(colors)) budget,
                 SectionHead(
                   title: 'Recent transactions',
-                  trailing: _reviewCount > 0
+                  trailing: _reviewCountDisplay > 0
                       ? GestureDetector(
-                          onTap: () => context.go('/activity'),
+                          onTap: () => context.push('/activity/review').then((_) {
+                            if (mounted) _load();
+                          }),
                           child: ReviewChip(
-                            label: '$_reviewCount need review',
+                            label: '$_reviewCountDisplay need review',
                           ),
                         )
                       : null,

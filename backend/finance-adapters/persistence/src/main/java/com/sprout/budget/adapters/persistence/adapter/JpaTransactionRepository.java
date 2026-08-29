@@ -80,6 +80,39 @@ public class JpaTransactionRepository implements TransactionRepository {
     }
 
     @Override
+    public List<Transaction> findNeedsReviewPage(
+            TenantId tenantId,
+            LocalDate cursorDate,
+            TransactionId cursorId,
+            int limit
+    ) {
+        UUID tenantUuid = tenantId.value();
+        PageRequest page = PageRequest.of(0, limit);
+
+        List<com.sprout.budget.adapters.persistence.entity.TransactionEntity> entities;
+        if (cursorDate == null || cursorId == null) {
+            entities = jpaRepository.findByTenantIdAndCategoryIdIsNullOrderByTransactionDateDescIdDesc(
+                    tenantUuid,
+                    page
+            );
+        } else {
+            entities = jpaRepository.findNeedsReviewPageAfterCursor(
+                    tenantUuid,
+                    cursorDate,
+                    cursorId.value(),
+                    page
+            );
+        }
+
+        return entities.stream().map(PersistenceMapper::toDomain).toList();
+    }
+
+    @Override
+    public long countNeedsReview(TenantId tenantId) {
+        return jpaRepository.countByTenantIdAndCategoryIdIsNull(tenantId.value());
+    }
+
+    @Override
     public long countByTenant(TenantId tenantId) {
         return jpaRepository.countByTenantId(tenantId.value());
     }

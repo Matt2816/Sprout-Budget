@@ -21,6 +21,7 @@ import '../../features/reports/reports_screen.dart';
 import '../../features/settings/feedback_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/import/screens/import_wizard_screen.dart';
+import '../../features/transactions/review_queue_screen.dart';
 import '../../features/transactions/transaction_create_screen.dart';
 import '../../features/transactions/transaction_form_screen.dart';
 import '../../features/transactions/transactions_screen.dart';
@@ -57,6 +58,11 @@ class AppRouter {
         path: '/auth/self-host',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const SelfHostConnectScreen(),
+      ),
+      GoRoute(
+        path: '/activity/review',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const ReviewQueueScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

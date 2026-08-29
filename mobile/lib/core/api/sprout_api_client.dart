@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 
 import '../auth/auth_controller.dart';
@@ -84,10 +86,17 @@ class _AuthInterceptor extends Interceptor {
 
   final Dio _dio;
   final AuthRepository _authRepository = AuthRepository();
+
+  static const _authRetriedKey = 'auth_retried';
+
   bool _refreshing = false;
+  Completer<bool>? _refreshCompleter;
 
   @override
-  void onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+  void onRequest(
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) async {
     final token = await TokenStorage.instance.accessToken;
     if (token != null && token.isNotEmpty) {
       options.headers['Authorization'] = 'Bearer $token';
@@ -97,34 +106,44 @@ class _AuthInterceptor extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) async {
-    if (err.response?.statusCode != 401 || _refreshing) {
+    if (err.response?.statusCode != 401) {
       return handler.next(err);
     }
 
-    await WalletCaptureBridge.reconcileNativeSessionTokens();
-    final reconciledAccess = await TokenStorage.instance.accessToken;
-    if (reconciledAccess != null && reconciledAccess.isNotEmpty) {
-      try {
-        final opts = err.requestOptions;
-        opts.headers['Authorization'] = 'Bearer $reconciledAccess';
-        final response = await _dio.fetch(opts);
-        return handler.resolve(response);
-      } on DioException catch (retryErr) {
-        if (retryErr.response?.statusCode != 401) {
-          return handler.next(retryErr);
-        }
-      } catch (_) {
-        // Fall through to Dart refresh when native reconciliation did not recover auth.
-      }
-    }
-
-    final refresh = await TokenStorage.instance.refreshToken;
-    if (refresh == null || refresh.isEmpty) {
+    final opts = err.requestOptions;
+    if (opts.extra[_authRetriedKey] == true) {
       await AuthController.instance.signOut();
       return handler.next(err);
     }
+
+    final tokensUpdated = await WalletCaptureBridge.reconcileNativeSessionTokens();
+    if (tokensUpdated) {
+      return _retryRequest(opts, handler);
+    }
+
+    final refreshed = await _refreshSession();
+    if (!refreshed) {
+      await AuthController.instance.signOut();
+      return handler.next(err);
+    }
+
+    return _retryRequest(opts, handler);
+  }
+
+  Future<bool> _refreshSession() async {
+    if (_refreshing) {
+      return _refreshCompleter!.future;
+    }
+
+    _refreshing = true;
+    _refreshCompleter = Completer<bool>();
     try {
-      _refreshing = true;
+      final refresh = await TokenStorage.instance.refreshToken;
+      if (refresh == null || refresh.isEmpty) {
+        _refreshCompleter!.complete(false);
+        return false;
+      }
+
       final tokens = await _authRepository.refresh(refresh);
       await _authRepository.persistTokens(tokens);
       await syncWalletCaptureCredentials(
@@ -134,15 +153,35 @@ class _AuthInterceptor extends Interceptor {
         authToken: tokens.accessToken,
         refreshToken: tokens.refreshToken,
       );
-      final opts = err.requestOptions;
-      opts.headers['Authorization'] = 'Bearer ${tokens.accessToken}';
-      final response = await _dio.fetch(opts);
-      return handler.resolve(response);
+      _refreshCompleter!.complete(true);
+      return true;
     } catch (_) {
-      await AuthController.instance.signOut();
-      return handler.next(err);
+      _refreshCompleter!.complete(false);
+      return false;
     } finally {
       _refreshing = false;
+      _refreshCompleter = null;
+    }
+  }
+
+  Future<void> _retryRequest(
+    RequestOptions opts,
+    ErrorInterceptorHandler handler,
+  ) async {
+    try {
+      final token = await TokenStorage.instance.accessToken;
+      final retryOpts = opts.copyWith(
+        extra: Map<String, dynamic>.from(opts.extra)
+          ..[_authRetriedKey] = true,
+        headers: Map<String, dynamic>.from(opts.headers),
+      );
+      if (token != null && token.isNotEmpty) {
+        retryOpts.headers['Authorization'] = 'Bearer $token';
+      }
+      final response = await _dio.fetch(retryOpts);
+      handler.resolve(response);
+    } on DioException catch (retryErr) {
+      handler.next(retryErr);
     }
   }
 }

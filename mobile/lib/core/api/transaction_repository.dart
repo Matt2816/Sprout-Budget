@@ -1,6 +1,7 @@
 import 'sprout_api_client.dart';
 import '../preferences/app_preferences_controller.dart';
 import '../../features/transactions/models/transaction_item.dart';
+import '../../features/transactions/models/transaction_review_page.dart';
 import 'category_repository.dart';
 
 class TransactionRepository {
@@ -24,6 +25,25 @@ class TransactionRepository {
     return items
         .map((json) => TransactionItem.fromJson(json, categoryNames: categoryNames))
         .toList();
+  }
+
+  Future<TransactionReviewPage> listNeedsReview({
+    String? cursor,
+    int limit = 50,
+  }) async {
+    final categoryNames = await _categories.nameLookup();
+    final response = await _client.get<Map<String, dynamic>>(
+      '/api/v1/transactions',
+      queryParameters: {
+        'needsReview': true,
+        'limit': limit,
+        if (cursor != null) 'cursor': cursor,
+      },
+    );
+    return TransactionReviewPage.fromJson(
+      response.data!,
+      categoryNames: categoryNames,
+    );
   }
 
   Future<TransactionItem> get(String id) async {

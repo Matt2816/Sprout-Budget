@@ -18,6 +18,7 @@ class CategoryItem {
     this.overAmount,
     this.system = false,
     this.slug,
+    this.sortOrder = 0,
   });
 
   final String id;
@@ -30,6 +31,7 @@ class CategoryItem {
   final double? overAmount;
   final bool system;
   final String? slug;
+  final int sortOrder;
 
   factory CategoryItem.fromJson(Map<String, dynamic> json) {
     final palette = paletteFromApiColor(json['color'] as String?);
@@ -44,6 +46,7 @@ class CategoryItem {
       budgetLimit: monthlyBudget,
       status: BudgetFillStatus.ok,
       system: json['system'] as bool? ?? false,
+      sortOrder: json['sortOrder'] as int? ?? 0,
     );
   }
 
@@ -62,6 +65,7 @@ class CategoryItem {
       status: _statusFromApi(json['budgetStatus'] as String?),
       overAmount: (json['overAmount'] as num?)?.toDouble(),
       system: json['system'] as bool? ?? false,
+      sortOrder: json['sortOrder'] as int? ?? 0,
     );
   }
 

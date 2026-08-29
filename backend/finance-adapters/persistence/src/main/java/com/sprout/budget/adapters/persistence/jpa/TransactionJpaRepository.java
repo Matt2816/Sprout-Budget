@@ -25,6 +25,11 @@ public interface TransactionJpaRepository extends JpaRepository<TransactionEntit
 
     List<TransactionEntity> findByTenantIdOrderByTransactionDateDescIdDesc(UUID tenantId, Pageable pageable);
 
+    List<TransactionEntity> findByTenantIdAndCategoryIdIsNullOrderByTransactionDateDescIdDesc(
+            UUID tenantId,
+            Pageable pageable
+    );
+
     @Query("""
             SELECT t FROM TransactionEntity t
             WHERE t.tenantId = :tenantId
@@ -40,6 +45,25 @@ public interface TransactionJpaRepository extends JpaRepository<TransactionEntit
             @Param("cursorId") UUID cursorId,
             Pageable pageable
     );
+
+    @Query("""
+            SELECT t FROM TransactionEntity t
+            WHERE t.tenantId = :tenantId
+              AND t.categoryId IS NULL
+              AND (
+                t.transactionDate < :cursorDate
+                OR (t.transactionDate = :cursorDate AND t.id < :cursorId)
+              )
+            ORDER BY t.transactionDate DESC, t.id DESC
+            """)
+    List<TransactionEntity> findNeedsReviewPageAfterCursor(
+            @Param("tenantId") UUID tenantId,
+            @Param("cursorDate") LocalDate cursorDate,
+            @Param("cursorId") UUID cursorId,
+            Pageable pageable
+    );
+
+    long countByTenantIdAndCategoryIdIsNull(UUID tenantId);
 
     long deleteByTenantIdAndId(UUID tenantId, UUID id);
 

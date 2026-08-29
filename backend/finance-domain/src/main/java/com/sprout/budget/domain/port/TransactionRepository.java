@@ -29,6 +29,15 @@ public interface TransactionRepository {
             int limit
     );
 
+    List<Transaction> findNeedsReviewPage(
+            TenantId tenantId,
+            LocalDate cursorDate,
+            TransactionId cursorId,
+            int limit
+    );
+
+    long countNeedsReview(TenantId tenantId);
+
     long countByTenant(TenantId tenantId);
 
     long countByCategory(TenantId tenantId, CategoryId categoryId);

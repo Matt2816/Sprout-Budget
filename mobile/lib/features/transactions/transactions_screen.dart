@@ -206,7 +206,15 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             FilterChipRow(
               labels: transactionFilterLabels,
               selectedIndex: _selectedFilter,
-              onSelected: (index) => setState(() => _selectedFilter = index),
+              onSelected: (index) {
+                if (index == 3) {
+                  context.push('/activity/review').then((_) {
+                    if (mounted) _load();
+                  });
+                  return;
+                }
+                setState(() => _selectedFilter = index);
+              },
             ),
             const SizedBox(height: 10),
             if (_loading)

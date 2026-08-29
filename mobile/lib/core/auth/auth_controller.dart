@@ -71,35 +71,25 @@ class AuthController extends ChangeNotifier {
     await _restorePersistedSession();
     await WalletCaptureBridge.reconcileNativeSessionTokens();
 
-    final access = await TokenStorage.instance.accessToken;
     final refresh = await TokenStorage.instance.refreshToken;
 
     if (refresh != null && refresh.isNotEmpty) {
-      if (access != null && access.isNotEmpty) {
+      try {
+        final tokens = await _authRepository.refresh(refresh);
+        await _authRepository.persistTokens(tokens);
         _isAuthenticated = true;
+        _email = tokens.email;
+        _displayName = tokens.displayName ?? tokens.email?.split('@').first;
         _syncApiBaseUrls();
         await _finishWalletCaptureBootstrap(
-          authToken: access,
-          refreshToken: refresh,
+          authToken: tokens.accessToken,
+          refreshToken: tokens.refreshToken,
         );
-      } else {
-        try {
-          final tokens = await _authRepository.refresh(refresh);
-          await _authRepository.persistTokens(tokens);
-          _isAuthenticated = true;
-          _email = tokens.email;
-          _displayName = tokens.displayName;
-          _syncApiBaseUrls();
-          await _finishWalletCaptureBootstrap(
-            authToken: tokens.accessToken,
-            refreshToken: tokens.refreshToken,
-          );
-        } catch (_) {
-          await TokenStorage.instance.clear();
-          _isAuthenticated = false;
-          _deploymentMode = null;
-          _serverUrl = null;
-        }
+      } catch (_) {
+        await TokenStorage.instance.clear();
+        _isAuthenticated = false;
+        _deploymentMode = null;
+        _serverUrl = null;
       }
     }
 
@@ -313,13 +303,34 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Pull native-rotated tokens into Dart, push credentials, and drain any pending captures.
+  /// Pull native-rotated tokens into Dart, refresh the session, and drain captures.
   Future<void> reconcileWalletCaptureSession() async {
     await WalletCaptureBridge.reconcileNativeSessionTokens();
+    if (_isAuthenticated) {
+      await _refreshSessionSilently();
+    }
     await _applyWalletCaptureCredentials();
     if (!_isAuthenticated) return;
     final result = await drainWalletCaptureQueue(isAuthenticated: true);
     _stageWalletSyncAnnouncement(result);
+  }
+
+  Future<void> _refreshSessionSilently() async {
+    final refresh = await TokenStorage.instance.refreshToken;
+    if (refresh == null || refresh.isEmpty) return;
+    try {
+      final tokens = await _authRepository.refresh(refresh);
+      await _authRepository.persistTokens(tokens);
+      _email = tokens.email ?? _email;
+      _displayName =
+          tokens.displayName ?? tokens.email?.split('@').first ?? _displayName;
+      await _applyWalletCaptureCredentials(
+        authToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+      );
+    } catch (_) {
+      await signOut();
+    }
   }
 
   /// Push the latest session tokens to native wallet capture (Shortcuts / App Intents).

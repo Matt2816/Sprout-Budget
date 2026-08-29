@@ -21,6 +21,7 @@ import com.sprout.budget.application.exception.BulkImportValidationException;
 import com.sprout.budget.application.result.BulkImportResult;
 import com.sprout.budget.application.result.IngestTransactionResult;
 import com.sprout.budget.application.result.TransactionPageResult;
+import com.sprout.budget.application.result.TransactionReviewPageResult;
 import com.sprout.budget.application.usecase.CreateTransactionUseCase;
 import com.sprout.budget.application.usecase.DeleteTransactionUseCase;
 import com.sprout.budget.application.usecase.GetTransactionUseCase;
@@ -108,9 +109,22 @@ public class TransactionController {
     @GetMapping
     public Map<String, Object> list(
             @RequestParam(required = false) String cursor,
-            @RequestParam(defaultValue = "50") int limit
+            @RequestParam(defaultValue = "50") int limit,
+            @RequestParam(required = false) Boolean needsReview
     ) {
-        log.debug("Listing transactions cursor={} limit={}", cursor, limit);
+        log.debug("Listing transactions cursor={} limit={} needsReview={}", cursor, limit, needsReview);
+        if (Boolean.TRUE.equals(needsReview)) {
+            TransactionReviewPageResult page = listTransactionsUseCase.listNeedsReview(cursor, limit);
+            List<TransactionResponse> items = page.transactions().stream()
+                    .map(TransactionResponse::from)
+                    .toList();
+            return Map.of(
+                    "items", items,
+                    "nextCursor", page.nextCursor() == null ? "" : page.nextCursor(),
+                    "totalCount", page.totalCount()
+            );
+        }
+
         TransactionPageResult page = listTransactionsUseCase.list(cursor, limit);
         List<TransactionResponse> items = page.transactions().stream()
                 .map(TransactionResponse::from)
