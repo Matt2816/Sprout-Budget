@@ -14,6 +14,7 @@ import com.sprout.budget.application.usecase.ListCategoriesUseCase;
 import com.sprout.budget.application.usecase.ListRecurringSummaryUseCase;
 import com.sprout.budget.application.usecase.ListTransactionsUseCase;
 import com.sprout.budget.application.usecase.ManageCategoriesUseCase;
+import com.sprout.budget.application.usecase.LearnMerchantRuleUseCase;
 import com.sprout.budget.application.usecase.ManageMerchantRulesUseCase;
 import com.sprout.budget.application.usecase.ManageRecurringUseCase;
 import com.sprout.budget.application.usecase.ProcessDueRecurringUseCase;
@@ -97,12 +98,33 @@ public class ApplicationUseCaseConfig {
     }
 
     @Bean
+    LearnMerchantRuleUseCase learnMerchantRuleUseCase(
+            MerchantRuleRepository merchantRuleRepository,
+            TransactionRepository transactionRepository,
+            MerchantNormalizer merchantNormalizer,
+            MerchantCategorizationService categorizationService
+    ) {
+        return new LearnMerchantRuleUseCase(
+                merchantRuleRepository,
+                transactionRepository,
+                merchantNormalizer,
+                categorizationService
+        );
+    }
+
+    @Bean
     UpdateTransactionCategoryUseCase updateTransactionCategoryUseCase(
             TenantContextPort tenantContext,
             TransactionRepository transactionRepository,
-            CategoryRepository categoryRepository
+            CategoryRepository categoryRepository,
+            LearnMerchantRuleUseCase learnMerchantRuleUseCase
     ) {
-        return new UpdateTransactionCategoryUseCase(tenantContext, transactionRepository, categoryRepository);
+        return new UpdateTransactionCategoryUseCase(
+                tenantContext,
+                transactionRepository,
+                categoryRepository,
+                learnMerchantRuleUseCase
+        );
     }
 
     @Bean
@@ -154,7 +176,8 @@ public class ApplicationUseCaseConfig {
             MerchantNormalizer merchantNormalizer,
             DedupeService dedupeService,
             MerchantCategorizationService categorizationService,
-            CurrencyResolver currencyResolver
+            CurrencyResolver currencyResolver,
+            LearnMerchantRuleUseCase learnMerchantRuleUseCase
     ) {
         return new UpdateTransactionUseCase(
                 tenantContext,
@@ -164,7 +187,8 @@ public class ApplicationUseCaseConfig {
                 merchantNormalizer,
                 dedupeService,
                 categorizationService,
-                currencyResolver
+                currencyResolver,
+                learnMerchantRuleUseCase
         );
     }
 

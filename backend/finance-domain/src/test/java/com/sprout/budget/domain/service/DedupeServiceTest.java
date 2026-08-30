@@ -38,6 +38,27 @@ class DedupeServiceTest {
     }
 
     @Test
+    void walletLegacyUsesAbsoluteAmountForFingerprint() {
+        DedupeFingerprint positive = dedupeService.walletLegacyFingerprint(
+                "American Express",
+                "Wendys 6758",
+                Money.cad("12.34"),
+                LocalDate.of(2026, 1, 15),
+                "123 Main St"
+        ).orElseThrow();
+
+        DedupeFingerprint expense = dedupeService.walletLegacyFingerprint(
+                "American Express",
+                "Wendys 6758",
+                Money.cad("-12.34"),
+                LocalDate.of(2026, 1, 15),
+                "123 Main St"
+        ).orElseThrow();
+
+        assertEquals(positive.value(), expense.value());
+    }
+
+    @Test
     void standardFingerprintUsesNormalizedMerchant() {
         DedupeFingerprint a = dedupeService.computeFingerprint(
                 "Wendys 6758",

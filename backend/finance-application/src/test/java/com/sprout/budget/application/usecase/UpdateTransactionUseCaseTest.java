@@ -62,7 +62,13 @@ class UpdateTransactionUseCaseTest {
                 merchantNormalizer,
                 new DedupeService(merchantNormalizer),
                 new MerchantCategorizationService(merchantNormalizer),
-                new CurrencyResolver(() -> "CAD")
+                new CurrencyResolver(() -> "CAD"),
+                new LearnMerchantRuleUseCase(
+                        new EmptyMerchantRuleRepository(),
+                        repository,
+                        merchantNormalizer,
+                        new MerchantCategorizationService(merchantNormalizer)
+                )
         );
 
         Optional<Transaction> updated = useCase.update(

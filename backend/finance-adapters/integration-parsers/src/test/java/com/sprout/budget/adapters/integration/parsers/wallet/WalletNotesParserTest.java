@@ -25,7 +25,7 @@ class WalletNotesParserTest {
 
         assertNotNull(parsed);
         assertEquals("Wendys 6758", parsed.rawMerchant());
-        assertEquals("12.34", parsed.amount().amount().toPlainString());
+        assertEquals("-12.34", parsed.amount().amount().toPlainString());
         assertEquals(LocalDate.of(2026, 1, 15), parsed.transactionDate());
         assertEquals("amex", parsed.cardType());
         assertNotNull(parsed.walletLegacyFingerprint());
