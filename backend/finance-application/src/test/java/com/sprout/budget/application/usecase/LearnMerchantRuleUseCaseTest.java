@@ -357,6 +357,18 @@ class LearnMerchantRuleUseCaseTest {
         }
 
         @Override
+        public List<Transaction> findPageInPeriod(
+                TenantId tenantId,
+                LocalDate startInclusive,
+                LocalDate endExclusive,
+                LocalDate cursorDate,
+                TransactionId cursorId,
+                int limit
+        ) {
+            return List.of();
+        }
+
+        @Override
         public List<Transaction> findNeedsReviewPage(
                 TenantId tenantId,
                 LocalDate cursorDate,

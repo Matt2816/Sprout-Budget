@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 
 import '../../features/categories/models/category_item.dart';
@@ -30,8 +32,11 @@ class InsightsRepository {
   Future<InsightsSnapshot> fetchInsights(InsightsUiState rangeState) async {
     try {
       return await _fetchFromApi(rangeState);
-    } catch (_) {
-      return _fetchLocal(rangeState);
+    } on DioException catch (error) {
+      if (_isOfflineError(error)) {
+        return _fetchLocal(rangeState, isEstimate: true);
+      }
+      rethrow;
     }
   }
 
@@ -41,8 +46,11 @@ class InsightsRepository {
   ) async {
     try {
       return await _fetchCategoryFromApi(categoryId, rangeState);
-    } catch (_) {
-      return _fetchCategoryLocal(categoryId, rangeState);
+    } on DioException catch (error) {
+      if (_isOfflineError(error)) {
+        return _fetchCategoryLocal(categoryId, rangeState, isEstimate: true);
+      }
+      rethrow;
     }
   }
 
@@ -96,7 +104,7 @@ class InsightsRepository {
     final monthlyRows = (data['monthlyTotals'] as List<dynamic>? ?? [])
         .cast<Map<String, dynamic>>();
     final monthlyTotals = monthlyRows
-        .map((e) => (e['amount'] as num?)?.toDouble() ?? 0)
+        .map((e) => double.tryParse(e['amount'] as String? ?? '') ?? 0)
         .toList();
     final sparklineMonths = monthlyRows
         .map((e) => _sparklineMonthLabel(e['month'] as String?))
@@ -111,23 +119,42 @@ class InsightsRepository {
     );
   }
 
-  Future<InsightsSnapshot> _fetchLocal(InsightsUiState rangeState) async {
+  Future<InsightsSnapshot> _fetchLocal(
+    InsightsUiState rangeState, {
+    bool isEstimate = false,
+  }) async {
     final results = await Future.wait([
       _transactions.list(limit: 500),
       _categories.list(),
     ]);
-    return InsightsEngine.compute(
+    final snapshot = InsightsEngine.compute(
       transactions: results[0] as List<TransactionItem>,
       categories: results[1] as List<CategoryItem>,
       rangeState: rangeState,
       colors: SproutColors.light,
     );
+    return InsightsSnapshot(
+      income: snapshot.income,
+      expenses: snapshot.expenses,
+      surplus: snapshot.surplus,
+      savingsRate: snapshot.savingsRate,
+      transactionCount: snapshot.transactionCount,
+      categorySlices: snapshot.categorySlices,
+      monthlyBars: snapshot.monthlyBars,
+      topCategories: snapshot.topCategories,
+      topMerchants: snapshot.topMerchants,
+      leadSpend: snapshot.leadSpend,
+      leadSurplus: snapshot.leadSurplus,
+      largestCategoryDelta: snapshot.largestCategoryDelta,
+      isEstimate: isEstimate,
+    );
   }
 
   Future<CategoryInsightSnapshot> _fetchCategoryLocal(
     String categoryId,
-    InsightsUiState rangeState,
-  ) async {
+    InsightsUiState rangeState, {
+    bool isEstimate = false,
+  }) async {
     final results = await Future.wait([
       _transactions.list(limit: 500),
       _categories.list(),
@@ -140,14 +167,32 @@ class InsightsRepository {
       rangeState: rangeState,
       colors: SproutColors.light,
     );
-    return InsightsEngine.categoryDetail(
+    final detail = InsightsEngine.categoryDetail(
       categoryId: categoryId,
       transactions: txs,
       categories: categories,
       rangeState: rangeState,
       totalExpensesInRange: overview.expenses,
     );
+    return CategoryInsightSnapshot(
+      totalSpent: detail.totalSpent,
+      shareOfSpending: detail.shareOfSpending,
+      sparklineValues: detail.sparklineValues,
+      sparklineMonths: detail.sparklineMonths,
+      transactions: detail.transactions,
+      isEstimate: isEstimate,
+    );
   }
+
+  static bool _isOfflineError(DioException error) {
+    return error.type == DioExceptionType.connectionError ||
+        error.type == DioExceptionType.connectionTimeout ||
+        error.type == DioExceptionType.receiveTimeout ||
+        error.type == DioExceptionType.sendTimeout;
+  }
+
+  @visibleForTesting
+  static bool isOfflineErrorForTest(DioException error) => _isOfflineError(error);
 
   InsightsSnapshot _mapInsightsResponse(
     Map<String, dynamic> data,

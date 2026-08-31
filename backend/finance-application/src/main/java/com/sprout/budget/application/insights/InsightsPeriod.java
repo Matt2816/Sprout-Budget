@@ -41,6 +41,9 @@ public record InsightsPeriod(
             case CUSTOM -> {
                 LocalDate start = customFrom != null ? customFrom : today.with(TemporalAdjusters.firstDayOfMonth());
                 LocalDate endInc = customToInclusive != null ? customToInclusive : today;
+                if (start.isAfter(endInc)) {
+                    throw new IllegalArgumentException("Invalid date range: from must be on or before to");
+                }
                 LocalDate endExclusive = endInc.plusDays(1);
                 yield of(start, endInc, endExclusive, preset);
             }

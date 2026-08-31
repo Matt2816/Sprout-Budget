@@ -1,0 +1,8 @@
+# Local development profile — auth optional for frictionless self-host iteration.
+sprout:
+  auth:
+    enforce: true
+
+logging:
+  level:
+    com.sprout.budget: DEBUG

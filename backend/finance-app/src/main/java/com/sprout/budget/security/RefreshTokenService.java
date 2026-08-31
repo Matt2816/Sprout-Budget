@@ -71,7 +71,7 @@ public class RefreshTokenService implements RefreshTokenServicePort {
     @Transactional
     public Optional<RotationResult> rotate(String rawToken, String deviceInfo, Instant now) {
         String hash = sha256(rawToken);
-        Optional<RefreshToken> existingOpt = refreshTokenRepository.findByTokenHash(hash);
+        Optional<RefreshToken> existingOpt = refreshTokenRepository.findByTokenHashForUpdate(hash);
         if (existingOpt.isEmpty()) {
             return Optional.empty();
         }

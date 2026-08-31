@@ -64,8 +64,8 @@ class InsightsUiState {
         InsightsPreset.thisMonth => 0,
         InsightsPreset.trailing12Months => 1,
         InsightsPreset.allTime => 2,
-        InsightsPreset.trailing30Days => 1,
-        InsightsPreset.custom => 1,
+        InsightsPreset.trailing30Days => -1,
+        InsightsPreset.custom => -1,
       };
 
   int get lensIndex => lens == InsightsLens.spend ? 0 : 1;

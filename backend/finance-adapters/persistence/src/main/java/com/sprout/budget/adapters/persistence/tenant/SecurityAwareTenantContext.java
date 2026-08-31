@@ -1,5 +1,7 @@
 package com.sprout.budget.adapters.persistence.tenant;
 
+import com.sprout.budget.application.exception.UnauthorizedTenantException;
+import com.sprout.budget.application.port.AuthEnforcementPort;
 import com.sprout.budget.application.port.TenantContextPort;
 import com.sprout.budget.application.port.UserContextPort;
 import com.sprout.budget.domain.auth.RoleName;
@@ -16,14 +18,28 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.stereotype.Component;
 
 /**
- * Resolves tenant and user from the JWT when authenticated; falls back to bootstrap tenant.
+ * Resolves tenant and user from the JWT when authenticated.
+ * Falls back to bootstrap tenant only when auth is not enforced (self-host dev mode).
  */
 @Component
 public class SecurityAwareTenantContext implements TenantContextPort, UserContextPort {
 
+    private final AuthEnforcementPort authEnforcement;
+
+    public SecurityAwareTenantContext(AuthEnforcementPort authEnforcement) {
+        this.authEnforcement = authEnforcement;
+    }
+
     @Override
     public TenantId currentTenantId() {
-        return currentTenantIdOpt().orElse(TenantId.BOOTSTRAP);
+        Optional<TenantId> tenantId = currentTenantIdOpt();
+        if (tenantId.isPresent()) {
+            return tenantId.get();
+        }
+        if (authEnforcement.isEnforced()) {
+            throw new UnauthorizedTenantException();
+        }
+        return TenantId.BOOTSTRAP;
     }
 
     @Override

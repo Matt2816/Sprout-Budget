@@ -2,6 +2,7 @@ package com.sprout.budget.application.usecase;
 
 import com.sprout.budget.application.insights.InsightsPeriod;
 import com.sprout.budget.application.insights.InsightsPreset;
+import com.sprout.budget.application.insights.TransactionSpendMath;
 import com.sprout.budget.application.port.ClockPort;
 import com.sprout.budget.application.port.TenantContextPort;
 import com.sprout.budget.application.result.CategoryInsightResult;
@@ -67,21 +68,20 @@ public class GetCategoryInsightUseCase {
         }
 
         InsightsPeriod period = InsightsPeriod.resolve(preset, from, toInclusive, clockPort.today());
-        var overview = getInsightsUseCase.execute(preset, from, toInclusive);
 
-        Map<CategoryId, BigDecimal> expenseByCategory = transactionRepository.sumAmountByCategory(
+        Map<CategoryId, BigDecimal> rawByCategory = transactionRepository.sumAmountByCategory(
                 tenantId,
                 period.from(),
                 period.toExclusive()
-        ).entrySet().stream()
-                .filter(e -> e.getValue().signum() < 0)
-                .collect(Collectors.toMap(
-                        Map.Entry::getKey,
-                        e -> e.getValue().abs()
-                ));
-
-        BigDecimal totalSpent = expenseByCategory.getOrDefault(categoryId, BigDecimal.ZERO);
-        BigDecimal totalExpenses = overview.summary().expenses();
+        );
+        BigDecimal totalSpent = TransactionSpendMath.netExpenseMagnitude(
+                rawByCategory.getOrDefault(categoryId, BigDecimal.ZERO)
+        );
+        BigDecimal totalExpenses = getInsightsUseCase.sumExpenses(
+                tenantId,
+                period.from(),
+                period.toExclusive()
+        );
         double share = totalExpenses.signum() > 0
                 ? totalSpent.divide(totalExpenses, 4, RoundingMode.HALF_UP).doubleValue()
                 : 0;
@@ -101,7 +101,7 @@ public class GetCategoryInsightUseCase {
         Map<YearMonth, BigDecimal> monthlyMap = monthlyRows.stream()
                 .collect(Collectors.toMap(
                         row -> YearMonth.of(row.year(), row.month()),
-                        MonthlyTotalAggregate::total
+                        row -> TransactionSpendMath.netExpenseMagnitude(row.total())
                 ));
 
         List<CategoryInsightResult.MonthlyTotal> monthlyTotals = months.stream()
@@ -111,13 +111,20 @@ public class GetCategoryInsightUseCase {
                 ))
                 .toList();
 
+        int pageSize = Math.min(Math.max(limit, 1), 100);
+
         LocalDate cursorDate = null;
         var cursorId = (com.sprout.budget.domain.transaction.TransactionId) null;
         if (cursor != null && !cursor.isBlank()) {
             String[] parts = cursor.split("\\|");
-            if (parts.length == 2) {
+            if (parts.length != 2) {
+                throw new IllegalArgumentException("Invalid cursor");
+            }
+            try {
                 cursorDate = LocalDate.parse(parts[0]);
                 cursorId = com.sprout.budget.domain.transaction.TransactionId.parse(parts[1]);
+            } catch (RuntimeException ex) {
+                throw new IllegalArgumentException("Invalid cursor");
             }
         }
 
@@ -128,11 +135,11 @@ public class GetCategoryInsightUseCase {
                 categoryId,
                 cursorDate,
                 cursorId,
-                limit
+                pageSize
         );
 
         String nextCursor = "";
-        if (transactions.size() == limit) {
+        if (transactions.size() == pageSize) {
             Transaction last = transactions.getLast();
             nextCursor = last.transactionDate() + "|" + last.id().value();
         }

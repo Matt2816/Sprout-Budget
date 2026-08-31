@@ -2,6 +2,7 @@ package com.sprout.budget.application.usecase;
 
 import com.sprout.budget.application.insights.InsightsPeriod;
 import com.sprout.budget.application.insights.InsightsPreset;
+import com.sprout.budget.application.insights.TransactionSpendMath;
 import com.sprout.budget.application.port.ClockPort;
 import com.sprout.budget.application.port.TenantContextPort;
 import com.sprout.budget.application.result.InsightsResult;
@@ -49,6 +50,13 @@ public class GetInsightsUseCase {
         this.clockPort = clockPort;
     }
 
+    public BigDecimal sumExpenses(TenantId tenantId, LocalDate from, LocalDate toExclusive) {
+        List<Category> categories = categoryRepository.findByTenant(tenantId);
+        Map<CategoryId, Category> categoryById = categories.stream()
+                .collect(Collectors.toMap(Category::id, c -> c));
+        return classifyTotals(tenantId, from, toExclusive, categoryById).expenses();
+    }
+
     public InsightsResult execute(InsightsPreset preset, LocalDate from, LocalDate toInclusive) {
         TenantId tenantId = tenantContext.currentTenantId();
         LocalDate today = clockPort.today();
@@ -62,32 +70,10 @@ public class GetInsightsUseCase {
                 .map(Category::id)
                 .findFirst();
 
-        Map<CategoryId, BigDecimal> rawByCategory = transactionRepository.sumAmountByCategory(
-                tenantId,
-                period.from(),
-                period.toExclusive()
-        );
-
-        BigDecimal income = BigDecimal.ZERO;
-        BigDecimal expenses = BigDecimal.ZERO;
-        Map<CategoryId, BigDecimal> expenseByCategory = new HashMap<>();
-
-        for (Map.Entry<CategoryId, BigDecimal> entry : rawByCategory.entrySet()) {
-            Category category = categoryById.get(entry.getKey());
-            BigDecimal amount = entry.getValue();
-            if (amount == null) {
-                continue;
-            }
-            boolean isIncomeCategory = category != null && INCOME_SLUG.equals(category.slug());
-            if (isIncomeCategory || amount.signum() > 0) {
-                income = income.add(amount.abs());
-            }
-            if (!isIncomeCategory && amount.signum() < 0) {
-                BigDecimal spent = amount.abs();
-                expenses = expenses.add(spent);
-                expenseByCategory.put(entry.getKey(), spent);
-            }
-        }
+        TransactionSpendMath.Totals totals = classifyTotals(tenantId, period.from(), period.toExclusive(), categoryById);
+        BigDecimal income = totals.income();
+        BigDecimal expenses = totals.expenses();
+        Map<CategoryId, BigDecimal> expenseByCategory = totals.expenseByCategory();
 
         long transactionCount = transactionRepository.countInPeriod(
                 tenantId,
@@ -194,16 +180,17 @@ public class GetInsightsUseCase {
         if (merchants.isEmpty()) {
             return List.of();
         }
-        BigDecimal topAmount = merchants.getFirst().total();
+        BigDecimal topAmount = TransactionSpendMath.netExpenseMagnitude(merchants.getFirst().total());
         List<InsightsResult.RankedMerchant> result = new ArrayList<>();
         int rank = 1;
         for (var merchant : merchants) {
+            BigDecimal amount = TransactionSpendMath.netExpenseMagnitude(merchant.total());
             result.add(new InsightsResult.RankedMerchant(
                     rank++,
                     merchant.merchant(),
-                    merchant.total(),
+                    amount,
                     topAmount.signum() > 0
-                            ? merchant.total().divide(topAmount, 4, RoundingMode.HALF_UP).doubleValue()
+                            ? amount.divide(topAmount, 4, RoundingMode.HALF_UP).doubleValue()
                             : 0
             ));
         }
@@ -281,7 +268,10 @@ public class GetInsightsUseCase {
             if (incomeCategoryId != null && incomeCategoryId.equals(row.categoryId())) {
                 continue;
             }
-            totalsByCategory.merge(row.categoryId(), row.total(), BigDecimal::add);
+            BigDecimal netSpend = TransactionSpendMath.netExpenseMagnitude(row.total());
+            if (netSpend.signum() > 0) {
+                totalsByCategory.merge(row.categoryId(), netSpend, BigDecimal::add);
+            }
         }
 
         List<CategoryId> topThree = totalsByCategory.entrySet().stream()
@@ -295,9 +285,13 @@ public class GetInsightsUseCase {
             if (incomeCategoryId != null && incomeCategoryId.equals(row.categoryId())) {
                 continue;
             }
+            BigDecimal netSpend = TransactionSpendMath.netExpenseMagnitude(row.total());
+            if (netSpend.signum() == 0) {
+                continue;
+            }
             YearMonth ym = YearMonth.of(row.year(), row.month());
             byMonth.computeIfAbsent(ym, ignored -> new HashMap<>())
-                    .put(row.categoryId(), row.total());
+                    .merge(row.categoryId(), netSpend, BigDecimal::add);
         }
 
         List<InsightsResult.MonthlyBar> bars = new ArrayList<>();
@@ -353,10 +347,9 @@ public class GetInsightsUseCase {
                 priorStart,
                 priorEnd
         ).entrySet().stream()
-                .filter(e -> e.getValue().signum() < 0)
                 .collect(Collectors.toMap(
                         Map.Entry::getKey,
-                        e -> e.getValue().abs(),
+                        e -> TransactionSpendMath.netExpenseMagnitude(e.getValue()),
                         BigDecimal::add,
                         LinkedHashMap::new
                 ));
@@ -390,6 +383,20 @@ public class GetInsightsUseCase {
                 bestDelta.doubleValue()
         );
         return new InsightsResult.SurplusSection(observation, name, bestDelta);
+    }
+
+    private TransactionSpendMath.Totals classifyTotals(
+            TenantId tenantId,
+            LocalDate from,
+            LocalDate toExclusive,
+            Map<CategoryId, Category> categoryById
+    ) {
+        Map<CategoryId, BigDecimal> rawByCategory = transactionRepository.sumAmountByCategory(
+                tenantId,
+                from,
+                toExclusive
+        );
+        return TransactionSpendMath.classifyByCategory(rawByCategory, categoryById);
     }
 
     private static String paletteName(Category category) {

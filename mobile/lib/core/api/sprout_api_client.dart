@@ -156,8 +156,9 @@ class _AuthInterceptor extends Interceptor {
   }
 
   Future<_SessionRefreshResult> _refreshSession() async {
-    if (_refreshing) {
-      return _refreshCompleter!.future;
+    final inFlight = _refreshCompleter;
+    if (_refreshing && inFlight != null) {
+      return inFlight.future;
     }
 
     _refreshing = true;

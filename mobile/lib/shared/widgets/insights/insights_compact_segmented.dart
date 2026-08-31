@@ -39,9 +39,9 @@ class InsightsCompactSegmented extends StatelessWidget {
                   constraints: const BoxConstraints(minHeight: 28),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: selectedIndex == i ? colors.card : Colors.transparent,
+                    color: selectedIndex >= 0 && selectedIndex == i ? colors.card : Colors.transparent,
                     borderRadius: BorderRadius.circular(7),
-                    boxShadow: selectedIndex == i
+                    boxShadow: selectedIndex >= 0 && selectedIndex == i
                         ? [
                             BoxShadow(
                               color: Colors.black.withValues(alpha: 0.06),
@@ -58,7 +58,7 @@ class InsightsCompactSegmented extends StatelessWidget {
                     style: SproutFonts.body(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w600,
-                      color: selectedIndex == i ? colors.ink : colors.inkSoft,
+                      color: selectedIndex >= 0 && selectedIndex == i ? colors.ink : colors.inkSoft,
                     ),
                   ),
                 ),

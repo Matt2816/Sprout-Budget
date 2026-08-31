@@ -1,6 +1,5 @@
 package com.sprout.budget.adapters.api.logging;
 
-import com.sprout.budget.application.port.TenantContextPort;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -28,12 +27,6 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
             "/v3/api-docs"
     );
 
-    private final TenantContextPort tenantContext;
-
-    public RequestLoggingFilter(TenantContextPort tenantContext) {
-        this.tenantContext = tenantContext;
-    }
-
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
@@ -53,7 +46,7 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
         String query = request.getQueryString();
 
         ApiLogging.putRequestContext(requestId, method, path);
-        ApiLogging.putTenantId(tenantContext.currentTenantId().value().toString());
+        // Tenant MDC is populated post-auth by PostAuthMdcFilter.
         response.setHeader(ApiLogging.REQUEST_ID_HEADER, requestId);
 
         ContentCachingRequestWrapper wrappedRequest = new ContentCachingRequestWrapper(request);

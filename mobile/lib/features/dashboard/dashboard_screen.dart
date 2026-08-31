@@ -46,9 +46,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _error = false;
     });
     try {
+      final now = DateTime.now();
       final results = await Future.wait([
-        _transactions.list(limit: 100),
-        _categories.summary(),
+        _transactions.listForMonth(now),
+        _categories.summary(month: now),
         _transactions.listNeedsReview(limit: 1),
       ]);
       if (!mounted) return;
@@ -70,27 +71,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
   double get _totalBalance =>
       _items.fold(0, (sum, item) => sum + item.amount);
 
-  double get _incomeThisMonth {
-    final now = DateTime.now();
-    return _items.where((item) {
-      final date = item.transactionDate;
-      return date != null &&
-          date.year == now.year &&
-          date.month == now.month &&
-          item.amount > 0;
-    }).fold(0, (sum, item) => sum + item.amount);
-  }
+  double get _incomeThisMonth => _items
+      .where((item) => item.amount > 0)
+      .fold(0, (sum, item) => sum + item.amount);
 
-  double get _spentThisMonth {
-    final now = DateTime.now();
-    return _items.where((item) {
-      final date = item.transactionDate;
-      return date != null &&
-          date.year == now.year &&
-          date.month == now.month &&
-          item.amount < 0;
-    }).fold(0.0, (sum, item) => sum + item.amount.abs());
-  }
+  double get _spentThisMonth => _items
+      .where((item) => item.amount < 0)
+      .fold(0.0, (sum, item) => sum + item.amount.abs());
 
   int get _reviewCountDisplay => _reviewCount;
 
@@ -280,7 +267,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Text(
-                      'No transactions yet.',
+                      'No transactions this month.',
                       style: SproutFonts.body(fontSize: 13, color: colors.inkSoft),
                     ),
                   ),

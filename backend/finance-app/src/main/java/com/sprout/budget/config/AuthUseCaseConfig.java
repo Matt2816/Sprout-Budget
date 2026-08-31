@@ -149,13 +149,15 @@ public class AuthUseCaseConfig {
             PasswordResetTokenRepository passwordResetTokenRepository,
             UserRepository userRepository,
             IdentityRepository identityRepository,
-            PasswordHasherPort passwordHasher
+            PasswordHasherPort passwordHasher,
+            RefreshTokenServicePort refreshTokenService
     ) {
         return new ResetPasswordUseCase(
                 passwordResetTokenRepository,
                 userRepository,
                 identityRepository,
-                passwordHasher
+                passwordHasher,
+                refreshTokenService
         );
     }
 

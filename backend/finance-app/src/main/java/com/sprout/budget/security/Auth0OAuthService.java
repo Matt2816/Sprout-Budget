@@ -35,6 +35,10 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtDecoders;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -75,6 +79,7 @@ public class Auth0OAuthService {
     }
 
     private final RestClient restClient = RestClient.create();
+    private volatile JwtDecoder idTokenDecoder;
 
     public String buildAuthorizeUrl() {
         String state = randomUrlSafe(32);
@@ -199,21 +204,31 @@ public class Auth0OAuthService {
         return response.getBody();
     }
 
-    @SuppressWarnings("unchecked")
     private Map<String, Object> parseIdTokenClaims(String idToken) {
         if (idToken == null || idToken.isBlank()) {
             throw new AuthException("Missing id_token");
         }
-        String[] parts = idToken.split("\\.");
-        if (parts.length < 2) {
+        try {
+            Jwt jwt = idTokenDecoder().decode(idToken);
+            return jwt.getClaims();
+        } catch (JwtException ex) {
             throw new AuthException("Invalid id_token");
         }
-        byte[] payload = Base64.getUrlDecoder().decode(parts[1]);
-        try {
-            return new com.fasterxml.jackson.databind.ObjectMapper().readValue(payload, Map.class);
-        } catch (Exception e) {
-            throw new AuthException("Invalid id_token payload");
+    }
+
+    private JwtDecoder idTokenDecoder() {
+        JwtDecoder decoder = idTokenDecoder;
+        if (decoder == null) {
+            synchronized (this) {
+                decoder = idTokenDecoder;
+                if (decoder == null) {
+                    String issuer = "https://" + authProperties.getAuth0().getDomain() + "/";
+                    decoder = JwtDecoders.fromIssuerLocation(issuer);
+                    idTokenDecoder = decoder;
+                }
+            }
         }
+        return decoder;
     }
 
     private static String randomUrlSafe(int bytes) {

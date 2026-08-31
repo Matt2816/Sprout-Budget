@@ -158,10 +158,24 @@ class _InsightsScreenState extends State<InsightsScreen> {
                         ),
                       ),
                     )
-                  else if (_rangeState.lens == InsightsLens.surplus)
-                    ..._surplusBody(colors, snapshot)
-                  else
-                    ..._spendBody(colors, snapshot),
+                  else ...[
+                    if (snapshot.isEstimate)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          'Offline estimate — reconnect for server totals.',
+                          style: SproutFonts.body(
+                            fontSize: 12,
+                            color: colors.inkSoft,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    if (_rangeState.lens == InsightsLens.surplus)
+                      ..._surplusBody(colors, snapshot)
+                    else
+                      ..._spendBody(colors, snapshot),
+                  ],
                 ]),
               ),
             ),

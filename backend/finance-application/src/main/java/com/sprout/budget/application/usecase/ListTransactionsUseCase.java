@@ -1,5 +1,6 @@
 package com.sprout.budget.application.usecase;
 
+import com.sprout.budget.application.insights.TransactionListPeriod;
 import com.sprout.budget.application.port.TenantContextPort;
 import com.sprout.budget.application.result.TransactionPageResult;
 import com.sprout.budget.application.result.TransactionReviewPageResult;
@@ -7,6 +8,7 @@ import com.sprout.budget.domain.port.TransactionRepository;
 import com.sprout.budget.domain.tenant.TenantId;
 import com.sprout.budget.domain.transaction.Transaction;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public class ListTransactionsUseCase {
@@ -23,16 +25,27 @@ public class ListTransactionsUseCase {
     }
 
     public TransactionPageResult list(String cursor, int limit) {
+        return list(cursor, limit, null);
+    }
+
+    public TransactionPageResult list(String cursor, int limit, TransactionListPeriod period) {
         TenantId tenantId = tenantContext.currentTenantId();
         int pageSize = Math.min(Math.max(limit, 1), 100);
 
         TransactionPageResult.Cursor decoded = TransactionPageResult.decodeCursor(cursor);
-        List<Transaction> transactions = transactionRepository.findPage(
-                tenantId,
-                decoded == null ? null : decoded.date(),
-                decoded == null ? null : decoded.id(),
-                pageSize + 1
-        );
+        LocalDate cursorDate = decoded == null ? null : decoded.date();
+        var cursorId = decoded == null ? null : decoded.id();
+
+        List<Transaction> transactions = period == null
+                ? transactionRepository.findPage(tenantId, cursorDate, cursorId, pageSize + 1)
+                : transactionRepository.findPageInPeriod(
+                        tenantId,
+                        period.startInclusive(),
+                        period.endExclusive(),
+                        cursorDate,
+                        cursorId,
+                        pageSize + 1
+                );
 
         String nextCursor = null;
         if (transactions.size() > pageSize) {

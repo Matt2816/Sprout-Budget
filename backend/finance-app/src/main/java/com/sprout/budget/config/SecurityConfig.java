@@ -59,6 +59,7 @@ public class SecurityConfig {
                                 .authenticated();
                         auth.anyRequest().authenticated();
                     } else {
+                        auth.requestMatchers("/actuator/prometheus", "/actuator/info").denyAll();
                         auth.anyRequest().permitAll();
                     }
                 })

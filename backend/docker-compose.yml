@@ -31,7 +31,8 @@ services:
       SPRING_DATASOURCE_USERNAME: sprout
       SPROUT_DB_PASSWORD: ${SPROUT_DB_PASSWORD:-sprout}
       SPROUT_DEPLOYMENT_MODE: selfhost
-      SPROUT_AUTH_ENFORCE: "false"
+      # Defaults to true. Set SPROUT_AUTH_ENFORCE=false in backend/.env for open local API access.
+      SPROUT_AUTH_ENFORCE: ${SPROUT_AUTH_ENFORCE:-true}
       SERVER_PORT: 8080
     ports:
       - "8080:8080"

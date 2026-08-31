@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 
 @RestController
 @RequestMapping("/api/v1/insights")
@@ -42,8 +43,8 @@ public class InsightsController {
             @RequestParam(required = false) String to
     ) {
         InsightsPreset resolvedPreset = resolvePreset(preset, from, to);
-        LocalDate fromDate = from == null || from.isBlank() ? null : LocalDate.parse(from);
-        LocalDate toDate = to == null || to.isBlank() ? null : LocalDate.parse(to);
+        LocalDate fromDate = parseOptionalDate(from);
+        LocalDate toDate = parseOptionalDate(to);
         log.debug("Fetching insights preset={} from={} to={}", resolvedPreset, fromDate, toDate);
         return InsightsResponse.from(getInsightsUseCase.execute(resolvedPreset, fromDate, toDate));
     }
@@ -58,8 +59,8 @@ public class InsightsController {
             @RequestParam(defaultValue = "50") int limit
     ) {
         InsightsPreset resolvedPreset = resolvePreset(preset, from, to);
-        LocalDate fromDate = from == null || from.isBlank() ? null : LocalDate.parse(from);
-        LocalDate toDate = to == null || to.isBlank() ? null : LocalDate.parse(to);
+        LocalDate fromDate = parseOptionalDate(from);
+        LocalDate toDate = parseOptionalDate(to);
         log.debug("Fetching category insight id={} preset={}", id, resolvedPreset);
         return getCategoryInsightUseCase.execute(id, resolvedPreset, fromDate, toDate, cursor, limit)
                 .map(CategoryInsightResponse::from)
@@ -75,5 +76,16 @@ public class InsightsController {
             return InsightsPreset.CUSTOM;
         }
         return InsightsPreset.TRAILING_12_MONTHS;
+    }
+
+    private static LocalDate parseOptionalDate(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(value);
+        } catch (DateTimeParseException ex) {
+            throw new IllegalArgumentException("Invalid date: " + value);
+        }
     }
 }

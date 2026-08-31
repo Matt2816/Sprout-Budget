@@ -95,14 +95,16 @@ public interface TransactionJpaRepository extends JpaRepository<TransactionEntit
     );
 
     @Query("""
-            SELECT t.normalizedMerchant AS merchant, SUM(ABS(t.amount)) AS total
+            SELECT t.normalizedMerchant AS merchant, SUM(t.amount) AS total
             FROM TransactionEntity t
             WHERE t.tenantId = :tenantId
-              AND t.amount < 0
+              AND t.normalizedMerchant IS NOT NULL
+              AND t.normalizedMerchant <> ''
               AND t.transactionDate >= :start
               AND t.transactionDate < :end
             GROUP BY t.normalizedMerchant
-            ORDER BY SUM(ABS(t.amount)) DESC
+            HAVING SUM(t.amount) < 0
+            ORDER BY SUM(t.amount) ASC
             """)
     List<MerchantSpendProjection> sumByMerchant(
             @Param("tenantId") UUID tenantId,
@@ -115,10 +117,9 @@ public interface TransactionJpaRepository extends JpaRepository<TransactionEntit
             SELECT YEAR(t.transactionDate) AS year,
                    MONTH(t.transactionDate) AS month,
                    t.categoryId AS categoryId,
-                   SUM(ABS(t.amount)) AS total
+                   SUM(t.amount) AS total
             FROM TransactionEntity t
             WHERE t.tenantId = :tenantId
-              AND t.amount < 0
               AND t.categoryId IS NOT NULL
               AND t.transactionDate >= :start
               AND t.transactionDate < :end
@@ -133,11 +134,10 @@ public interface TransactionJpaRepository extends JpaRepository<TransactionEntit
     @Query("""
             SELECT YEAR(t.transactionDate) AS year,
                    MONTH(t.transactionDate) AS month,
-                   SUM(ABS(t.amount)) AS total
+                   SUM(t.amount) AS total
             FROM TransactionEntity t
             WHERE t.tenantId = :tenantId
               AND t.categoryId = :categoryId
-              AND t.amount < 0
               AND t.transactionDate >= :start
               AND t.transactionDate < :end
             GROUP BY YEAR(t.transactionDate), MONTH(t.transactionDate)
@@ -148,6 +148,33 @@ public interface TransactionJpaRepository extends JpaRepository<TransactionEntit
             @Param("categoryId") UUID categoryId,
             @Param("start") LocalDate start,
             @Param("end") LocalDate end
+    );
+
+    List<TransactionEntity> findByTenantIdAndTransactionDateGreaterThanEqualAndTransactionDateLessThanOrderByTransactionDateDescIdDesc(
+            UUID tenantId,
+            LocalDate start,
+            LocalDate end,
+            Pageable pageable
+    );
+
+    @Query("""
+            SELECT t FROM TransactionEntity t
+            WHERE t.tenantId = :tenantId
+              AND t.transactionDate >= :start
+              AND t.transactionDate < :end
+              AND (
+                t.transactionDate < :cursorDate
+                OR (t.transactionDate = :cursorDate AND t.id < :cursorId)
+              )
+            ORDER BY t.transactionDate DESC, t.id DESC
+            """)
+    List<TransactionEntity> findPageInPeriodAfterCursor(
+            @Param("tenantId") UUID tenantId,
+            @Param("start") LocalDate start,
+            @Param("end") LocalDate end,
+            @Param("cursorDate") LocalDate cursorDate,
+            @Param("cursorId") UUID cursorId,
+            Pageable pageable
     );
 
     List<TransactionEntity> findByTenantIdAndCategoryIdAndTransactionDateGreaterThanEqualAndTransactionDateLessThanOrderByTransactionDateDescIdDesc(

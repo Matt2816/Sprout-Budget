@@ -49,7 +49,7 @@ sprout:
       - http://[::1]:*
       - https://[::1]:*
   auth:
-    enforce: ${SPROUT_AUTH_ENFORCE:false}
+    enforce: ${SPROUT_AUTH_ENFORCE:true}
     jwt:
       issuer: ${SPROUT_AUTH_JWT_ISSUER:https://sprout.budget}
       access-token-ttl: ${SPROUT_AUTH_ACCESS_TTL:15m}

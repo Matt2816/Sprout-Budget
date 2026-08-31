@@ -83,6 +83,40 @@ public class JpaTransactionRepository implements TransactionRepository {
     }
 
     @Override
+    public List<Transaction> findPageInPeriod(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive,
+            LocalDate cursorDate,
+            TransactionId cursorId,
+            int limit
+    ) {
+        UUID tenantUuid = tenantId.value();
+        PageRequest page = PageRequest.of(0, limit);
+
+        List<com.sprout.budget.adapters.persistence.entity.TransactionEntity> entities;
+        if (cursorDate == null || cursorId == null) {
+            entities = jpaRepository.findByTenantIdAndTransactionDateGreaterThanEqualAndTransactionDateLessThanOrderByTransactionDateDescIdDesc(
+                    tenantUuid,
+                    startInclusive,
+                    endExclusive,
+                    page
+            );
+        } else {
+            entities = jpaRepository.findPageInPeriodAfterCursor(
+                    tenantUuid,
+                    startInclusive,
+                    endExclusive,
+                    cursorDate,
+                    cursorId.value(),
+                    page
+            );
+        }
+
+        return entities.stream().map(PersistenceMapper::toDomain).toList();
+    }
+
+    @Override
     public List<Transaction> findNeedsReviewPage(
             TenantId tenantId,
             LocalDate cursorDate,

@@ -29,6 +29,7 @@ import com.sprout.budget.application.usecase.IngestTransactionsUseCase;
 import com.sprout.budget.application.usecase.ListTransactionsUseCase;
 import com.sprout.budget.application.usecase.UpdateTransactionCategoryUseCase;
 import com.sprout.budget.application.usecase.UpdateTransactionUseCase;
+import com.sprout.budget.application.insights.TransactionListPeriod;
 import com.sprout.budget.domain.category.CategoryId;
 import com.sprout.budget.domain.port.IdempotencyKeyRepository;
 import com.sprout.budget.domain.tenant.TenantId;
@@ -110,9 +111,20 @@ public class TransactionController {
     public Map<String, Object> list(
             @RequestParam(required = false) String cursor,
             @RequestParam(defaultValue = "50") int limit,
-            @RequestParam(required = false) Boolean needsReview
+            @RequestParam(required = false) Boolean needsReview,
+            @RequestParam(required = false) String month,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to
     ) {
-        log.debug("Listing transactions cursor={} limit={} needsReview={}", cursor, limit, needsReview);
+        log.debug(
+                "Listing transactions cursor={} limit={} needsReview={} month={} from={} to={}",
+                cursor,
+                limit,
+                needsReview,
+                month,
+                from,
+                to
+        );
         if (Boolean.TRUE.equals(needsReview)) {
             TransactionReviewPageResult page = listTransactionsUseCase.listNeedsReview(cursor, limit);
             List<TransactionResponse> items = page.transactions().stream()
@@ -125,7 +137,8 @@ public class TransactionController {
             );
         }
 
-        TransactionPageResult page = listTransactionsUseCase.list(cursor, limit);
+        TransactionListPeriod period = TransactionListPeriod.resolve(month, from, to);
+        TransactionPageResult page = listTransactionsUseCase.list(cursor, limit, period);
         List<TransactionResponse> items = page.transactions().stream()
                 .map(TransactionResponse::from)
                 .toList();
