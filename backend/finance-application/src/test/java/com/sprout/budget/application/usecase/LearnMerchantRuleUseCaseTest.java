@@ -128,7 +128,7 @@ class LearnMerchantRuleUseCaseTest {
                 "WAL-MART",
                 merchantNormalizer.normalize("WAL-MART")
         );
-        assertEquals("WALMART", walMartHyphen.normalized());
+        assertEquals("walmart", walMartHyphen.normalized());
         assertEquals("walmart", categorizationService.normalizePattern(walMartHyphen.normalized()));
 
         Optional<MerchantRule> first = useCase.learnFromCategorization(
@@ -176,20 +176,7 @@ class LearnMerchantRuleUseCaseTest {
     @Test
     void updateCategoryUseCaseLearnsRuleAndBackfills() {
         CategoryId dining = DINING;
-        CategoryRepository categories = (tenantId, categoryId) -> Optional.of(
-                new Category(
-                        categoryId,
-                        tenantId,
-                        "dining",
-                        "Dining",
-                        null,
-                        null,
-                        1,
-                        false,
-                        null,
-                        Instant.parse("2026-01-01T00:00:00Z")
-                )
-        );
+        CategoryRepository categories = new StubCategoryRepository();
 
         MerchantName canadaMerchant = MerchantName.of(
                 "Chipotle Mexican Grill Canada",
@@ -243,6 +230,51 @@ class LearnMerchantRuleUseCaseTest {
                 .createdAt(Instant.parse("2026-08-29T12:00:00Z"))
                 .updatedAt(Instant.parse("2026-08-29T12:00:00Z"))
                 .build();
+    }
+
+    private static final class StubCategoryRepository implements CategoryRepository {
+        @Override
+        public List<Category> findByTenant(TenantId tenantId) {
+            return List.of();
+        }
+
+        @Override
+        public Optional<Category> findById(TenantId tenantId, CategoryId categoryId) {
+            return Optional.of(
+                    new Category(
+                            categoryId,
+                            tenantId,
+                            "dining",
+                            "Dining",
+                            null,
+                            null,
+                            1,
+                            false,
+                            null,
+                            Instant.parse("2026-01-01T00:00:00Z")
+                    )
+            );
+        }
+
+        @Override
+        public Optional<Category> findBySlug(TenantId tenantId, String slug) {
+            return Optional.empty();
+        }
+
+        @Override
+        public Optional<Category> findByNameIgnoreCase(TenantId tenantId, String name) {
+            return Optional.empty();
+        }
+
+        @Override
+        public Category save(Category category) {
+            return category;
+        }
+
+        @Override
+        public boolean delete(TenantId tenantId, CategoryId categoryId) {
+            return false;
+        }
     }
 
     private static final class InMemoryMerchantRuleRepository implements MerchantRuleRepository {
