@@ -48,7 +48,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       _error = false;
     });
     try {
-      final items = await _repository.list(limit: 100);
+      final items = await _repository.list(limit: 100, allPages: true);
       if (!mounted) return;
       setState(() {
         _items = items;
@@ -66,12 +66,19 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   List<TransactionGroup> get _filteredGroups {
     final query = _query.trim().toLowerCase();
     var items = _items.where((item) {
-      return switch (_selectedFilter) {
+      final matchesType = switch (_selectedFilter) {
         1 => item.amount > 0,
         2 => item.amount < 0,
         3 => item.needsReview,
+        4 => true,
         _ => true,
       };
+      if (!matchesType) return false;
+      if (_selectedFilter != 4) return true;
+      final date = item.transactionDate;
+      if (date == null) return false;
+      final now = DateTime.now();
+      return date.year == now.year && date.month == now.month;
     });
 
     if (query.isNotEmpty) {

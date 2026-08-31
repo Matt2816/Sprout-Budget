@@ -1,0 +1,424 @@
+package com.sprout.budget.application.usecase;
+
+import com.sprout.budget.application.insights.InsightsPeriod;
+import com.sprout.budget.application.insights.InsightsPreset;
+import com.sprout.budget.application.port.ClockPort;
+import com.sprout.budget.application.port.TenantContextPort;
+import com.sprout.budget.application.result.InsightsResult;
+import com.sprout.budget.domain.category.Category;
+import com.sprout.budget.domain.category.CategoryId;
+import com.sprout.budget.domain.port.CategoryRepository;
+import com.sprout.budget.domain.port.TransactionRepository;
+import com.sprout.budget.domain.tenant.TenantId;
+import com.sprout.budget.domain.transaction.MonthlyCategorySpendAggregate;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.Month;
+import java.time.YearMonth;
+import java.time.format.TextStyle;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+public class GetInsightsUseCase {
+
+    private static final String INCOME_SLUG = "income";
+
+    private final TenantContextPort tenantContext;
+    private final CategoryRepository categoryRepository;
+    private final TransactionRepository transactionRepository;
+    private final ClockPort clockPort;
+
+    public GetInsightsUseCase(
+            TenantContextPort tenantContext,
+            CategoryRepository categoryRepository,
+            TransactionRepository transactionRepository,
+            ClockPort clockPort
+    ) {
+        this.tenantContext = tenantContext;
+        this.categoryRepository = categoryRepository;
+        this.transactionRepository = transactionRepository;
+        this.clockPort = clockPort;
+    }
+
+    public InsightsResult execute(InsightsPreset preset, LocalDate from, LocalDate toInclusive) {
+        TenantId tenantId = tenantContext.currentTenantId();
+        LocalDate today = clockPort.today();
+        InsightsPeriod period = InsightsPeriod.resolve(preset, from, toInclusive, today);
+
+        List<Category> categories = categoryRepository.findByTenant(tenantId);
+        Map<CategoryId, Category> categoryById = categories.stream()
+                .collect(Collectors.toMap(Category::id, c -> c));
+        Optional<CategoryId> incomeCategoryId = categories.stream()
+                .filter(c -> INCOME_SLUG.equals(c.slug()))
+                .map(Category::id)
+                .findFirst();
+
+        Map<CategoryId, BigDecimal> rawByCategory = transactionRepository.sumAmountByCategory(
+                tenantId,
+                period.from(),
+                period.toExclusive()
+        );
+
+        BigDecimal income = BigDecimal.ZERO;
+        BigDecimal expenses = BigDecimal.ZERO;
+        Map<CategoryId, BigDecimal> expenseByCategory = new HashMap<>();
+
+        for (Map.Entry<CategoryId, BigDecimal> entry : rawByCategory.entrySet()) {
+            Category category = categoryById.get(entry.getKey());
+            BigDecimal amount = entry.getValue();
+            if (amount == null) {
+                continue;
+            }
+            boolean isIncomeCategory = category != null && INCOME_SLUG.equals(category.slug());
+            if (isIncomeCategory || amount.signum() > 0) {
+                income = income.add(amount.abs());
+            }
+            if (!isIncomeCategory && amount.signum() < 0) {
+                BigDecimal spent = amount.abs();
+                expenses = expenses.add(spent);
+                expenseByCategory.put(entry.getKey(), spent);
+            }
+        }
+
+        long transactionCount = transactionRepository.countInPeriod(
+                tenantId,
+                period.from(),
+                period.toExclusive()
+        );
+
+        BigDecimal surplus = income.subtract(expenses);
+        BigDecimal savingsRate = income.signum() > 0
+                ? surplus.multiply(BigDecimal.valueOf(100))
+                        .divide(income, 2, RoundingMode.HALF_UP)
+                : null;
+
+        List<InsightsResult.RankedCategory> topCategories = buildTopCategories(expenseByCategory, categoryById);
+        List<InsightsResult.RankedMerchant> topMerchants = buildTopMerchants(
+                tenantId,
+                period.from(),
+                period.toExclusive()
+        );
+        List<InsightsResult.CategoryShare> categoryShares = buildCategoryShares(
+                expenseByCategory,
+                categoryById,
+                expenses
+        );
+        List<InsightsResult.MonthlyBar> monthlyBars = buildMonthlyBars(
+                tenantId,
+                period,
+                categoryById,
+                incomeCategoryId.orElse(null)
+        );
+
+        InsightsResult.SurplusSection surplusSection = buildSurplusObservation(
+                tenantId,
+                period,
+                expenseByCategory,
+                categoryById
+        );
+
+        String leadSpend = String.format(
+                Locale.US,
+                "You spent $%,.0f across %d transactions in %s.",
+                expenses.doubleValue(),
+                transactionCount,
+                periodLabel(period.preset())
+        );
+        String leadSurplus = savingsRate == null
+                ? null
+                : savingsRate.signum() >= 0
+                        ? String.format(Locale.US, "You kept %d%% of income %s.", savingsRate.intValue(), periodLabel(period.preset()))
+                        : String.format(Locale.US, "Spending exceeded income %s.", periodLabel(period.preset()));
+
+        return new InsightsResult(
+                period,
+                new InsightsResult.Summary(
+                        transactionCount,
+                        income,
+                        expenses,
+                        surplus,
+                        savingsRate,
+                        leadSpend,
+                        leadSurplus
+                ),
+                new InsightsResult.SpendSection(monthlyBars, categoryShares, topCategories, topMerchants),
+                surplusSection
+        );
+    }
+
+    private List<InsightsResult.RankedCategory> buildTopCategories(
+            Map<CategoryId, BigDecimal> expenseByCategory,
+            Map<CategoryId, Category> categoryById
+    ) {
+        List<Map.Entry<CategoryId, BigDecimal>> sorted = expenseByCategory.entrySet().stream()
+                .sorted(Map.Entry.<CategoryId, BigDecimal>comparingByValue(Comparator.reverseOrder()))
+                .limit(5)
+                .toList();
+        if (sorted.isEmpty()) {
+            return List.of();
+        }
+        BigDecimal topAmount = sorted.getFirst().getValue();
+        List<InsightsResult.RankedCategory> result = new ArrayList<>();
+        int rank = 1;
+        for (Map.Entry<CategoryId, BigDecimal> entry : sorted) {
+            Category category = categoryById.get(entry.getKey());
+            result.add(new InsightsResult.RankedCategory(
+                    rank++,
+                    entry.getKey().value().toString(),
+                    category != null ? category.name() : "Uncategorized",
+                    entry.getValue(),
+                    topAmount.signum() > 0
+                            ? entry.getValue().divide(topAmount, 4, RoundingMode.HALF_UP).doubleValue()
+                            : 0,
+                    paletteName(category)
+            ));
+        }
+        return result;
+    }
+
+    private List<InsightsResult.RankedMerchant> buildTopMerchants(
+            TenantId tenantId,
+            LocalDate start,
+            LocalDate endExclusive
+    ) {
+        var merchants = transactionRepository.sumByMerchant(tenantId, start, endExclusive, 5);
+        if (merchants.isEmpty()) {
+            return List.of();
+        }
+        BigDecimal topAmount = merchants.getFirst().total();
+        List<InsightsResult.RankedMerchant> result = new ArrayList<>();
+        int rank = 1;
+        for (var merchant : merchants) {
+            result.add(new InsightsResult.RankedMerchant(
+                    rank++,
+                    merchant.merchant(),
+                    merchant.total(),
+                    topAmount.signum() > 0
+                            ? merchant.total().divide(topAmount, 4, RoundingMode.HALF_UP).doubleValue()
+                            : 0
+            ));
+        }
+        return result;
+    }
+
+    private List<InsightsResult.CategoryShare> buildCategoryShares(
+            Map<CategoryId, BigDecimal> expenseByCategory,
+            Map<CategoryId, Category> categoryById,
+            BigDecimal totalExpenses
+    ) {
+        if (totalExpenses.signum() <= 0) {
+            return List.of();
+        }
+        List<Map.Entry<CategoryId, BigDecimal>> sorted = expenseByCategory.entrySet().stream()
+                .sorted(Map.Entry.<CategoryId, BigDecimal>comparingByValue(Comparator.reverseOrder()))
+                .toList();
+
+        List<InsightsResult.CategoryShare> shares = new ArrayList<>();
+        BigDecimal other = BigDecimal.ZERO;
+        for (int i = 0; i < sorted.size(); i++) {
+            Map.Entry<CategoryId, BigDecimal> entry = sorted.get(i);
+            if (i < 5) {
+                Category category = categoryById.get(entry.getKey());
+                double percent = entry.getValue()
+                        .multiply(BigDecimal.valueOf(100))
+                        .divide(totalExpenses, 2, RoundingMode.HALF_UP)
+                        .doubleValue();
+                shares.add(new InsightsResult.CategoryShare(
+                        entry.getKey().value().toString(),
+                        category != null ? category.name() : "Uncategorized",
+                        entry.getValue(),
+                        percent,
+                        paletteName(category)
+                ));
+            } else {
+                other = other.add(entry.getValue());
+            }
+        }
+        if (other.signum() > 0) {
+            double percent = other.multiply(BigDecimal.valueOf(100))
+                    .divide(totalExpenses, 2, RoundingMode.HALF_UP)
+                    .doubleValue();
+            shares.add(new InsightsResult.CategoryShare(
+                    null,
+                    "Other",
+                    other,
+                    percent,
+                    "slate"
+            ));
+        }
+        return shares;
+    }
+
+    private List<InsightsResult.MonthlyBar> buildMonthlyBars(
+            TenantId tenantId,
+            InsightsPeriod period,
+            Map<CategoryId, Category> categoryById,
+            CategoryId incomeCategoryId
+    ) {
+        LocalDate today = clockPort.today();
+        List<YearMonth> months = new ArrayList<>();
+        for (int i = 5; i >= 0; i--) {
+            months.add(YearMonth.from(today.minusMonths(i)));
+        }
+
+        List<MonthlyCategorySpendAggregate> rows = transactionRepository.sumByMonthAndCategory(
+                tenantId,
+                months.getFirst().atDay(1),
+                period.toExclusive()
+        );
+
+        Map<CategoryId, BigDecimal> totalsByCategory = new HashMap<>();
+        for (MonthlyCategorySpendAggregate row : rows) {
+            if (incomeCategoryId != null && incomeCategoryId.equals(row.categoryId())) {
+                continue;
+            }
+            totalsByCategory.merge(row.categoryId(), row.total(), BigDecimal::add);
+        }
+
+        List<CategoryId> topThree = totalsByCategory.entrySet().stream()
+                .sorted(Map.Entry.<CategoryId, BigDecimal>comparingByValue(Comparator.reverseOrder()))
+                .limit(3)
+                .map(Map.Entry::getKey)
+                .toList();
+
+        Map<YearMonth, Map<CategoryId, BigDecimal>> byMonth = new HashMap<>();
+        for (MonthlyCategorySpendAggregate row : rows) {
+            if (incomeCategoryId != null && incomeCategoryId.equals(row.categoryId())) {
+                continue;
+            }
+            YearMonth ym = YearMonth.of(row.year(), row.month());
+            byMonth.computeIfAbsent(ym, ignored -> new HashMap<>())
+                    .put(row.categoryId(), row.total());
+        }
+
+        List<InsightsResult.MonthlyBar> bars = new ArrayList<>();
+        for (YearMonth ym : months) {
+            Map<CategoryId, BigDecimal> monthData = byMonth.getOrDefault(ym, Map.of());
+            List<InsightsResult.BarSegment> segments = new ArrayList<>();
+            BigDecimal other = BigDecimal.ZERO;
+
+            for (Map.Entry<CategoryId, BigDecimal> entry : monthData.entrySet()) {
+                if (topThree.contains(entry.getKey())) {
+                    Category category = categoryById.get(entry.getKey());
+                    segments.add(new InsightsResult.BarSegment(
+                            entry.getKey().value().toString(),
+                            category != null ? category.name() : "Other",
+                            entry.getValue(),
+                            paletteName(category)
+                    ));
+                } else {
+                    other = other.add(entry.getValue());
+                }
+            }
+            if (other.signum() > 0) {
+                segments.add(new InsightsResult.BarSegment(null, "Other", other, "expense"));
+            }
+
+            String label = Month.of(ym.getMonthValue())
+                    .getDisplayName(TextStyle.SHORT, Locale.US);
+            bars.add(new InsightsResult.MonthlyBar(
+                    ym.toString(),
+                    label,
+                    segments
+            ));
+        }
+        return bars;
+    }
+
+    private InsightsResult.SurplusSection buildSurplusObservation(
+            TenantId tenantId,
+            InsightsPeriod period,
+            Map<CategoryId, BigDecimal> currentExpenses,
+            Map<CategoryId, Category> categoryById
+    ) {
+        if (period.preset() == InsightsPreset.ALL_TIME) {
+            return new InsightsResult.SurplusSection(null, null, null);
+        }
+
+        long days = period.toExclusive().toEpochDay() - period.from().toEpochDay();
+        LocalDate priorStart = period.from().minusDays(days);
+        LocalDate priorEnd = period.from();
+
+        Map<CategoryId, BigDecimal> priorExpenses = transactionRepository.sumAmountByCategory(
+                tenantId,
+                priorStart,
+                priorEnd
+        ).entrySet().stream()
+                .filter(e -> e.getValue().signum() < 0)
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        e -> e.getValue().abs(),
+                        BigDecimal::add,
+                        LinkedHashMap::new
+                ));
+
+        CategoryId bestCategory = null;
+        BigDecimal bestDelta = BigDecimal.ZERO;
+        for (CategoryId categoryId : currentExpenses.keySet()) {
+            Category category = categoryById.get(categoryId);
+            if (category != null && INCOME_SLUG.equals(category.slug())) {
+                continue;
+            }
+            BigDecimal current = currentExpenses.getOrDefault(categoryId, BigDecimal.ZERO);
+            BigDecimal prior = priorExpenses.getOrDefault(categoryId, BigDecimal.ZERO);
+            BigDecimal delta = current.subtract(prior);
+            if (delta.compareTo(bestDelta) > 0) {
+                bestDelta = delta;
+                bestCategory = categoryId;
+            }
+        }
+
+        if (bestCategory == null || bestDelta.compareTo(BigDecimal.ONE) < 0) {
+            return new InsightsResult.SurplusSection(null, null, null);
+        }
+
+        Category category = categoryById.get(bestCategory);
+        String name = category != null ? category.name() : "Spending";
+        String observation = String.format(
+                Locale.US,
+                "%s is up $%,.0f vs the prior period.",
+                name,
+                bestDelta.doubleValue()
+        );
+        return new InsightsResult.SurplusSection(observation, name, bestDelta);
+    }
+
+    private static String paletteName(Category category) {
+        if (category == null || category.color() == null) {
+            return "gold";
+        }
+        String color = category.color().toLowerCase(Locale.ROOT);
+        if (color.contains("00897") || color.contains("4caf50")) {
+            return "income";
+        }
+        if (color.contains("9c27") || color.contains("673a")) {
+            return "plum";
+        }
+        if (color.contains("607d") || color.contains("2196")) {
+            return "slate";
+        }
+        if (color.contains("f443") || color.contains("ff5722")) {
+            return "expense";
+        }
+        return "navy";
+    }
+
+    private static String periodLabel(InsightsPreset preset) {
+        return switch (preset) {
+            case THIS_MONTH -> "this month";
+            case TRAILING_12_MONTHS -> "the last 12 months";
+            case ALL_TIME -> "all time";
+            case TRAILING_30_DAYS -> "the last 30 days";
+            case CUSTOM -> "this period";
+        };
+    }
+}

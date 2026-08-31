@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/auth/auth_controller.dart';
+import '../../core/api/recurring_repository.dart';
 import '../../core/theme/sprout_colors.dart';
 import '../../core/theme/sprout_fonts.dart';
 import '../../core/theme/theme_mode_controller.dart';
+import '../../core/utils/money_format.dart';
 import '../../shared/widgets/settings_group.dart';
 import '../../shared/widgets/sprout_toggle.dart';
 import 'widgets/currency_settings_row.dart';
@@ -18,10 +20,34 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  final _recurring = RecurringRepository();
+
   var _notifications = true;
   var _budgetAlerts = true;
   var _faceId = true;
   var _twoFactor = true;
+  String _recurringSubtitle = 'Loading…';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRecurringSummary();
+  }
+
+  Future<void> _loadRecurringSummary() async {
+    try {
+      final summary = await _recurring.list();
+      if (!mounted) return;
+      final active = summary.items.where((item) => item.isActive).length;
+      setState(() {
+        _recurringSubtitle =
+            '${formatCurrencyCompact(summary.monthlyRecurringOut)}/mo out · $active active';
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _recurringSubtitle = 'Manage schedules');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -181,6 +207,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 value: 'Auto-categorize',
                 showChevron: true,
                 onTap: () => context.push('/settings/merchant-rules'),
+              ),
+              SettingsRow(
+                icon: Icons.event_repeat_rounded,
+                iconBackground: colors.goldTint,
+                iconForeground: colors.gold,
+                label: 'Recurring income & expenses',
+                value: _recurringSubtitle,
+                showChevron: true,
+                onTap: () => context.push('/settings/recurring'),
               ),
             ],
           ),

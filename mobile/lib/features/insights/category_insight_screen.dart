@@ -1,0 +1,187 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/api/insights_repository.dart';
+import '../../shared/widgets/sprout_palette_color.dart';
+import '../../core/theme/sprout_colors.dart';
+import '../../core/theme/sprout_fonts.dart';
+import '../../shared/widgets/chip_select_row.dart';
+import '../../shared/widgets/insights/category_insight_hero.dart';
+import '../../shared/widgets/insights/insights_date_range_button.dart';
+import '../../shared/widgets/insights/insights_date_range_sheet.dart';
+import '../../shared/widgets/tx_row.dart';
+import '../categories/models/category_item.dart';
+import '../transactions/models/transaction_item.dart';
+import 'insights_state.dart';
+
+/// Category spend drill-down — push from Insights rank rows.
+class CategoryInsightScreen extends StatefulWidget {
+  const CategoryInsightScreen({
+    super.key,
+    required this.category,
+    required this.rangeState,
+  });
+
+  final CategoryItem category;
+  final InsightsUiState rangeState;
+
+  @override
+  State<CategoryInsightScreen> createState() => _CategoryInsightScreenState();
+}
+
+class _CategoryInsightScreenState extends State<CategoryInsightScreen> {
+  final _repository = InsightsRepository();
+
+  late InsightsUiState _rangeState;
+  var _loading = true;
+  var _error = false;
+  double _totalSpent = 0;
+  double _shareOfSpending = 0;
+  List<double> _sparkline = const [];
+  List<String> _sparklineMonths = const [];
+  List<TransactionItem> _txs = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _rangeState = widget.rangeState;
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = false;
+    });
+    try {
+      final detail = await _repository.fetchCategoryInsight(
+        widget.category.id,
+        _rangeState,
+      );
+      if (!mounted) return;
+      setState(() {
+        _totalSpent = detail.totalSpent;
+        _shareOfSpending = detail.shareOfSpending;
+        _sparkline = detail.sparklineValues;
+        _sparklineMonths = detail.sparklineMonths;
+        _txs = detail.transactions;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = true;
+      });
+    }
+  }
+
+  Future<void> _openDateSheet() async {
+    final updated = await InsightsDateRangeSheet.show(
+      context,
+      initialState: _rangeState,
+    );
+    if (updated == null || !mounted) return;
+    setState(() => _rangeState = updated);
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.sproutColors;
+    final sharePct = (_shareOfSpending * 100).round();
+
+    return Scaffold(
+      backgroundColor: colors.paper,
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                    icon: const Icon(Icons.chevron_left_rounded, size: 26),
+                    onPressed: () => context.pop(),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      widget.category.name,
+                      style: SproutFonts.body(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: colors.ink,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              SproutChipSelect<int>(
+                options: const [0, 1, 2],
+                selected: _rangeState.segmentedRangeIndex,
+                labelBuilder: (i) => switch (i) {
+                  0 => 'Month',
+                  1 => '12 mo',
+                  _ => 'All',
+                },
+                onSelected: (index) async {
+                  setState(
+                    () => _rangeState = _rangeState.withSegmentedRange(index),
+                  );
+                  await _load();
+                },
+              ),
+              const SizedBox(height: 8),
+              InsightsDateRangeButton(
+                label: _rangeState.formatDateRangeLabel(),
+                onTap: _openDateSheet,
+                compact: true,
+              ),
+              const SizedBox(height: 14),
+              if (_loading)
+                const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (_error)
+                Text(
+                  'Could not load category insights. Pull to refresh.',
+                  style: SproutFonts.body(fontSize: 13, color: colors.expense),
+                )
+              else ...[
+                CategoryInsightHero(
+                  totalSpent: _totalSpent,
+                  shareLabel: _rangeState.shareOfSpendingLabel(sharePct),
+                  sparklineValues: _sparkline,
+                  sparklineMonths: _sparklineMonths,
+                  sparklineColor: widget.category.paletteColor.resolve(colors),
+                ),
+                const SizedBox(height: 14),
+                if (_txs.isEmpty)
+                  Text(
+                    'No transactions in this range.',
+                    style: SproutFonts.body(fontSize: 13, color: colors.inkSoft),
+                  )
+                else
+                  for (var i = 0; i < _txs.length; i++) ...[
+                    if (i > 0)
+                      Divider(height: 1, thickness: 1, color: colors.hair),
+                    TxRow(
+                      data: _txs[i].toTxRowData(colors),
+                    ),
+                  ],
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

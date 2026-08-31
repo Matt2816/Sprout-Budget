@@ -260,7 +260,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   title: 'Budgets',
                   trailingLabel: 'See all',
                   marginTop: 4,
-                  onTrailingTap: () => context.go('/budgets'),
+                  onTrailingTap: () => context.push('/settings/categories'),
                 ),
                 for (final budget in _budgetBars(colors)) budget,
                 SectionHead(

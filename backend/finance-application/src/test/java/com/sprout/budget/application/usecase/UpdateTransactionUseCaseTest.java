@@ -173,6 +173,36 @@ class UpdateTransactionUseCaseTest {
         }
 
         @Override
+        public long countInPeriod(TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive) {
+            return 0;
+        }
+
+        @Override
+        public List<com.sprout.budget.domain.transaction.MerchantSpendAggregate> sumByMerchant(
+                TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive, int limit) {
+            return List.of();
+        }
+
+        @Override
+        public List<com.sprout.budget.domain.transaction.MonthlyCategorySpendAggregate> sumByMonthAndCategory(
+                TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive) {
+            return List.of();
+        }
+
+        @Override
+        public List<com.sprout.budget.domain.transaction.MonthlyTotalAggregate> sumByMonthForCategory(
+                TenantId tenantId, CategoryId categoryId, LocalDate startInclusive, LocalDate endExclusive) {
+            return List.of();
+        }
+
+        @Override
+        public List<Transaction> findPageFiltered(
+                TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive,
+                CategoryId categoryId, LocalDate cursorDate, TransactionId cursorId, int limit) {
+            return List.of();
+        }
+
+        @Override
         public boolean delete(TenantId tenantId, TransactionId id) {
             return false;
         }

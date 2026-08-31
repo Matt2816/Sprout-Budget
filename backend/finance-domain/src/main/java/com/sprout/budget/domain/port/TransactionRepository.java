@@ -3,6 +3,9 @@ package com.sprout.budget.domain.port;
 import com.sprout.budget.domain.category.CategoryId;
 import com.sprout.budget.domain.tenant.TenantId;
 import com.sprout.budget.domain.transaction.DedupeFingerprint;
+import com.sprout.budget.domain.transaction.MerchantSpendAggregate;
+import com.sprout.budget.domain.transaction.MonthlyCategorySpendAggregate;
+import com.sprout.budget.domain.transaction.MonthlyTotalAggregate;
 import com.sprout.budget.domain.transaction.Transaction;
 import com.sprout.budget.domain.transaction.TransactionId;
 
@@ -46,6 +49,38 @@ public interface TransactionRepository {
             TenantId tenantId,
             LocalDate startInclusive,
             LocalDate endExclusive
+    );
+
+    long countInPeriod(TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive);
+
+    List<MerchantSpendAggregate> sumByMerchant(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive,
+            int limit
+    );
+
+    List<MonthlyCategorySpendAggregate> sumByMonthAndCategory(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    );
+
+    List<MonthlyTotalAggregate> sumByMonthForCategory(
+            TenantId tenantId,
+            CategoryId categoryId,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    );
+
+    List<Transaction> findPageFiltered(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive,
+            CategoryId categoryId,
+            LocalDate cursorDate,
+            TransactionId cursorId,
+            int limit
     );
 
     boolean delete(TenantId tenantId, TransactionId id);

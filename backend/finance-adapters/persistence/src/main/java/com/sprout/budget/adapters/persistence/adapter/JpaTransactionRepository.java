@@ -6,6 +6,9 @@ import com.sprout.budget.domain.category.CategoryId;
 import com.sprout.budget.domain.port.TransactionRepository;
 import com.sprout.budget.domain.tenant.TenantId;
 import com.sprout.budget.domain.transaction.DedupeFingerprint;
+import com.sprout.budget.domain.transaction.MerchantSpendAggregate;
+import com.sprout.budget.domain.transaction.MonthlyCategorySpendAggregate;
+import com.sprout.budget.domain.transaction.MonthlyTotalAggregate;
 import com.sprout.budget.domain.transaction.Transaction;
 import com.sprout.budget.domain.transaction.TransactionId;
 import org.springframework.data.domain.PageRequest;
@@ -135,6 +138,106 @@ public class JpaTransactionRepository implements TransactionRepository {
                         row.getTotal() == null ? BigDecimal.ZERO : row.getTotal()
                 ));
         return totals;
+    }
+
+    @Override
+    public long countInPeriod(TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive) {
+        return jpaRepository.countInPeriod(tenantId.value(), startInclusive, endExclusive);
+    }
+
+    @Override
+    public List<MerchantSpendAggregate> sumByMerchant(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive,
+            int limit
+    ) {
+        return jpaRepository.sumByMerchant(
+                tenantId.value(),
+                startInclusive,
+                endExclusive,
+                PageRequest.of(0, limit)
+        ).stream()
+                .map(row -> new MerchantSpendAggregate(
+                        row.getMerchant(),
+                        row.getTotal() == null ? BigDecimal.ZERO : row.getTotal()
+                ))
+                .toList();
+    }
+
+    @Override
+    public List<MonthlyCategorySpendAggregate> sumByMonthAndCategory(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    ) {
+        return jpaRepository.sumByMonthAndCategory(tenantId.value(), startInclusive, endExclusive)
+                .stream()
+                .map(row -> new MonthlyCategorySpendAggregate(
+                        row.getYear(),
+                        row.getMonth(),
+                        CategoryId.of(row.getCategoryId()),
+                        row.getTotal() == null ? BigDecimal.ZERO : row.getTotal()
+                ))
+                .toList();
+    }
+
+    @Override
+    public List<MonthlyTotalAggregate> sumByMonthForCategory(
+            TenantId tenantId,
+            CategoryId categoryId,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    ) {
+        return jpaRepository.sumByMonthForCategory(
+                tenantId.value(),
+                categoryId.value(),
+                startInclusive,
+                endExclusive
+        ).stream()
+                .map(row -> new MonthlyTotalAggregate(
+                        row.getYear(),
+                        row.getMonth(),
+                        row.getTotal() == null ? BigDecimal.ZERO : row.getTotal()
+                ))
+                .toList();
+    }
+
+    @Override
+    public List<Transaction> findPageFiltered(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive,
+            CategoryId categoryId,
+            LocalDate cursorDate,
+            TransactionId cursorId,
+            int limit
+    ) {
+        PageRequest page = PageRequest.of(0, limit);
+        UUID tenantUuid = tenantId.value();
+        UUID categoryUuid = categoryId.value();
+
+        List<com.sprout.budget.adapters.persistence.entity.TransactionEntity> entities;
+        if (cursorDate == null || cursorId == null) {
+            entities = jpaRepository.findByTenantIdAndCategoryIdAndTransactionDateGreaterThanEqualAndTransactionDateLessThanOrderByTransactionDateDescIdDesc(
+                    tenantUuid,
+                    categoryUuid,
+                    startInclusive,
+                    endExclusive,
+                    page
+            );
+        } else {
+            entities = jpaRepository.findPageFilteredAfterCursor(
+                    tenantUuid,
+                    categoryUuid,
+                    startInclusive,
+                    endExclusive,
+                    cursorDate,
+                    cursorId.value(),
+                    page
+            );
+        }
+        return entities.stream().map(PersistenceMapper::toDomain).toList();
     }
 
     @Override

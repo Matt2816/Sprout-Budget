@@ -113,6 +113,19 @@ class CategoryItem {
     return BudgetFillStatus.ok;
   }
 
+  /// Placeholder for the uncategorized spending bucket in Insights drill-down.
+  factory CategoryItem.uncategorized() {
+    return const CategoryItem(
+      id: 'uncategorized',
+      name: 'Uncategorized',
+      paletteColor: SproutPaletteColor.slate,
+      icon: Icons.label_off_outlined,
+      spent: 0,
+      budgetLimit: 0,
+      status: BudgetFillStatus.ok,
+    );
+  }
+
   static double? overAmountFor(double spent, double limit) {
     if (spent <= limit) return null;
     return spent - limit;

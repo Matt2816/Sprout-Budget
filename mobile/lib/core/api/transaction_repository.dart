@@ -14,17 +14,50 @@ class TransactionRepository {
   final SproutApiClient _client;
   final CategoryRepository _categories;
 
-  Future<List<TransactionItem>> list({int limit = 100}) async {
+  Future<List<TransactionItem>> list({
+    int limit = 100,
+    bool allPages = false,
+  }) async {
     final categoryNames = await _categories.nameLookup();
+    if (!allPages) {
+      final page = await _fetchPageResult(categoryNames, limit: limit);
+      return page.items;
+    }
+
+    final items = <TransactionItem>[];
+    String? cursor;
+    var pages = 0;
+    do {
+      final page = await _fetchPageResult(categoryNames, limit: limit, cursor: cursor);
+      items.addAll(page.items);
+      cursor = page.nextCursor;
+      pages += 1;
+    } while (cursor != null && cursor.isNotEmpty && pages < 50);
+    return items;
+  }
+
+  Future<({List<TransactionItem> items, String? nextCursor})> _fetchPageResult(
+    Map<String, String> categoryNames, {
+    required int limit,
+    String? cursor,
+  }) async {
     final response = await _client.get<Map<String, dynamic>>(
       '/api/v1/transactions',
-      queryParameters: {'limit': limit},
+      queryParameters: {
+        'limit': limit,
+        if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+      },
     );
-    final items = (response.data?['items'] as List<dynamic>? ?? [])
-        .cast<Map<String, dynamic>>();
-    return items
+    final data = response.data ?? const <String, dynamic>{};
+    final items = (data['items'] as List<dynamic>? ?? [])
+        .cast<Map<String, dynamic>>()
         .map((json) => TransactionItem.fromJson(json, categoryNames: categoryNames))
         .toList();
+    final next = data['nextCursor'] as String?;
+    return (
+      items: items,
+      nextCursor: (next == null || next.isEmpty) ? null : next,
+    );
   }
 
   Future<TransactionReviewPage> listNeedsReview({

@@ -87,7 +87,7 @@ class _RecurringScreenState extends State<RecurringScreen> {
   }
 
   void _openAdd() {
-    context.push('/budgets/recurring/new').then((saved) {
+    context.push('/settings/recurring/new').then((saved) {
       if (saved is RecurringItem || saved == true) {
         _load();
       }
@@ -96,7 +96,7 @@ class _RecurringScreenState extends State<RecurringScreen> {
 
   void _openEdit(String id) {
     final item = _items.firstWhere((entry) => entry.id == id);
-    context.push('/budgets/recurring/$id/edit', extra: item).then((result) {
+    context.push('/settings/recurring/$id/edit', extra: item).then((result) {
       if (!mounted || result == null) return;
       _load();
     });

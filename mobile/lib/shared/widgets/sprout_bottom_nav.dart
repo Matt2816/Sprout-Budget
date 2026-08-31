@@ -8,7 +8,7 @@ import '../../core/theme/sprout_fonts.dart';
 enum SproutTab {
   dashboard('Dashboard', Icons.home_outlined, Icons.home_rounded),
   activity('Activity', Icons.show_chart_outlined, Icons.show_chart_rounded),
-  budgets('Budgets', Icons.pie_chart_outline, Icons.pie_chart),
+  insights('Insights', Icons.bar_chart_outlined, Icons.bar_chart_rounded),
   connect('Connect', Icons.link_outlined, Icons.link_rounded),
   settings('Settings', Icons.settings_outlined, Icons.settings_rounded);
 

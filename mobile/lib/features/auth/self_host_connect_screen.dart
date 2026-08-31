@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/auth/auth_controller.dart';
@@ -82,9 +83,12 @@ class _SelfHostConnectScreenState extends State<SelfHostConnectScreen> {
     setState(() => _busy = false);
 
     if (ok) {
+      TextInput.finishAutofillContext(shouldSave: true);
       context.go('/');
       return;
     }
+
+    TextInput.finishAutofillContext(shouldSave: false);
 
     showSproutToast(
       context,
@@ -308,29 +312,46 @@ class _SelfHostConnectScreenState extends State<SelfHostConnectScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SproutFormField(
-          label: 'Email',
-          child: SproutTextInput(
-            controller: _emailController,
-            hintText: 'you@example.com',
-            keyboardType: TextInputType.emailAddress,
-          ),
-        ),
-        if (AuthController.instance.authConfig?.setupRequired == true)
-          SproutFormField(
-            label: 'Setup token',
-            hint: 'From server logs on first boot',
-            child: SproutTextInput(
-              controller: _setupTokenController,
-              hintText: 'Paste setup token',
-            ),
-          ),
-        SproutFormField(
-          label: 'Password',
-          child: SproutTextInput(
-            controller: _passwordController,
-            hintText: '••••••••',
-            keyboardType: TextInputType.visiblePassword,
+        AutofillGroup(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SproutFormField(
+                label: 'Email',
+                child: SproutTextInput(
+                  controller: _emailController,
+                  hintText: 'you@example.com',
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  textInputAction: TextInputAction.next,
+                ),
+              ),
+              if (AuthController.instance.authConfig?.setupRequired == true)
+                SproutFormField(
+                  label: 'Setup token',
+                  hint: 'From server logs on first boot',
+                  child: SproutTextInput(
+                    controller: _setupTokenController,
+                    hintText: 'Paste setup token',
+                    textInputAction: TextInputAction.next,
+                  ),
+                ),
+              SproutFormField(
+                label: 'Password',
+                child: SproutTextInput(
+                  controller: _passwordController,
+                  hintText: '••••••••',
+                  obscureText: true,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  autofillHints: const [AutofillHints.password],
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) {
+                    if (!_busy && _certTrusted) _signIn();
+                  },
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 8),

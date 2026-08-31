@@ -8,6 +8,8 @@ import com.sprout.budget.application.usecase.BulkImportTransactionsUseCase;
 import com.sprout.budget.application.usecase.CreateTransactionUseCase;
 import com.sprout.budget.application.usecase.DeleteTransactionUseCase;
 import com.sprout.budget.application.usecase.GetCategorySummariesUseCase;
+import com.sprout.budget.application.usecase.GetCategoryInsightUseCase;
+import com.sprout.budget.application.usecase.GetInsightsUseCase;
 import com.sprout.budget.application.usecase.GetTransactionUseCase;
 import com.sprout.budget.application.usecase.IngestTransactionsUseCase;
 import com.sprout.budget.application.usecase.ListCategoriesUseCase;
@@ -262,6 +264,38 @@ public class ApplicationUseCaseConfig {
                 tenantContext,
                 recurringTransactionRepository,
                 categoryRepository
+        );
+    }
+
+    @Bean
+    GetInsightsUseCase getInsightsUseCase(
+            TenantContextPort tenantContext,
+            CategoryRepository categoryRepository,
+            TransactionRepository transactionRepository,
+            ClockPort clockPort
+    ) {
+        return new GetInsightsUseCase(
+                tenantContext,
+                categoryRepository,
+                transactionRepository,
+                clockPort
+        );
+    }
+
+    @Bean
+    GetCategoryInsightUseCase getCategoryInsightUseCase(
+            TenantContextPort tenantContext,
+            CategoryRepository categoryRepository,
+            TransactionRepository transactionRepository,
+            GetInsightsUseCase getInsightsUseCase,
+            ClockPort clockPort
+    ) {
+        return new GetCategoryInsightUseCase(
+                tenantContext,
+                categoryRepository,
+                transactionRepository,
+                getInsightsUseCase,
+                clockPort
         );
     }
 }
