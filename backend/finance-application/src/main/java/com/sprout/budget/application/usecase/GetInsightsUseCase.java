@@ -13,13 +13,17 @@ import com.sprout.budget.domain.port.CategoryRepository;
 import com.sprout.budget.domain.port.TransactionRepository;
 import com.sprout.budget.domain.tenant.TenantId;
 import com.sprout.budget.domain.transaction.MonthlyCategorySpendAggregate;
+import com.sprout.budget.domain.transaction.WeeklyCategorySpendAggregate;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.Month;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
+import java.time.temporal.IsoFields;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -113,6 +117,12 @@ public class GetInsightsUseCase {
                 categoryById
         );
 
+        InsightsResult.TrendsSection trends = buildTrends(
+                tenantId,
+                period,
+                categoryById
+        );
+
         String leadSpend = String.format(
                 Locale.US,
                 "You spent $%,.0f across %d transactions in %s.",
@@ -138,7 +148,8 @@ public class GetInsightsUseCase {
                         leadSurplus
                 ),
                 new InsightsResult.SpendSection(monthlyBars, categoryShares, topCategories, topMerchants),
-                surplusSection
+                surplusSection,
+                trends
         );
     }
 
@@ -252,7 +263,10 @@ public class GetInsightsUseCase {
             Map<CategoryId, Category> categoryById,
             CategoryId incomeCategoryId
     ) {
-        List<YearMonth> months = InsightsChartMonths.lastMonthsWithinPeriod(period, 6);
+        List<YearMonth> months = InsightsChartMonths.lastMonthsWithinPeriod(
+                period,
+                InsightsChartMonths.chartMaxMonths(period)
+        );
 
         List<MonthlyCategorySpendAggregate> rows = transactionRepository.sumByMonthAndCategory(
                 tenantId,
@@ -323,6 +337,118 @@ public class GetInsightsUseCase {
             ));
         }
         return bars;
+    }
+
+    private InsightsResult.TrendsSection buildTrends(
+            TenantId tenantId,
+            InsightsPeriod period,
+            Map<CategoryId, Category> categoryById
+    ) {
+        if (period.preset() == InsightsPreset.THIS_MONTH) {
+            return buildWeeklyTrends(tenantId, period, categoryById);
+        }
+        return buildMonthlyTrends(tenantId, period, categoryById);
+    }
+
+    private InsightsResult.TrendsSection buildMonthlyTrends(
+            TenantId tenantId,
+            InsightsPeriod period,
+            Map<CategoryId, Category> categoryById
+    ) {
+        List<YearMonth> months = InsightsChartMonths.lastMonthsWithinPeriod(
+                period,
+                InsightsChartMonths.chartMaxMonths(period)
+        );
+        if (months.isEmpty()) {
+            return new InsightsResult.TrendsSection("monthly", List.of(), List.of());
+        }
+
+        List<MonthlyCategorySpendAggregate> rows = transactionRepository.sumByMonthAndCategory(
+                tenantId,
+                months.getFirst().atDay(1),
+                period.toExclusive()
+        );
+
+        Map<YearMonth, Map<CategoryId, BigDecimal>> byMonth = new HashMap<>();
+        for (MonthlyCategorySpendAggregate row : rows) {
+            YearMonth ym = YearMonth.of(row.year(), row.month());
+            byMonth.computeIfAbsent(ym, ignored -> new HashMap<>())
+                    .put(row.categoryId(), row.total());
+        }
+
+        List<InsightsResult.TrendPoint> spent = new ArrayList<>();
+        List<InsightsResult.TrendPoint> saved = new ArrayList<>();
+        for (YearMonth ym : months) {
+            TransactionSpendMath.Totals totals = TransactionSpendMath.classifyByCategory(
+                    byMonth.getOrDefault(ym, Map.of()),
+                    categoryById
+            );
+            spent.add(new InsightsResult.TrendPoint(ym.toString(), totals.expenses()));
+            saved.add(new InsightsResult.TrendPoint(
+                    ym.toString(),
+                    totals.income().subtract(totals.expenses())
+            ));
+        }
+        return new InsightsResult.TrendsSection("monthly", spent, saved);
+    }
+
+    private InsightsResult.TrendsSection buildWeeklyTrends(
+            TenantId tenantId,
+            InsightsPeriod period,
+            Map<CategoryId, Category> categoryById
+    ) {
+        List<WeeklyCategorySpendAggregate> rows = transactionRepository.sumByWeekAndCategory(
+                tenantId,
+                period.from(),
+                period.toExclusive()
+        );
+
+        Map<WeekKey, Map<CategoryId, BigDecimal>> byWeek = new HashMap<>();
+        for (WeeklyCategorySpendAggregate row : rows) {
+            WeekKey key = new WeekKey(row.isoYear(), row.isoWeek());
+            byWeek.computeIfAbsent(key, ignored -> new HashMap<>())
+                    .put(row.categoryId(), row.total());
+        }
+
+        List<WeekKey> weeks = weeksInPeriod(period);
+        List<InsightsResult.TrendPoint> spent = new ArrayList<>();
+        List<InsightsResult.TrendPoint> saved = new ArrayList<>();
+        for (WeekKey week : weeks) {
+            TransactionSpendMath.Totals totals = TransactionSpendMath.classifyByCategory(
+                    byWeek.getOrDefault(week, Map.of()),
+                    categoryById
+            );
+            String label = week.label();
+            spent.add(new InsightsResult.TrendPoint(label, totals.expenses()));
+            saved.add(new InsightsResult.TrendPoint(
+                    label,
+                    totals.income().subtract(totals.expenses())
+            ));
+        }
+        return new InsightsResult.TrendsSection("weekly", spent, saved);
+    }
+
+    private static List<WeekKey> weeksInPeriod(InsightsPeriod period) {
+        List<WeekKey> weeks = new ArrayList<>();
+        LocalDate weekStart = period.from().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        while (weekStart.isBefore(period.toExclusive())) {
+            weeks.add(WeekKey.from(weekStart));
+            weekStart = weekStart.plusWeeks(1);
+        }
+        return weeks;
+    }
+
+    private record WeekKey(int isoYear, int isoWeek) {
+        static WeekKey from(LocalDate date) {
+            return new WeekKey(
+                    date.get(IsoFields.WEEK_BASED_YEAR),
+                    date.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)
+            );
+        }
+
+        String label() {
+            return isoYear + "-W" + String.format(Locale.US, "%02d", isoWeek);
+        }
     }
 
     private InsightsResult.SurplusSection buildSurplusObservation(

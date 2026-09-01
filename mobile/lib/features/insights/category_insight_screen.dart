@@ -4,13 +4,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_errors.dart';
 import '../../core/api/insights_repository.dart';
-import '../../shared/widgets/sprout_palette_color.dart';
 import '../../core/theme/sprout_colors.dart';
 import '../../core/theme/sprout_fonts.dart';
-import '../../shared/widgets/chip_select_row.dart';
-import '../../shared/widgets/insights/category_insight_hero.dart';
-import '../../shared/widgets/insights/insights_date_range_button.dart';
 import '../../shared/widgets/insights/insights_date_range_sheet.dart';
+import '../../shared/widgets/insights/insights_range_filter_row.dart';
+import '../../shared/widgets/insights/insight_detail_hero.dart';
+import '../../shared/widgets/section_head.dart';
+import '../../shared/widgets/sprout_palette_color.dart';
 import '../../shared/widgets/tx_row.dart';
 import '../categories/models/category_item.dart';
 import '../transactions/models/transaction_item.dart';
@@ -39,8 +39,8 @@ class _CategoryInsightScreenState extends State<CategoryInsightScreen> {
   var _errorMessage = '';
   double _totalSpent = 0;
   double _shareOfSpending = 0;
-  List<double> _sparkline = const [];
-  List<String> _sparklineMonths = const [];
+  List<double> _monthlyTotals = const [];
+  List<String> _monthlyLabels = const [];
   List<TransactionItem> _txs = const [];
   var _loadGeneration = 0;
 
@@ -66,8 +66,8 @@ class _CategoryInsightScreenState extends State<CategoryInsightScreen> {
       setState(() {
         _totalSpent = detail.totalSpent;
         _shareOfSpending = detail.shareOfSpending;
-        _sparkline = detail.sparklineValues;
-        _sparklineMonths = detail.sparklineMonths;
+        _monthlyTotals = detail.sparklineValues;
+        _monthlyLabels = detail.sparklineMonths;
         _txs = detail.transactions;
         _loading = false;
       });
@@ -100,6 +100,7 @@ class _CategoryInsightScreenState extends State<CategoryInsightScreen> {
   Widget build(BuildContext context) {
     final colors = context.sproutColors;
     final sharePct = (_shareOfSpending * 100).round();
+    final monthCount = _monthlyTotals.length;
 
     return Scaffold(
       backgroundColor: colors.paper,
@@ -133,26 +134,15 @@ class _CategoryInsightScreenState extends State<CategoryInsightScreen> {
                 ],
               ),
               const SizedBox(height: 10),
-              SproutChipSelect<int>(
-                options: const [0, 1, 2],
-                selected: _rangeState.segmentedRangeIndex,
-                labelBuilder: (i) => switch (i) {
-                  0 => 'Month',
-                  1 => '12 mo',
-                  _ => 'All',
-                },
+              InsightsRangeFilterRow(
+                selectedIndex: _rangeState.segmentedRangeIndex,
                 onSelected: (index) async {
                   setState(
                     () => _rangeState = _rangeState.withSegmentedRange(index),
                   );
                   await _load();
                 },
-              ),
-              const SizedBox(height: 8),
-              InsightsDateRangeButton(
-                label: _rangeState.formatDateRangeLabel(),
-                onTap: _openDateSheet,
-                compact: true,
+                onDateTap: _openDateSheet,
               ),
               const SizedBox(height: 14),
               if (_loading)
@@ -166,14 +156,25 @@ class _CategoryInsightScreenState extends State<CategoryInsightScreen> {
                   style: SproutFonts.body(fontSize: 13, color: colors.expense),
                 )
               else ...[
-                CategoryInsightHero(
-                  totalSpent: _totalSpent,
-                  shareLabel: _rangeState.shareOfSpendingLabel(sharePct),
-                  sparklineValues: _sparkline,
-                  sparklineMonths: _sparklineMonths,
-                  sparklineColor: widget.category.paletteColor.resolve(colors),
+                InsightDetailHero(
+                  total: _totalSpent,
+                  subtitle:
+                      '$sharePct% of spending · ${_rangeState.formatDateRangeLabel()}',
+                  chartSubtitle:
+                      'Monthly spend · $monthCount months in selected range',
+                  trendValues: _monthlyTotals,
+                  trendLabels: _monthlyLabels,
+                  legendLabel: widget.category.name,
+                  trendColor: widget.category.paletteColor.resolve(colors),
                 ),
                 const SizedBox(height: 14),
+                SectionHead(
+                  title: 'Transactions',
+                  marginTop: 4,
+                  trailing: _txs.isNotEmpty
+                      ? ReviewChip(label: '${_txs.length} in range')
+                      : null,
+                ),
                 if (_txs.isEmpty)
                   Text(
                     'No transactions in this range.',
@@ -184,7 +185,10 @@ class _CategoryInsightScreenState extends State<CategoryInsightScreen> {
                     if (i > 0)
                       Divider(height: 1, thickness: 1, color: colors.hair),
                     TxRow(
-                      data: _txs[i].toTxRowData(colors),
+                      data: _txs[i].toTxRowData(
+                        colors,
+                        layout: TxRowLayout.categoryDetail,
+                      ),
                     ),
                   ],
               ],

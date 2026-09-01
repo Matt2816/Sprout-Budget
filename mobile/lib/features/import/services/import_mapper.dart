@@ -98,7 +98,11 @@ class ImportMapper {
   ) {
     final amountColumn = mappings[ImportTargetField.amount];
     if (amountColumn != null) {
-      return _parseSignedAmount(_cell(row, amountColumn), signConvention);
+      final rawAmount = _cell(row, amountColumn);
+      if (rawAmount.isNotEmpty) {
+        return _parseSignedAmount(rawAmount, signConvention);
+      }
+      // Amount column mapped but empty — fall through to debit/credit split.
     }
 
     final debit = _parsePlainAmount(_cell(row, mappings[ImportTargetField.debit]));
@@ -268,8 +272,7 @@ class ImportMapper {
       ImportTargetField.debit: find(['debit', 'withdrawal', 'withdrawals']),
       ImportTargetField.credit: find(['credit', 'deposit', 'deposits']),
       ImportTargetField.memo: find(['memo', 'note', 'notes']),
-      if (!table.format.isTabular)
-        ImportTargetField.reference: find(['fitid', 'reference', 'id', 'check', 'trntype']),
+      ImportTargetField.reference: find(['fitid', 'reference', 'id', 'check', 'trntype']),
     };
   }
 

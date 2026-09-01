@@ -44,18 +44,14 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
   late bool _isActive;
   var _saving = false;
 
-  static const _frequencies = ['Weekly', 'Monthly', 'Yearly'];
+  static const _frequencies = ['Weekly', 'Bi-weekly', 'Monthly', 'Yearly'];
 
   @override
   void initState() {
     super.initState();
     final existing = widget.existing;
     _isIncome = existing?.isIncome ?? true;
-    _frequency = existing?.frequencyLabel == 'WEEKLY'
-        ? 'Weekly'
-        : existing?.frequencyLabel == 'YEARLY'
-            ? 'Yearly'
-            : 'Monthly';
+    _frequency = _labelFromApiFrequency(existing?.frequency);
     _isActive = existing?.isActive ?? true;
     _nameController = TextEditingController(text: existing?.name ?? '');
     _amountController = TextEditingController(
@@ -93,6 +89,24 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
   bool get _nextDateIsSendable {
     final date = DateTime(_nextDate.year, _nextDate.month, _nextDate.day);
     return !date.isBefore(_today);
+  }
+
+  static String _labelFromApiFrequency(String? frequency) {
+    return switch (frequency?.toUpperCase()) {
+      'WEEKLY' => 'Weekly',
+      'BI_WEEKLY' => 'Bi-weekly',
+      'YEARLY' => 'Yearly',
+      _ => 'Monthly',
+    };
+  }
+
+  static String _apiFrequencyFromLabel(String label) {
+    return switch (label) {
+      'Weekly' => 'WEEKLY',
+      'Bi-weekly' => 'BI_WEEKLY',
+      'Yearly' => 'YEARLY',
+      _ => 'MONTHLY',
+    };
   }
 
   DateTime? get _nextDateForUpdate {
@@ -135,7 +149,7 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
       final name = _nameController.text.trim();
       final amount = _parseAmount()!;
       final type = _isIncome ? 'INCOME' : 'EXPENSE';
-      final frequency = _frequency.toUpperCase();
+      final frequency = _apiFrequencyFromLabel(_frequency);
       final RecurringItem saved;
       if (widget.isEditing) {
         saved = await _repository.update(
@@ -162,7 +176,8 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
       showSproutToast(
         context,
         SproutToastData(
-          title: widget.isEditing ? 'Recurring item updated' : 'Recurring saved',
+          title:
+              widget.isEditing ? 'Recurring item updated' : 'Recurring saved',
           subtitle: saved.isActive
               ? 'Next charge ${SproutDates.formatShortDate(saved.nextDate)}'
               : null,
@@ -189,8 +204,7 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
     final confirmed = await showDeleteConfirmDialog(
       context,
       title: 'Delete this recurring item?',
-      body:
-          '"${item.name}" will stop generating future transactions. '
+      body: '"${item.name}" will stop generating future transactions. '
           'Past transactions won\'t be affected. This can\'t be undone.',
     );
     if (!confirmed || !mounted) return;
@@ -268,7 +282,8 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
             ),
             SproutFormField(
               label: 'Next date',
-              hint: 'Future transactions are created automatically on this date.',
+              hint:
+                  'Future transactions are created automatically on this date.',
               child: SproutDateField(
                 value: _nextDate,
                 onChanged: (date) => setState(() => _nextDate = date),

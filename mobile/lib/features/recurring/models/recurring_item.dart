@@ -37,7 +37,7 @@ class RecurringItem {
   /// Absolute amount from the API (always positive).
   final double amount;
 
-  /// `WEEKLY`, `MONTHLY`, or `YEARLY`.
+  /// `WEEKLY`, `BI_WEEKLY`, `MONTHLY`, or `YEARLY`.
   final String frequency;
 
   final DateTime nextDate;
@@ -52,7 +52,10 @@ class RecurringItem {
   /// Signed amount for list display — positive income, negative expense.
   double get signedAmount => isIncome ? amount : -amount;
 
-  String get frequencyLabel => frequency.toUpperCase();
+  String get frequencyLabel => switch (frequency.toUpperCase()) {
+        'BI_WEEKLY' => 'BI-WEEKLY',
+        final value => value,
+      };
 
   String get metaText {
     final named = categoryName?.trim();
@@ -64,9 +67,8 @@ class RecurringItem {
     return isIncome ? 'Direct deposit' : 'Expense';
   }
 
-  String get nextLabel => isActive
-      ? SproutDates.formatRecurringNextLabel(nextDate)
-      : 'Paused';
+  String get nextLabel =>
+      isActive ? SproutDates.formatRecurringNextLabel(nextDate) : 'Paused';
 
   RecurringCategory get category {
     final haystack =
@@ -86,7 +88,8 @@ class RecurringItem {
 
   factory RecurringItem.fromJson(Map<String, dynamic> json) {
     final type = (json['type'] as String? ?? 'EXPENSE').toUpperCase();
-    final nextRaw = json['nextDueDate'] as String? ?? json['anchorDate'] as String?;
+    final nextRaw =
+        json['nextDueDate'] as String? ?? json['anchorDate'] as String?;
     return RecurringItem(
       id: json['id'] as String,
       name: json['name'] as String,
@@ -189,7 +192,8 @@ class RecurringSummary {
         .toList();
     return RecurringSummary(
       monthlyRecurringIn: (json['monthlyRecurringIn'] as num?)?.toDouble() ?? 0,
-      monthlyRecurringOut: (json['monthlyRecurringOut'] as num?)?.toDouble() ?? 0,
+      monthlyRecurringOut:
+          (json['monthlyRecurringOut'] as num?)?.toDouble() ?? 0,
       items: items,
     );
   }

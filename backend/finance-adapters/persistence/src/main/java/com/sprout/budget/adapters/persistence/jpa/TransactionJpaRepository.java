@@ -205,6 +205,145 @@ public interface TransactionJpaRepository extends JpaRepository<TransactionEntit
             @Param("end") LocalDate end
     );
 
+    @Query("""
+            SELECT YEAR(t.transactionDate) AS year,
+                   MONTH(t.transactionDate) AS month,
+                   SUM(t.amount) AS total
+            FROM TransactionEntity t
+            WHERE t.tenantId = :tenantId
+              AND t.categoryId IS NULL
+              AND t.transactionDate >= :start
+              AND t.transactionDate < :end
+            GROUP BY YEAR(t.transactionDate), MONTH(t.transactionDate)
+            ORDER BY YEAR(t.transactionDate), MONTH(t.transactionDate)
+            """)
+    List<MonthlyTotalProjection> sumByMonthForUncategorized(
+            @Param("tenantId") UUID tenantId,
+            @Param("start") LocalDate start,
+            @Param("end") LocalDate end
+    );
+
+    @Query(value = """
+            SELECT CAST(EXTRACT(ISOYEAR FROM t.transaction_date) AS integer) AS year,
+                   CAST(EXTRACT(MONTH FROM t.transaction_date) AS integer) AS month,
+                   SUM(t.amount) AS total
+            FROM transactions t
+            WHERE t.tenant_id = :tenantId
+              AND t.category_id IS NOT NULL
+              AND (:incomeCategoryId IS NULL OR t.category_id <> :incomeCategoryId)
+              AND t.transaction_date >= :start
+              AND t.transaction_date < :end
+            GROUP BY 1, 2
+            ORDER BY 1, 2
+            """, nativeQuery = true)
+    List<MonthlyTotalProjection> sumExpensesByMonth(
+            @Param("tenantId") UUID tenantId,
+            @Param("incomeCategoryId") UUID incomeCategoryId,
+            @Param("start") LocalDate start,
+            @Param("end") LocalDate end
+    );
+
+    @Query(value = """
+            SELECT CAST(EXTRACT(ISOYEAR FROM t.transaction_date) AS integer) AS year,
+                   CAST(EXTRACT(MONTH FROM t.transaction_date) AS integer) AS month,
+                   SUM(t.amount) AS total
+            FROM transactions t
+            WHERE t.tenant_id = :tenantId
+              AND t.category_id = :incomeCategoryId
+              AND t.transaction_date >= :start
+              AND t.transaction_date < :end
+            GROUP BY 1, 2
+            ORDER BY 1, 2
+            """, nativeQuery = true)
+    List<MonthlyTotalProjection> sumIncomeByMonth(
+            @Param("tenantId") UUID tenantId,
+            @Param("incomeCategoryId") UUID incomeCategoryId,
+            @Param("start") LocalDate start,
+            @Param("end") LocalDate end
+    );
+
+    @Query(value = """
+            SELECT CAST(EXTRACT(ISOYEAR FROM t.transaction_date) AS integer) AS isoYear,
+                   CAST(EXTRACT(WEEK FROM t.transaction_date) AS integer) AS isoWeek,
+                   t.category_id AS categoryId,
+                   SUM(t.amount) AS total
+            FROM transactions t
+            WHERE t.tenant_id = :tenantId
+              AND t.category_id IS NOT NULL
+              AND t.transaction_date >= :start
+              AND t.transaction_date < :end
+            GROUP BY 1, 2, t.category_id
+            ORDER BY 1, 2
+            """, nativeQuery = true)
+    List<WeeklyCategorySpendProjection> sumByWeekAndCategory(
+            @Param("tenantId") UUID tenantId,
+            @Param("start") LocalDate start,
+            @Param("end") LocalDate end
+    );
+
+    @Query("""
+            SELECT YEAR(t.transactionDate) AS year,
+                   MONTH(t.transactionDate) AS month,
+                   SUM(t.amount) AS total
+            FROM TransactionEntity t
+            WHERE t.tenantId = :tenantId
+              AND t.normalizedMerchant = :merchant
+              AND t.transactionDate >= :start
+              AND t.transactionDate < :end
+            GROUP BY YEAR(t.transactionDate), MONTH(t.transactionDate)
+            ORDER BY YEAR(t.transactionDate), MONTH(t.transactionDate)
+            """)
+    List<MonthlyTotalProjection> sumByMonthForMerchant(
+            @Param("tenantId") UUID tenantId,
+            @Param("merchant") String merchant,
+            @Param("start") LocalDate start,
+            @Param("end") LocalDate end
+    );
+
+    @Query("""
+            SELECT COUNT(t) FROM TransactionEntity t
+            WHERE t.tenantId = :tenantId
+              AND t.normalizedMerchant = :merchant
+              AND t.transactionDate >= :start
+              AND t.transactionDate < :end
+            """)
+    long countByMerchant(
+            @Param("tenantId") UUID tenantId,
+            @Param("merchant") String merchant,
+            @Param("start") LocalDate start,
+            @Param("end") LocalDate end
+    );
+
+    List<TransactionEntity> findByTenantIdAndNormalizedMerchantAndTransactionDateGreaterThanEqualAndTransactionDateLessThanOrderByTransactionDateDescIdDesc(
+            UUID tenantId,
+            String normalizedMerchant,
+            LocalDate start,
+            LocalDate end,
+            Pageable pageable
+    );
+
+    @Query("""
+            SELECT t FROM TransactionEntity t
+            WHERE t.tenantId = :tenantId
+              AND t.normalizedMerchant = :merchant
+              AND t.transactionDate >= :start
+              AND t.transactionDate < :end
+              AND (
+                t.transactionDate < :cursorDate
+                OR (t.transactionDate = :cursorDate AND t.id < :cursorId)
+              )
+            ORDER BY t.transactionDate DESC, t.id DESC
+            """)
+    List<TransactionEntity> findPageFilteredByMerchantAfterCursor(
+            @Param("tenantId") UUID tenantId,
+            @Param("merchant") String merchant,
+            @Param("start") LocalDate start,
+            @Param("end") LocalDate end,
+            @Param("cursorDate") LocalDate cursorDate,
+            @Param("cursorId") UUID cursorId,
+            Pageable pageable
+    );
+
     List<TransactionEntity> findByTenantIdAndTransactionDateGreaterThanEqualAndTransactionDateLessThanOrderByTransactionDateDescIdDesc(
             UUID tenantId,
             LocalDate start,

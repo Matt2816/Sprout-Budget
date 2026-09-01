@@ -69,6 +69,38 @@ void main() {
     expect(segments.first.categoryId, 'cat-a');
     expect(segments.first.amount, 10);
   });
+
+  test('maps monthly trends from insights response', () async {
+    final repository = InsightsRepository(
+      client: _TrendsFakeClient(),
+      categories: _FakeCategoryRepository(),
+    );
+
+    final snapshot = await repository.fetchInsights(
+      const InsightsUiState(preset: InsightsPreset.trailing12Months),
+    );
+
+    expect(snapshot.hasMonthlyTrends, isTrue);
+    expect(snapshot.monthlyTrends.spentValues, [100, 120]);
+    expect(snapshot.monthlyTrends.savedValues, [20, 30]);
+  });
+
+  test('parses merchant insight response', () async {
+    final repository = InsightsRepository(
+      client: _MerchantFakeClient(),
+      categories: _FakeCategoryRepository(),
+    );
+
+    final detail = await repository.fetchMerchantInsight(
+      'Whole Foods',
+      const InsightsUiState(preset: InsightsPreset.thisMonth),
+    );
+
+    expect(detail.merchantName, 'Whole Foods');
+    expect(detail.totalSpent, 42);
+    expect(detail.transactionCount, 3);
+    expect(detail.trendValues, [42]);
+  });
 }
 
 class _FakeSproutApiClient implements SproutApiClient {
@@ -173,6 +205,7 @@ class _InsightsBarFakeClient implements SproutApiClient {
           'topMerchants': <Map<String, dynamic>>[],
         },
         'surplus': <String, dynamic>{},
+        'trends': <String, dynamic>{},
       } as T,
     );
   }
@@ -203,6 +236,134 @@ class _InsightsBarFakeClient implements SproutApiClient {
   }
 }
 
+class _TrendsFakeClient implements SproutApiClient {
+  final Dio _dio = Dio();
+
+  @override
+  Dio get dio => _dio;
+
+  @override
+  void refreshBaseUrl() {}
+
+  @override
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      data: {
+        'summary': {
+          'transactionCount': 2,
+          'income': '50',
+          'expenses': '220',
+          'surplus': '-170',
+          'savingsRate': 0,
+        },
+        'spend': {
+          'monthlyBars': <Map<String, dynamic>>[],
+          'categoryShares': <Map<String, dynamic>>[],
+          'topCategories': <Map<String, dynamic>>[],
+          'topMerchants': <Map<String, dynamic>>[],
+        },
+        'surplus': <String, dynamic>{},
+        'trends': {
+          'granularity': 'monthly',
+          'spent': [
+            {'period': '2026-07', 'amount': '100'},
+            {'period': '2026-08', 'amount': '120'},
+          ],
+          'saved': [
+            {'period': '2026-07', 'amount': '20'},
+            {'period': '2026-08', 'amount': '30'},
+          ],
+        },
+      } as T,
+    );
+  }
+
+  @override
+  Future<Response<T>> post<T>(
+    String path, {
+    Object? data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<Response<T>> put<T>(String path, {Object? data}) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<Response<T>> patch<T>(String path, {Object? data}) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<Response<T>> delete<T>(String path) {
+    throw UnimplementedError();
+  }
+}
+
+class _MerchantFakeClient implements SproutApiClient {
+  final Dio _dio = Dio();
+
+  @override
+  Dio get dio => _dio;
+
+  @override
+  void refreshBaseUrl() {}
+
+  @override
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      data: {
+        'merchant': {'name': 'Whole Foods'},
+        'totalSpent': '42',
+        'transactionCount': 3,
+        'monthlyTotals': [
+          {'month': '2026-08', 'amount': '42'},
+        ],
+        'transactions': {
+          'items': <Map<String, dynamic>>[],
+          'nextCursor': '',
+        },
+      } as T,
+    );
+  }
+
+  @override
+  Future<Response<T>> post<T>(
+    String path, {
+    Object? data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<Response<T>> put<T>(String path, {Object? data}) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<Response<T>> patch<T>(String path, {Object? data}) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<Response<T>> delete<T>(String path) {
+    throw UnimplementedError();
+  }
+}
 
 class _FakeCategoryRepository extends CategoryRepository {
   @override

@@ -273,10 +273,119 @@ body{
 .chart-card .chart-title{ font-family:var(--font-display); font-weight:600; font-size:15px; margin-bottom:2px; }
 .chart-card .chart-sub{ font-size:11.5px; color:var(--ink-soft); margin-bottom:18px; }
 .bar-chart{ display:flex; align-items:flex-end; gap:10px; height:130px; padding-bottom:8px; border-bottom:1px solid var(--hair); }
-.bar-group{ flex:1; display:flex; flex-direction:column-reverse; gap:2px; height:100%; }
+.bar-group{ flex:1; display:flex; flex-direction:column-reverse; gap:2px; height:100%; min-height:0; }
 .bar{ width:100%; border-radius:3px 3px 1px 1px; }
 .bar-labels{ display:flex; gap:10px; margin-top:8px; }
 .bar-labels span{ flex:1; text-align:center; font-size:10px; color:var(--ink-soft); font-family:var(--font-mono); }
+/* dense 12-month chart — matches selected date range, not a fixed 6-bar window */
+.bar-chart--12{ gap:3px; height:152px; align-items:flex-end; }
+.bar-column{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:stretch; height:100%; justify-content:flex-end; }
+.bar-column .bar-val{
+  font-family:var(--font-mono); font-size:7px; font-weight:600; color:var(--ink-soft);
+  text-align:center; margin-bottom:4px; line-height:1; white-space:nowrap;
+}
+.bar-chart--12 .bar-group{ flex:1; min-height:0; }
+.bar-labels--12{ gap:3px; }
+.bar-labels--12 span{ font-size:7px; letter-spacing:-.02em; padding:0 1px; }
+.bar-chart--single .bar-group{ justify-content:flex-end; }
+.bar-chart--single .bar{ border-radius:2px 2px 1px 1px; min-height:4px; }
+/* Monthly breakdown list — replaces cramped 12-column vertical bars on mobile */
+.month-breakdown-scroll{
+  max-height:208px; overflow-y:auto; margin:0 -4px; padding:0 4px 2px;
+  -webkit-overflow-scrolling:touch;
+}
+.month-breakdown{ display:flex; flex-direction:column; gap:0; }
+.month-row{
+  display:grid; grid-template-columns:46px 1fr minmax(52px,auto);
+  align-items:center; gap:8px; min-height:32px; padding:5px 0;
+  border-bottom:1px solid var(--hair);
+}
+.month-row:last-child{ border-bottom:none; }
+.month-label{
+  font-size:10.5px; font-weight:600; color:var(--ink-soft); white-space:nowrap;
+}
+.month-amt{
+  font-family:var(--font-mono); font-size:11px; font-weight:600; color:var(--ink);
+  text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums;
+}
+.month-bar-track{
+  height:8px; background:var(--hair); border-radius:4px; overflow:hidden; min-width:0;
+}
+.month-bar-fill{ display:block; height:100%; border-radius:4px; min-width:2px; }
+.month-bar-stacked{
+  display:flex; height:8px; border-radius:4px; overflow:hidden; background:var(--hair); min-width:0;
+}
+/* Dual-line trend — spend vs saved on Insights lenses */
+.trend-chart-wrap{ margin:0 -2px 4px; }
+.trend-chart{ width:100%; height:auto; display:block; }
+.trend-chart .trend-grid line{ stroke:var(--hair); stroke-width:1; }
+.trend-chart .trend-area-spend{ fill:var(--expense); opacity:.08; }
+.trend-chart .trend-area-saved{ fill:var(--income); opacity:.1; }
+.trend-chart .trend-line-spend{
+  fill:none; stroke:var(--expense); stroke-width:2.25; stroke-linecap:round; stroke-linejoin:round;
+}
+.trend-chart .trend-line-saved{
+  fill:none; stroke:var(--income); stroke-width:2.25; stroke-linecap:round; stroke-linejoin:round;
+}
+.trend-chart .trend-dot-spend{ fill:var(--card); stroke:var(--expense); stroke-width:2; }
+.trend-chart .trend-dot-saved{ fill:var(--card); stroke:var(--income); stroke-width:2; }
+.trend-x-labels{
+  display:flex; justify-content:space-between; padding:0 2px; margin-top:6px;
+  font-family:var(--font-mono); font-size:9px; color:var(--ink-soft);
+}
+.trend-legend{
+  display:flex; flex-wrap:wrap; gap:14px 18px; margin-top:12px; padding-top:12px;
+  border-top:1px solid var(--hair);
+}
+.trend-legend-item{
+  display:flex; align-items:center; gap:8px; font-size:11px; color:var(--ink-soft);
+}
+.trend-legend-item strong{
+  font-family:var(--font-mono); font-size:11px; font-weight:600; color:var(--ink);
+}
+.trend-swatch{ width:18px; height:3px; border-radius:2px; flex-shrink:0; }
+.trend-swatch--spend{ background:var(--expense); }
+.trend-swatch--saved{ background:var(--income); }
+.trend-swatch--category{ background:var(--gold); }
+/* Single-series category trend on category detail */
+.trend-chart .trend-area-category{ fill:var(--gold); opacity:.12; }
+.trend-chart .trend-line-category{
+  fill:none; stroke:var(--gold); stroke-width:2.25; stroke-linecap:round; stroke-linejoin:round;
+}
+.trend-chart .trend-dot-category{ fill:var(--card); stroke:var(--gold); stroke-width:2; }
+.trend-chart .trend-dot-category--peak{ fill:var(--gold); stroke:var(--card); stroke-width:2; }
+.category-trend-peak{
+  font-family:var(--font-mono); font-size:9px; font-weight:600; fill:var(--gold);
+}
+.spend-trend-peak{
+  font-family:var(--font-mono); font-size:9px; font-weight:600; fill:var(--expense);
+}
+.trend-chart .trend-dot-spend--peak{ fill:var(--expense); stroke:var(--card); stroke-width:2; }
+.board-section-head{
+  flex:1 1 100%; width:100%; margin-top:56px; padding-top:32px;
+  border-top:1px solid var(--hair);
+}
+.board-section-head h2{
+  font-family:var(--font-display); font-size:22px; font-weight:700; color:var(--ink); margin:0 0 6px;
+}
+.board-section-head p{ font-size:13px; color:var(--ink-soft); margin:0; max-width:640px; line-height:1.45; }
+.board-row--compare{ margin-top:24px; gap:32px; }
+.board-row--compare .phone-column{ flex:0 0 auto; }
+.compare-badge{
+  display:inline-block; font-family:var(--font-mono); font-size:9px; font-weight:600;
+  letter-spacing:.04em; text-transform:uppercase; padding:3px 8px; border-radius:6px;
+  background:var(--slate-tint); color:var(--slate); margin-left:8px; vertical-align:middle;
+}
+.compare-badge--alt{ background:var(--gold-tint); color:var(--gold); }
+.month-seg{ display:block; height:100%; min-width:1px; }
+.month-seg:first-child{ border-radius:4px 0 0 4px; }
+.month-seg:last-child{ border-radius:0 4px 4px 0; }
+.month-summary{
+  font-size:10.5px; color:var(--ink-soft); margin-bottom:10px; line-height:1.35;
+}
+.month-summary strong{ color:var(--ink); font-weight:600; }
+.category-chart{ margin-top:14px; padding-top:12px; border-top:1px solid var(--hair); }
+.category-chart-sub{ font-size:10px; color:var(--ink-soft); margin-bottom:10px; }
 .chart-legend-row{ display:flex; gap:14px; margin-top:16px; flex-wrap:wrap; }
 .legend-item{ display:flex; align-items:center; gap:7px; font-size:11px; color:var(--ink-soft); }
 .dot{ width:9px; height:9px; border-radius:3px; flex-shrink:0; }
@@ -359,6 +468,9 @@ body{
 .settings-row:last-child{ border-bottom:none; }
 .settings-icon{ width:32px; height:32px; border-radius:9px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
 .settings-label{ flex:1; font-size:13px; font-weight:500; }
+.settings-row--stacked{ align-items:center; }
+.settings-label-block{ flex:1; min-width:0; }
+.settings-sublabel{ font-size:11px; color:var(--ink-soft); margin-top:2px; line-height:1.35; }
 .settings-value{ font-size:11.5px; color:var(--ink-soft); }
 .chevron{ color:var(--ink-soft); flex-shrink:0; }
 .mode-banner{
@@ -669,22 +781,49 @@ html[data-theme="dark"] .modal-backdrop{ background:rgba(0,0,0,.65); }
   background:var(--paper); padding:0 0 8px; margin:0 -18px; padding-left:18px; padding-right:18px;
   border-bottom:1px solid var(--hair); margin-bottom:10px;
 }
-.insights-sticky .nav-title{ font-size:17px; font-weight:700; margin-bottom:6px; line-height:1.2; }
-.insights-control-row{
-  display:flex; align-items:stretch; gap:6px; margin-bottom:2px;
+.insights-title{
+  font-size:17px; font-weight:700; margin-bottom:6px; line-height:1.2;
 }
-.insights-sticky .insights-control-row .segmented{ flex:1; min-width:0; margin-bottom:0; padding:2px; border-radius:9px; }
-.insights-sticky .insights-seg-lens{ flex:0 0 108px; }
-.insights-sticky .insights-control-row .segment{
-  padding:5px 3px; font-size:10.5px; min-height:28px; border-radius:7px;
+.insights-cal-btn{
+  flex-shrink:0; display:flex; align-items:center; justify-content:center;
+  width:34px; height:34px; padding:0; border-radius:50%;
+  background:var(--card); border:1px solid var(--hair); color:var(--navy);
+  cursor:pointer;
 }
-.insights-sticky .insights-date-range{
-  margin-top:2px; padding:3px 0; background:transparent; border:none;
-  border-radius:0; min-height:26px; gap:5px;
+.insights-cal-btn--sm{ width:32px; height:32px; }
+.insights-cal-icon{ width:17px; height:17px; }
+.insights-cal-btn--sm .insights-cal-icon{ width:15px; height:15px; }
+.insights-cal-btn.is-active,
+.insights-cal-btn[aria-expanded="true"]{
+  background:var(--navy); color:#fff; border-color:var(--navy);
 }
-.insights-sticky .insights-date-range .insights-date-icon{ width:13px; height:13px; }
-.insights-sticky .insights-date-range .insights-date-label{ font-size:10.5px; }
-.insights-sticky .insights-date-range .insights-date-chevron{ width:11px; height:11px; }
+.insights-title-row{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:10px; margin-bottom:8px;
+}
+.insights-title-row .insights-title{ margin-bottom:0; flex:1; min-width:0; }
+.insights-range-row{ margin-bottom:8px; }
+.insights-filter-row{ align-items:center; }
+.insights-filter-row .filter-chip{
+  font-size:11px; padding:7px 12px; min-height:32px; border-radius:20px;
+}
+.insights-filter-row .insights-cal-btn{ margin-left:auto; }
+.insights-lens-bar{
+  display:flex; width:100%; margin-bottom:2px;
+  background:var(--card); border:1px solid var(--hair); border-radius:8px;
+  padding:3px; gap:2px;
+}
+.insights-lens-seg{
+  flex:1; text-align:center; padding:8px 10px; min-height:34px;
+  border-radius:6px; font-size:12px; font-weight:600; color:var(--ink-soft);
+  display:flex; align-items:center; justify-content:center;
+}
+.insights-lens-seg.active{
+  background:var(--navy); color:#fff;
+}
+.insights-custom-range{
+  display:none; /* custom range shown in lead/hero sub — not a separate bar */
+}
 .insights-date-range{
   display:flex; align-items:center; gap:8px; width:100%; margin-top:10px;
   padding:10px 12px; background:var(--card); border:1px solid var(--hair);
@@ -839,7 +978,7 @@ html[data-theme="dark"] .modal-backdrop{ background:rgba(0,0,0,.65); }
     <header class="board-header">
       <div class="board-eyebrow"><span class="dot"></span>Hi-fi · Insights hub</div>
       <h1>Insights tab</h1>
-      <p>Third tab replaces Reports — <b>Spend</b> and <b>Surplus</b> lenses over Month / 12 mo / All. Ranked lists capped at five rows. Recurring lives under Settings → Manage, not here. Light + dark for every frame.</p>
+      <p>Third tab replaces Reports — <b>Spend</b> and <b>Surplus</b> lenses over Month / 12 mo / All. Ranked lists capped at five rows; tap a category or merchant to drill down. Recurring lives under Settings → Manage, not here. Light + dark for every frame.</p>
       <nav class="board-nav">
         <a href="index.html">← All screens</a>
         <a href="wireframe-insights-flow.html">← Insights wireframe</a>
@@ -859,33 +998,76 @@ html[data-theme="dark"] .modal-backdrop{ background:rgba(0,0,0,.65); }
             <div class="status-bar"><span>9:41</span><div class="icons"><svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg><svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg></div></div>
             <div class="screen-scroll" style="padding-top:4px;">
               <div class="insights-sticky">
-                <div class="insights-sticky-inner">
-                  <div class="nav-title">Insights</div>
-                  <div class="insights-control-row">
-                    <div class="segmented insights-seg-range"><div class="segment">Month</div><div class="segment active plain">12 mo</div><div class="segment">All</div></div>
-                    <div class="segmented insights-seg-lens"><div class="segment active plain">Spend</div><div class="segment">Surplus</div></div>
-                  </div>
-                  <button type="button" class="insights-date-range" aria-label="Select date range">
-                    <svg class="insights-date-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-                    <span class="insights-date-label">Jul 1, 2025 – Jun 30, 2026</span>
-                    <svg class="insights-date-chevron" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <div class="insights-title-row">
+                  <div class="nav-title insights-title">Insights</div>
+                  <button type="button" class="insights-cal-btn" aria-label="Select date range">
+                    <svg class="insights-cal-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
                   </button>
+                </div>
+                <div class="filter-row insights-filter-row insights-range-row">
+                  <div class="filter-chip">Month</div>
+                  <div class="filter-chip active">12 mo</div>
+                  <div class="filter-chip">All</div>
+                </div>
+                <div class="insights-lens-bar">
+                  <div class="insights-lens-seg active">Spend</div>
+                  <div class="insights-lens-seg">Surplus</div>
                 </div>
               </div>
               <p class="insights-lead">You spent $28,420 across 247 transactions in the last 12 months.</p>
               <div class="chart-card" style="margin-bottom:14px;">
-                <div class="chart-title">Spending by month</div>
-                <div class="chart-sub">Last 6 months · top categories stacked</div>
-                <div class="bar-chart">
-                  <div class="bar-group"><div class="bar" style="height:14px;background:var(--expense);"></div><div class="bar" style="height:18px;background:var(--gold);"></div><div class="bar" style="height:22px;background:var(--slate);"></div><div class="bar" style="height:38px;background:var(--navy);"></div></div>
-                  <div class="bar-group"><div class="bar" style="height:12px;background:var(--expense);"></div><div class="bar" style="height:20px;background:var(--gold);"></div><div class="bar" style="height:24px;background:var(--slate);"></div><div class="bar" style="height:36px;background:var(--navy);"></div></div>
-                  <div class="bar-group"><div class="bar" style="height:16px;background:var(--expense);"></div><div class="bar" style="height:17px;background:var(--gold);"></div><div class="bar" style="height:26px;background:var(--slate);"></div><div class="bar" style="height:34px;background:var(--navy);"></div></div>
-                  <div class="bar-group"><div class="bar" style="height:13px;background:var(--expense);"></div><div class="bar" style="height:22px;background:var(--gold);"></div><div class="bar" style="height:21px;background:var(--slate);"></div><div class="bar" style="height:40px;background:var(--navy);"></div></div>
-                  <div class="bar-group"><div class="bar" style="height:18px;background:var(--expense);"></div><div class="bar" style="height:15px;background:var(--gold);"></div><div class="bar" style="height:28px;background:var(--slate);"></div><div class="bar" style="height:32px;background:var(--navy);"></div></div>
-                  <div class="bar-group"><div class="bar" style="height:15px;background:var(--expense);"></div><div class="bar" style="height:19px;background:var(--gold);"></div><div class="bar" style="height:25px;background:var(--slate);"></div><div class="bar" style="height:44px;background:var(--navy);"></div></div>
+                <div class="chart-title">Spend vs saved</div>
+                <div class="chart-sub">Jul 2025 – Jun 2026 · monthly trend</div>
+                <div class="trend-chart-wrap">
+                  <svg class="trend-chart" viewBox="0 0 280 84" aria-hidden="true">
+                    <g class="trend-grid">
+                      <line x1="0" y1="20" x2="280" y2="20"/><line x1="0" y1="40" x2="280" y2="40"/><line x1="0" y1="60" x2="280" y2="60"/>
+                    </g>
+                    <path class="trend-area-spend" d="M4,53 29,44 54,61 78,29 103,40 128,16 152,53 177,80 202,44 227,16 251,35 276,29 L276,80 L4,80 Z"/>
+                    <path class="trend-area-saved" d="M4,33 29,24 54,56 78,59 103,46 128,16 152,26 177,16 202,31 227,61 251,50 276,33 L276,80 L4,80 Z"/>
+                    <polyline class="trend-line-spend" points="4,53 29,44 54,61 78,29 103,40 128,16 152,53 177,80 202,44 227,16 251,35 276,29"/>
+                    <polyline class="trend-line-saved" points="4,33 29,24 54,56 78,59 103,46 128,16 152,26 177,16 202,31 227,61 251,50 276,33"/>
+                    <circle class="trend-dot-spend" cx="276" cy="29" r="3.5"/><circle class="trend-dot-saved" cx="276" cy="33" r="3.5"/>
+                  </svg>
+                  <div class="trend-x-labels"><span>Jul</span><span>Oct</span><span>Jan</span><span>Apr</span><span>Jun</span></div>
                 </div>
-                <div class="bar-labels"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span></div>
-                <div class="chart-legend-row"><div class="legend-item"><span class="dot" style="background:var(--navy);"></span>Housing</div><div class="legend-item"><span class="dot" style="background:var(--slate);"></span>Transport</div><div class="legend-item"><span class="dot" style="background:var(--gold);"></span>Food</div><div class="legend-item"><span class="dot" style="background:var(--expense);"></span>Other</div></div>
+                <div class="trend-legend">
+                  <div class="trend-legend-item"><span class="trend-swatch trend-swatch--spend"></span>Spent <strong>$2,368 avg</strong></div>
+                  <div class="trend-legend-item"><span class="trend-swatch trend-swatch--saved"></span>Saved <strong>$362 avg</strong></div>
+                </div>
+              </div>
+              <div class="chart-card" style="margin-bottom:14px;">
+                <div class="chart-title">Spending by month</div>
+                <div class="chart-sub">Jul 2025 – Jun 2026 · monthly trend</div>
+                <div class="month-summary">Avg <strong>$2,368/mo</strong> · Peak <strong>Dec $2,520</strong></div>
+                <div class="trend-chart-wrap" style="margin-top:4px;">
+                  <svg class="trend-chart" viewBox="0 0 280 96" aria-hidden="true">
+                    <g class="trend-grid">
+                      <line x1="0" y1="24" x2="280" y2="24"/><line x1="0" y1="48" x2="280" y2="48"/><line x1="0" y1="72" x2="280" y2="72"/>
+                    </g>
+                    <text x="2" y="14" fill="var(--ink-soft)" font-family="IBM Plex Mono, monospace" font-size="8">$2.5k</text>
+                    <text x="2" y="78" fill="var(--ink-soft)" font-family="IBM Plex Mono, monospace" font-size="8">$2.0k</text>
+                    <path class="trend-area-spend" d="M4,50.8 28.7,40.6 53.5,59.6 78.2,24.6 103,36.3 128,10 153,50.8 177,80 202,40.6 227,10 252,30.4 276,24.6 L276,80 L4,80 Z"/>
+                    <polyline class="trend-line-spend" points="4,50.8 28.7,40.6 53.5,59.6 78.2,24.6 103,36.3 128,10 153,50.8 177,80 202,40.6 227,10 252,30.4 276,24.6"/>
+                    <circle class="trend-dot-spend" cx="4" cy="50.8" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="28.7" cy="40.6" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="53.5" cy="59.6" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="78.2" cy="24.6" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="103" cy="36.3" r="2.5"/>
+                    <circle class="trend-dot-spend trend-dot-spend--peak" cx="128" cy="10" r="4"/>
+                    <text class="spend-trend-peak" x="114" y="6" text-anchor="end">$2,520</text>
+                    <circle class="trend-dot-spend" cx="153" cy="50.8" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="177" cy="80" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="202" cy="40.6" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="227" cy="10" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="252" cy="30.4" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="276" cy="24.6" r="2.5"/>
+                  </svg>
+                  <div class="trend-x-labels"><span>Jul '25</span><span>Oct</span><span>Jan '26</span><span>Apr</span><span>Jun</span></div>
+                </div>
+                <div class="trend-legend" style="margin-top:10px;padding-top:10px;">
+                  <div class="trend-legend-item"><span class="trend-swatch trend-swatch--spend"></span>Total spend <strong>$2,368 avg/mo</strong></div>
+                </div>
               </div>
               <div class="chart-card" style="margin-bottom:14px;">
                 <div class="chart-title">Where it went</div>
@@ -935,31 +1117,76 @@ html[data-theme="dark"] .modal-backdrop{ background:rgba(0,0,0,.65); }
             <div class="status-bar"><span>9:41</span><div class="icons"><svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg><svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg></div></div>
             <div class="screen-scroll" style="padding-top:4px;">
               <div class="insights-sticky">
-                <div class="nav-title">Insights</div>
-                <div class="insights-control-row">
-                  <div class="segmented insights-seg-range"><div class="segment">Month</div><div class="segment active plain">12 mo</div><div class="segment">All</div></div>
-                  <div class="segmented insights-seg-lens"><div class="segment active plain">Spend</div><div class="segment">Surplus</div></div>
+                <div class="insights-title-row">
+                  <div class="nav-title insights-title">Insights</div>
+                  <button type="button" class="insights-cal-btn" aria-label="Select date range">
+                    <svg class="insights-cal-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </button>
                 </div>
-                <button type="button" class="insights-date-range" aria-label="Select date range">
-                  <svg class="insights-date-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-                  <span class="insights-date-label">Jul 1, 2025 – Jun 30, 2026</span>
-                  <svg class="insights-date-chevron" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-                </button>
+                <div class="filter-row insights-filter-row insights-range-row">
+                  <div class="filter-chip">Month</div>
+                  <div class="filter-chip active">12 mo</div>
+                  <div class="filter-chip">All</div>
+                </div>
+                <div class="insights-lens-bar">
+                  <div class="insights-lens-seg active">Spend</div>
+                  <div class="insights-lens-seg">Surplus</div>
+                </div>
               </div>
               <p class="insights-lead">You spent $28,420 across 247 transactions in the last 12 months.</p>
               <div class="chart-card" style="margin-bottom:14px;">
-                <div class="chart-title">Spending by month</div>
-                <div class="chart-sub">Last 6 months · top categories stacked</div>
-                <div class="bar-chart">
-                  <div class="bar-group"><div class="bar" style="height:14px;background:var(--expense);"></div><div class="bar" style="height:18px;background:var(--gold);"></div><div class="bar" style="height:22px;background:var(--slate);"></div><div class="bar" style="height:38px;background:var(--navy);"></div></div>
-                  <div class="bar-group"><div class="bar" style="height:12px;background:var(--expense);"></div><div class="bar" style="height:20px;background:var(--gold);"></div><div class="bar" style="height:24px;background:var(--slate);"></div><div class="bar" style="height:36px;background:var(--navy);"></div></div>
-                  <div class="bar-group"><div class="bar" style="height:16px;background:var(--expense);"></div><div class="bar" style="height:17px;background:var(--gold);"></div><div class="bar" style="height:26px;background:var(--slate);"></div><div class="bar" style="height:34px;background:var(--navy);"></div></div>
-                  <div class="bar-group"><div class="bar" style="height:13px;background:var(--expense);"></div><div class="bar" style="height:22px;background:var(--gold);"></div><div class="bar" style="height:21px;background:var(--slate);"></div><div class="bar" style="height:40px;background:var(--navy);"></div></div>
-                  <div class="bar-group"><div class="bar" style="height:18px;background:var(--expense);"></div><div class="bar" style="height:15px;background:var(--gold);"></div><div class="bar" style="height:28px;background:var(--slate);"></div><div class="bar" style="height:32px;background:var(--navy);"></div></div>
-                  <div class="bar-group"><div class="bar" style="height:15px;background:var(--expense);"></div><div class="bar" style="height:19px;background:var(--gold);"></div><div class="bar" style="height:25px;background:var(--slate);"></div><div class="bar" style="height:44px;background:var(--navy);"></div></div>
+                <div class="chart-title">Spend vs saved</div>
+                <div class="chart-sub">Jul 2025 – Jun 2026 · monthly trend</div>
+                <div class="trend-chart-wrap">
+                  <svg class="trend-chart" viewBox="0 0 280 84" aria-hidden="true">
+                    <g class="trend-grid">
+                      <line x1="0" y1="20" x2="280" y2="20"/><line x1="0" y1="40" x2="280" y2="40"/><line x1="0" y1="60" x2="280" y2="60"/>
+                    </g>
+                    <path class="trend-area-spend" d="M4,53 29,44 54,61 78,29 103,40 128,16 152,53 177,80 202,44 227,16 251,35 276,29 L276,80 L4,80 Z"/>
+                    <path class="trend-area-saved" d="M4,33 29,24 54,56 78,59 103,46 128,16 152,26 177,16 202,31 227,61 251,50 276,33 L276,80 L4,80 Z"/>
+                    <polyline class="trend-line-spend" points="4,53 29,44 54,61 78,29 103,40 128,16 152,53 177,80 202,44 227,16 251,35 276,29"/>
+                    <polyline class="trend-line-saved" points="4,33 29,24 54,56 78,59 103,46 128,16 152,26 177,16 202,31 227,61 251,50 276,33"/>
+                    <circle class="trend-dot-spend" cx="276" cy="29" r="3.5"/><circle class="trend-dot-saved" cx="276" cy="33" r="3.5"/>
+                  </svg>
+                  <div class="trend-x-labels"><span>Jul</span><span>Oct</span><span>Jan</span><span>Apr</span><span>Jun</span></div>
                 </div>
-                <div class="bar-labels"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span></div>
-                <div class="chart-legend-row"><div class="legend-item"><span class="dot" style="background:var(--navy);"></span>Housing</div><div class="legend-item"><span class="dot" style="background:var(--slate);"></span>Transport</div><div class="legend-item"><span class="dot" style="background:var(--gold);"></span>Food</div><div class="legend-item"><span class="dot" style="background:var(--expense);"></span>Other</div></div>
+                <div class="trend-legend">
+                  <div class="trend-legend-item"><span class="trend-swatch trend-swatch--spend"></span>Spent <strong>$2,368 avg</strong></div>
+                  <div class="trend-legend-item"><span class="trend-swatch trend-swatch--saved"></span>Saved <strong>$362 avg</strong></div>
+                </div>
+              </div>
+              <div class="chart-card" style="margin-bottom:14px;">
+                <div class="chart-title">Spending by month</div>
+                <div class="chart-sub">Jul 2025 – Jun 2026 · monthly trend</div>
+                <div class="month-summary">Avg <strong>$2,368/mo</strong> · Peak <strong>Dec $2,520</strong></div>
+                <div class="trend-chart-wrap" style="margin-top:4px;">
+                  <svg class="trend-chart" viewBox="0 0 280 96" aria-hidden="true">
+                    <g class="trend-grid">
+                      <line x1="0" y1="24" x2="280" y2="24"/><line x1="0" y1="48" x2="280" y2="48"/><line x1="0" y1="72" x2="280" y2="72"/>
+                    </g>
+                    <text x="2" y="14" fill="var(--ink-soft)" font-family="IBM Plex Mono, monospace" font-size="8">$2.5k</text>
+                    <text x="2" y="78" fill="var(--ink-soft)" font-family="IBM Plex Mono, monospace" font-size="8">$2.0k</text>
+                    <path class="trend-area-spend" d="M4,50.8 28.7,40.6 53.5,59.6 78.2,24.6 103,36.3 128,10 153,50.8 177,80 202,40.6 227,10 252,30.4 276,24.6 L276,80 L4,80 Z"/>
+                    <polyline class="trend-line-spend" points="4,50.8 28.7,40.6 53.5,59.6 78.2,24.6 103,36.3 128,10 153,50.8 177,80 202,40.6 227,10 252,30.4 276,24.6"/>
+                    <circle class="trend-dot-spend" cx="4" cy="50.8" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="28.7" cy="40.6" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="53.5" cy="59.6" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="78.2" cy="24.6" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="103" cy="36.3" r="2.5"/>
+                    <circle class="trend-dot-spend trend-dot-spend--peak" cx="128" cy="10" r="4"/>
+                    <text class="spend-trend-peak" x="114" y="6" text-anchor="end">$2,520</text>
+                    <circle class="trend-dot-spend" cx="153" cy="50.8" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="177" cy="80" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="202" cy="40.6" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="227" cy="10" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="252" cy="30.4" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="276" cy="24.6" r="2.5"/>
+                  </svg>
+                  <div class="trend-x-labels"><span>Jul '25</span><span>Oct</span><span>Jan '26</span><span>Apr</span><span>Jun</span></div>
+                </div>
+                <div class="trend-legend" style="margin-top:10px;padding-top:10px;">
+                  <div class="trend-legend-item"><span class="trend-swatch trend-swatch--spend"></span>Total spend <strong>$2,368 avg/mo</strong></div>
+                </div>
               </div>
               <div class="section-head"><span class="t">Top categories</span></div>
               <div class="rank-card">
@@ -993,14 +1220,23 @@ html[data-theme="dark"] .modal-backdrop{ background:rgba(0,0,0,.65); }
             <div class="status-bar"><span>9:41</span><div class="icons"><svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg><svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg></div></div>
             <div class="screen-scroll" style="padding-top:4px;filter:blur(1px);opacity:.45;pointer-events:none;">
               <div class="insights-sticky">
-                <div class="nav-title">Insights</div>
-                <div class="insights-control-row">
-                  <div class="segmented insights-seg-range"><div class="segment">Month</div><div class="segment active plain">12 mo</div><div class="segment">All</div></div>
-                  <div class="segmented insights-seg-lens"><div class="segment active plain">Spend</div><div class="segment">Surplus</div></div>
+                <div class="insights-title-row">
+                  <div class="nav-title insights-title">Insights</div>
+                  <button type="button" class="insights-cal-btn is-active" aria-label="Select date range" aria-expanded="true">
+                    <svg class="insights-cal-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </button>
                 </div>
-                <button type="button" class="insights-date-range"><svg class="insights-date-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="insights-date-label">Jul 1, 2025 – Jun 30, 2026</span><svg class="insights-date-chevron" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+                <div class="filter-row insights-filter-row insights-range-row">
+                  <div class="filter-chip">Month</div>
+                  <div class="filter-chip">12 mo</div>
+                  <div class="filter-chip">All</div>
+                </div>
+                <div class="insights-lens-bar">
+                  <div class="insights-lens-seg active">Spend</div>
+                  <div class="insights-lens-seg">Surplus</div>
+                </div>
               </div>
-              <p class="insights-lead">You spent $28,420 across 247 transactions in the last 12 months.</p>
+              <p class="insights-lead">You spent $12,840 across 118 transactions · Mar 15, 2025 – Aug 28, 2025.</p>
             </div>
             <div class="insights-date-sheet">
               <div class="sheet-scrim"></div>
@@ -1009,13 +1245,13 @@ html[data-theme="dark"] .modal-backdrop{ background:rgba(0,0,0,.65); }
                 <div class="sheet-title">Select date range</div>
                 <div class="insights-date-presets">
                   <div class="insights-date-preset">This month</div>
-                  <div class="insights-date-preset active">Last 12 mo</div>
+                  <div class="insights-date-preset">Last 12 mo</div>
                   <div class="insights-date-preset">All time</div>
                   <div class="insights-date-preset">Last 30 days</div>
                 </div>
                 <div class="insights-date-fields">
-                  <div class="insights-date-field"><div class="lbl">Start</div><div class="val">Jul 1, 2025</div></div>
-                  <div class="insights-date-field"><div class="lbl">End</div><div class="val">Jun 30, 2026</div></div>
+                  <div class="insights-date-field"><div class="lbl">Start</div><div class="val">Mar 15, 2025</div></div>
+                  <div class="insights-date-field"><div class="lbl">End</div><div class="val">Aug 28, 2025</div></div>
                 </div>
                 <button type="button" class="insights-date-apply">Apply range</button>
               </div>
@@ -1041,16 +1277,21 @@ html[data-theme="dark"] .modal-backdrop{ background:rgba(0,0,0,.65); }
             <div class="status-bar"><span>9:41</span><div class="icons"><svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg><svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg></div></div>
             <div class="screen-scroll" style="padding-top:4px;">
               <div class="insights-sticky">
-                <div class="nav-title">Insights</div>
-                <div class="insights-control-row">
-                  <div class="segmented insights-seg-range"><div class="segment active plain">Month</div><div class="segment">12 mo</div><div class="segment">All</div></div>
-                  <div class="segmented insights-seg-lens"><div class="segment">Spend</div><div class="segment active plain">Surplus</div></div>
+                <div class="insights-title-row">
+                  <div class="nav-title insights-title">Insights</div>
+                  <button type="button" class="insights-cal-btn" aria-label="Select date range">
+                    <svg class="insights-cal-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </button>
                 </div>
-                <button type="button" class="insights-date-range" aria-label="Select date range">
-                  <svg class="insights-date-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-                  <span class="insights-date-label">Aug 1 – Aug 30, 2025</span>
-                  <svg class="insights-date-chevron" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-                </button>
+                <div class="filter-row insights-filter-row insights-range-row">
+                  <div class="filter-chip active">Month</div>
+                  <div class="filter-chip">12 mo</div>
+                  <div class="filter-chip">All</div>
+                </div>
+                <div class="insights-lens-bar">
+                  <div class="insights-lens-seg">Spend</div>
+                  <div class="insights-lens-seg active">Surplus</div>
+                </div>
               </div>
               <div class="surplus-hero-card">
                 <div class="balance-hero">
@@ -1063,6 +1304,27 @@ html[data-theme="dark"] .modal-backdrop{ background:rgba(0,0,0,.65); }
               <div class="pill-row">
                 <div class="pill income"><div class="lbl">Income</div><b>+$3,100</b></div>
                 <div class="pill expense"><div class="lbl">Spent</div><b>−$2,680</b></div>
+              </div>
+              <div class="chart-card" style="margin-bottom:14px;">
+                <div class="chart-title">Spend vs saved</div>
+                <div class="chart-sub">Aug 2025 · weekly trend</div>
+                <div class="trend-chart-wrap">
+                  <svg class="trend-chart" viewBox="0 0 280 84" aria-hidden="true">
+                    <g class="trend-grid">
+                      <line x1="0" y1="20" x2="280" y2="20"/><line x1="0" y1="40" x2="280" y2="40"/><line x1="0" y1="60" x2="280" y2="60"/>
+                    </g>
+                    <path class="trend-area-spend" d="M4,80 94,37 184,16 276,44 L276,80 L4,80 Z"/>
+                    <path class="trend-area-saved" d="M4,16 94,71 184,80 276,80 L276,80 L4,80 Z"/>
+                    <polyline class="trend-line-spend" points="4,80 94,37 184,16 276,44"/>
+                    <polyline class="trend-line-saved" points="4,16 94,71 184,80 276,80"/>
+                    <circle class="trend-dot-spend" cx="276" cy="44" r="3.5"/><circle class="trend-dot-saved" cx="276" cy="80" r="3.5"/>
+                  </svg>
+                  <div class="trend-x-labels"><span>Wk 1</span><span>Wk 2</span><span>Wk 3</span><span>Wk 4</span></div>
+                </div>
+                <div class="trend-legend">
+                  <div class="trend-legend-item"><span class="trend-swatch trend-swatch--spend"></span>Spent <strong>$670 this wk</strong></div>
+                  <div class="trend-legend-item"><span class="trend-swatch trend-swatch--saved"></span>Saved <strong>$85 this wk</strong></div>
+                </div>
               </div>
               <p class="insights-footnote" style="margin-top:24px;">247 transactions this month.</p>
             </div>
@@ -1087,16 +1349,21 @@ html[data-theme="dark"] .modal-backdrop{ background:rgba(0,0,0,.65); }
             <div class="status-bar"><span>9:41</span><div class="icons"><svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg><svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg></div></div>
             <div class="screen-scroll" style="padding-top:4px;">
               <div class="insights-sticky">
-                <div class="nav-title">Insights</div>
-                <div class="insights-control-row">
-                  <div class="segmented insights-seg-range"><div class="segment active plain">Month</div><div class="segment">12 mo</div><div class="segment">All</div></div>
-                  <div class="segmented insights-seg-lens"><div class="segment">Spend</div><div class="segment active plain">Surplus</div></div>
+                <div class="insights-title-row">
+                  <div class="nav-title insights-title">Insights</div>
+                  <button type="button" class="insights-cal-btn" aria-label="Select date range">
+                    <svg class="insights-cal-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </button>
                 </div>
-                <button type="button" class="insights-date-range" aria-label="Select date range">
-                  <svg class="insights-date-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-                  <span class="insights-date-label">Aug 1 – Aug 30, 2025</span>
-                  <svg class="insights-date-chevron" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-                </button>
+                <div class="filter-row insights-filter-row insights-range-row">
+                  <div class="filter-chip active">Month</div>
+                  <div class="filter-chip">12 mo</div>
+                  <div class="filter-chip">All</div>
+                </div>
+                <div class="insights-lens-bar">
+                  <div class="insights-lens-seg">Spend</div>
+                  <div class="insights-lens-seg active">Surplus</div>
+                </div>
               </div>
               <div class="surplus-hero-card">
                 <div class="balance-hero">
@@ -1109,6 +1376,27 @@ html[data-theme="dark"] .modal-backdrop{ background:rgba(0,0,0,.65); }
               <div class="pill-row">
                 <div class="pill income"><div class="lbl">Income</div><b>+$3,100</b></div>
                 <div class="pill expense"><div class="lbl">Spent</div><b>−$2,680</b></div>
+              </div>
+              <div class="chart-card" style="margin-bottom:14px;">
+                <div class="chart-title">Spend vs saved</div>
+                <div class="chart-sub">Aug 2025 · weekly trend</div>
+                <div class="trend-chart-wrap">
+                  <svg class="trend-chart" viewBox="0 0 280 84" aria-hidden="true">
+                    <g class="trend-grid">
+                      <line x1="0" y1="20" x2="280" y2="20"/><line x1="0" y1="40" x2="280" y2="40"/><line x1="0" y1="60" x2="280" y2="60"/>
+                    </g>
+                    <path class="trend-area-spend" d="M4,80 94,37 184,16 276,44 L276,80 L4,80 Z"/>
+                    <path class="trend-area-saved" d="M4,16 94,71 184,80 276,80 L276,80 L4,80 Z"/>
+                    <polyline class="trend-line-spend" points="4,80 94,37 184,16 276,44"/>
+                    <polyline class="trend-line-saved" points="4,16 94,71 184,80 276,80"/>
+                    <circle class="trend-dot-spend" cx="276" cy="44" r="3.5"/><circle class="trend-dot-saved" cx="276" cy="80" r="3.5"/>
+                  </svg>
+                  <div class="trend-x-labels"><span>Wk 1</span><span>Wk 2</span><span>Wk 3</span><span>Wk 4</span></div>
+                </div>
+                <div class="trend-legend">
+                  <div class="trend-legend-item"><span class="trend-swatch trend-swatch--spend"></span>Spent <strong>$670 this wk</strong></div>
+                  <div class="trend-legend-item"><span class="trend-swatch trend-swatch--saved"></span>Saved <strong>$85 this wk</strong></div>
+                </div>
               </div>
               <p class="insights-footnote" style="margin-top:24px;">247 transactions this month.</p>
             </div>
@@ -1126,33 +1414,55 @@ html[data-theme="dark"] .modal-backdrop{ background:rgba(0,0,0,.65); }
 
       <!-- ============ 03 CATEGORY DETAIL LIGHT ============ -->
       <div class="phone-column">
-        <div class="phone-caption"><span class="num">3</span><span class="cap-title">Category detail</span><span class="cap-sub">light · push</span></div>
+        <div class="phone-caption"><span class="num">3</span><span class="cap-title">Category detail</span><span class="cap-sub">light · line trend</span></div>
         <div class="iphone" data-screen-label="03 Category spend detail (light)">
           <div class="iphone-screen">
             <div class="dynamic-island"></div>
             <div class="status-bar"><span>9:41</span><div class="icons"><svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg><svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg></div></div>
             <div class="nav-bar"><div class="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="title">Food &amp; Dining</span></div>
             <div class="screen-scroll" style="padding-top:0;">
-              <div class="filter-row" style="margin-top:0;margin-bottom:8px;">
+              <div class="filter-row insights-filter-row insights-range-row" style="margin:0 0 10px;">
                 <div class="filter-chip">Month</div>
                 <div class="filter-chip active">12 mo</div>
                 <div class="filter-chip">All</div>
+                <button type="button" class="insights-cal-btn insights-cal-btn--sm" aria-label="Select date range">
+                  <svg class="insights-cal-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </button>
               </div>
-              <button type="button" class="insights-date-range insights-date-range--compact" aria-label="Select date range">
-                <svg class="insights-date-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-                <span class="insights-date-label">Jul 1, 2025 – Jun 30, 2026</span>
-                <svg class="insights-date-chevron" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-              </button>
               <div class="category-detail-hero">
                 <div class="amt">$842</div>
-                <div class="sub">18% of spending, last 12 months</div>
-                <div class="sparkline-wrap">
-                  <div class="spark-bar" style="height:40%;opacity:.5;"></div>
-                  <div class="spark-bar" style="height:55%;"></div>
-                  <div class="spark-bar" style="height:45%;opacity:.7;"></div>
-                  <div class="spark-bar" style="height:70%;"></div>
-                  <div class="spark-bar" style="height:60%;opacity:.8;"></div>
-                  <div class="spark-bar" style="height:85%;"></div>
+                <div class="sub">18% of spending · Jul 2025 – Jun 2026</div>
+                <div class="category-chart">
+                  <div class="category-chart-sub">Monthly spend · 12 months in selected range</div>
+                  <div class="month-summary">Avg <strong>$70/mo</strong> · Peak <strong>Jun $88</strong></div>
+                  <div class="trend-chart-wrap" style="margin-top:4px;">
+                    <svg class="trend-chart" viewBox="0 0 280 96" aria-hidden="true">
+                      <g class="trend-grid">
+                        <line x1="0" y1="24" x2="280" y2="24"/><line x1="0" y1="48" x2="280" y2="48"/><line x1="0" y1="72" x2="280" y2="72"/>
+                      </g>
+                      <text x="2" y="14" fill="var(--ink-soft)" font-family="IBM Plex Mono, monospace" font-size="8">$88</text>
+                      <text x="2" y="78" fill="var(--ink-soft)" font-family="IBM Plex Mono, monospace" font-size="8">$55</text>
+                      <path class="trend-area-category" d="M4,74 28.7,44 53.5,61 78.2,31 103,50 128,23 153,67 177,80 202,46 227,40 252,52 276,10 L276,80 L4,80 Z"/>
+                      <polyline class="trend-line-category" points="4,74 28.7,44 53.5,61 78.2,31 103,50 128,23 153,67 177,80 202,46 227,40 252,52 276,10"/>
+                      <circle class="trend-dot-category" cx="4" cy="74" r="2.5"/>
+                      <circle class="trend-dot-category" cx="28.7" cy="44" r="2.5"/>
+                      <circle class="trend-dot-category" cx="53.5" cy="61" r="2.5"/>
+                      <circle class="trend-dot-category" cx="78.2" cy="31" r="2.5"/>
+                      <circle class="trend-dot-category" cx="103" cy="50" r="2.5"/>
+                      <circle class="trend-dot-category" cx="128" cy="23" r="2.5"/>
+                      <circle class="trend-dot-category" cx="153" cy="67" r="2.5"/>
+                      <circle class="trend-dot-category" cx="177" cy="80" r="2.5"/>
+                      <circle class="trend-dot-category" cx="202" cy="46" r="2.5"/>
+                      <circle class="trend-dot-category" cx="227" cy="40" r="2.5"/>
+                      <circle class="trend-dot-category" cx="252" cy="52" r="2.5"/>
+                      <circle class="trend-dot-category trend-dot-category--peak" cx="276" cy="10" r="4"/>
+                      <text class="category-trend-peak" x="262" y="6" text-anchor="end">$88</text>
+                    </svg>
+                    <div class="trend-x-labels"><span>Jul '25</span><span>Oct</span><span>Jan '26</span><span>Apr</span><span>Jun</span></div>
+                  </div>
+                  <div class="trend-legend" style="margin-top:10px;padding-top:10px;">
+                    <div class="trend-legend-item"><span class="trend-swatch trend-swatch--category"></span>Food &amp; Dining <strong>$70 avg/mo</strong></div>
+                  </div>
                 </div>
               </div>
               <div class="section-head"><span class="t">Transactions</span></div>
@@ -1182,35 +1492,238 @@ html[data-theme="dark"] .modal-backdrop{ background:rgba(0,0,0,.65); }
         </div>
       </div>
 
+      <!-- ============ 04 MERCHANT DETAIL LIGHT ============ -->
+      <div class="phone-column">
+        <div class="phone-caption"><span class="num">4</span><span class="cap-title">Merchant detail</span><span class="cap-sub">light · tap Whole Foods</span></div>
+        <div class="iphone" data-screen-label="04 Merchant detail (light)">
+          <div class="iphone-screen">
+            <div class="dynamic-island"></div>
+            <div class="status-bar"><span>9:41</span><div class="icons"><svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg><svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg></div></div>
+            <div class="nav-bar"><div class="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="title">Whole Foods</span></div>
+            <div class="screen-scroll" style="padding-top:0;">
+              <div class="filter-row insights-filter-row insights-range-row" style="margin:0 0 10px;">
+                <div class="filter-chip">Month</div>
+                <div class="filter-chip active">12 mo</div>
+                <div class="filter-chip">All</div>
+                <button type="button" class="insights-cal-btn insights-cal-btn--sm" aria-label="Select date range">
+                  <svg class="insights-cal-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </button>
+              </div>
+              <div class="category-detail-hero">
+                <div class="amt">$842</div>
+                <div class="sub">14 transactions · Jul 2025 – Jun 2026</div>
+                <div class="category-chart">
+                  <div class="category-chart-sub">Monthly spend at this merchant</div>
+                  <div class="month-summary">Avg <strong>$70/mo</strong> · Peak <strong>Oct $91</strong></div>
+                  <div class="trend-chart-wrap" style="margin-top:4px;">
+                    <svg class="trend-chart" viewBox="0 0 280 96" aria-hidden="true">
+                      <g class="trend-grid">
+                        <line x1="0" y1="24" x2="280" y2="24"/><line x1="0" y1="48" x2="280" y2="48"/><line x1="0" y1="72" x2="280" y2="72"/>
+                      </g>
+                      <text x="2" y="14" fill="var(--ink-soft)" font-family="IBM Plex Mono, monospace" font-size="8">$91</text>
+                      <text x="2" y="78" fill="var(--ink-soft)" font-family="IBM Plex Mono, monospace" font-size="8">$47</text>
+                      <path class="trend-area-category" d="M4,68 28.7,58 53.5,72 78.2,28 103,52 128,44 153,60 177,48 202,36 227,32 252,56 276,62 L276,80 L4,80 Z"/>
+                      <polyline class="trend-line-category" points="4,68 28.7,58 53.5,72 78.2,28 103,52 128,44 153,60 177,48 202,36 227,32 252,56 276,62"/>
+                      <circle class="trend-dot-category" cx="4" cy="68" r="2.5"/>
+                      <circle class="trend-dot-category" cx="28.7" cy="58" r="2.5"/>
+                      <circle class="trend-dot-category" cx="53.5" cy="72" r="2.5"/>
+                      <circle class="trend-dot-category trend-dot-category--peak" cx="78.2" cy="28" r="4"/>
+                      <text class="category-trend-peak" x="76" y="24" text-anchor="end">$91</text>
+                      <circle class="trend-dot-category" cx="103" cy="52" r="2.5"/>
+                      <circle class="trend-dot-category" cx="128" cy="44" r="2.5"/>
+                      <circle class="trend-dot-category" cx="153" cy="60" r="2.5"/>
+                      <circle class="trend-dot-category" cx="177" cy="48" r="2.5"/>
+                      <circle class="trend-dot-category" cx="202" cy="36" r="2.5"/>
+                      <circle class="trend-dot-category" cx="227" cy="32" r="2.5"/>
+                      <circle class="trend-dot-category" cx="252" cy="56" r="2.5"/>
+                      <circle class="trend-dot-category" cx="276" cy="62" r="2.5"/>
+                    </svg>
+                    <div class="trend-x-labels"><span>Jul '25</span><span>Oct</span><span>Jan '26</span><span>Apr</span><span>Jun</span></div>
+                  </div>
+                  <div class="trend-legend" style="margin-top:10px;padding-top:10px;">
+                    <div class="trend-legend-item"><span class="trend-swatch trend-swatch--category"></span>Whole Foods <strong>$70 avg/mo</strong></div>
+                  </div>
+                </div>
+              </div>
+              <div class="section-head"><span class="t">Transactions</span><span style="font-size:11px;color:var(--ink-soft);font-weight:600;">14 in range</span></div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Jun 12</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">WALLET</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$64.18</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">May 28</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">IMPORT</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$82.41</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">May 14</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">PLAID</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$71.06</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Apr 22</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">WALLET</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$58.33</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Apr 8</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">WALLET</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$89.12</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Mar 19</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">EMAIL</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$47.23</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Feb 3</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">IMPORT</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$76.55</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Jan 15</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">WALLET</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$63.88</div>
+              </div>
+              <p class="insights-footnote" style="margin-top:8px;">Showing all Whole Foods transactions in the selected range.</p>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 04b MERCHANT DETAIL DARK ============ -->
+      <div class="phone-column">
+        <div class="phone-caption"><span class="num">4b</span><span class="cap-title">Merchant detail</span><span class="cap-sub">dark</span></div>
+        <div class="iphone" data-screen-label="04 Merchant detail (dark)">
+          <div class="iphone-screen" data-theme="dark">
+            <div class="dynamic-island"></div>
+            <div class="status-bar"><span>9:41</span><div class="icons"><svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg><svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg></div></div>
+            <div class="nav-bar"><div class="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="title">Whole Foods</span></div>
+            <div class="screen-scroll" style="padding-top:0;">
+              <div class="filter-row insights-filter-row insights-range-row" style="margin:0 0 10px;">
+                <div class="filter-chip">Month</div>
+                <div class="filter-chip active">12 mo</div>
+                <div class="filter-chip">All</div>
+                <button type="button" class="insights-cal-btn insights-cal-btn--sm" aria-label="Select date range">
+                  <svg class="insights-cal-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </button>
+              </div>
+              <div class="category-detail-hero">
+                <div class="amt">$842</div>
+                <div class="sub">14 transactions · Jul 2025 – Jun 2026</div>
+                <div class="category-chart">
+                  <div class="category-chart-sub">Monthly spend at this merchant</div>
+                  <div class="month-summary">Avg <strong>$70/mo</strong> · Peak <strong>Oct $91</strong></div>
+                  <div class="trend-chart-wrap" style="margin-top:4px;">
+                    <svg class="trend-chart" viewBox="0 0 280 96" aria-hidden="true">
+                      <g class="trend-grid">
+                        <line x1="0" y1="24" x2="280" y2="24"/><line x1="0" y1="48" x2="280" y2="48"/><line x1="0" y1="72" x2="280" y2="72"/>
+                      </g>
+                      <text x="2" y="14" fill="var(--ink-soft)" font-family="IBM Plex Mono, monospace" font-size="8">$91</text>
+                      <text x="2" y="78" fill="var(--ink-soft)" font-family="IBM Plex Mono, monospace" font-size="8">$47</text>
+                      <path class="trend-area-category" d="M4,68 28.7,58 53.5,72 78.2,28 103,52 128,44 153,60 177,48 202,36 227,32 252,56 276,62 L276,80 L4,80 Z"/>
+                      <polyline class="trend-line-category" points="4,68 28.7,58 53.5,72 78.2,28 103,52 128,44 153,60 177,48 202,36 227,32 252,56 276,62"/>
+                      <circle class="trend-dot-category trend-dot-category--peak" cx="78.2" cy="28" r="4"/>
+                      <text class="category-trend-peak" x="76" y="24" text-anchor="end">$91</text>
+                    </svg>
+                    <div class="trend-x-labels"><span>Jul '25</span><span>Oct</span><span>Jan '26</span><span>Apr</span><span>Jun</span></div>
+                  </div>
+                  <div class="trend-legend" style="margin-top:10px;padding-top:10px;">
+                    <div class="trend-legend-item"><span class="trend-swatch trend-swatch--category"></span>Whole Foods <strong>$70 avg/mo</strong></div>
+                  </div>
+                </div>
+              </div>
+              <div class="section-head"><span class="t">Transactions</span><span style="font-size:11px;color:var(--ink-soft);font-weight:600;">14 in range</span></div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Jun 12</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">WALLET</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$64.18</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">May 28</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">IMPORT</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$82.41</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">May 14</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">PLAID</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$71.06</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Apr 22</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">WALLET</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$58.33</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Oct 12</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">WALLET</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$91.07</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Nov 5</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">IMPORT</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$72.19</div>
+              </div>
+              <p class="insights-footnote" style="margin-top:8px;">Showing all Whole Foods transactions in the selected range.</p>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+      </div>
+
       <!-- ============ 03b CATEGORY DETAIL DARK ============ -->
       <div class="phone-column">
-        <div class="phone-caption"><span class="num">3b</span><span class="cap-title">Category detail</span><span class="cap-sub">dark</span></div>
+        <div class="phone-caption"><span class="num">3b</span><span class="cap-title">Category detail</span><span class="cap-sub">dark · line trend</span></div>
         <div class="iphone" data-screen-label="03 Category spend detail (dark)">
           <div class="iphone-screen" data-theme="dark">
             <div class="dynamic-island"></div>
             <div class="status-bar"><span>9:41</span><div class="icons"><svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg><svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg></div></div>
             <div class="nav-bar"><div class="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="title">Food &amp; Dining</span></div>
             <div class="screen-scroll" style="padding-top:0;">
-              <div class="filter-row" style="margin-top:0;margin-bottom:8px;">
+              <div class="filter-row insights-filter-row insights-range-row" style="margin:0 0 10px;">
                 <div class="filter-chip">Month</div>
-                <div class="filter-chip active">12 mo</div>
+                <div class="filter-chip">12 mo</div>
                 <div class="filter-chip">All</div>
+                <button type="button" class="insights-cal-btn insights-cal-btn--sm is-active" aria-label="Select date range" aria-expanded="true">
+                  <svg class="insights-cal-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </button>
               </div>
-              <button type="button" class="insights-date-range insights-date-range--compact" aria-label="Select date range">
-                <svg class="insights-date-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-                <span class="insights-date-label">Jul 1, 2025 – Jun 30, 2026</span>
-                <svg class="insights-date-chevron" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-              </button>
               <div class="category-detail-hero">
-                <div class="amt">$842</div>
-                <div class="sub">18% of spending, last 12 months</div>
-                <div class="sparkline-wrap">
-                  <div class="spark-bar" style="height:40%;opacity:.5;"></div>
-                  <div class="spark-bar" style="height:55%;"></div>
-                  <div class="spark-bar" style="height:45%;opacity:.7;"></div>
-                  <div class="spark-bar" style="height:70%;"></div>
-                  <div class="spark-bar" style="height:60%;opacity:.8;"></div>
-                  <div class="spark-bar" style="height:85%;"></div>
+                <div class="amt">$412</div>
+                <div class="sub">18% of spending · Mar 15, 2025 – Aug 28, 2025</div>
+                <div class="category-chart">
+                  <div class="category-chart-sub">Monthly spend · 12 months in selected range</div>
+                  <div class="month-summary">Avg <strong>$70/mo</strong> · Peak <strong>Jun $88</strong></div>
+                  <div class="trend-chart-wrap" style="margin-top:4px;">
+                    <svg class="trend-chart" viewBox="0 0 280 96" aria-hidden="true">
+                      <g class="trend-grid">
+                        <line x1="0" y1="24" x2="280" y2="24"/><line x1="0" y1="48" x2="280" y2="48"/><line x1="0" y1="72" x2="280" y2="72"/>
+                      </g>
+                      <text x="2" y="14" fill="var(--ink-soft)" font-family="IBM Plex Mono, monospace" font-size="8">$88</text>
+                      <text x="2" y="78" fill="var(--ink-soft)" font-family="IBM Plex Mono, monospace" font-size="8">$55</text>
+                      <path class="trend-area-category" d="M4,74 28.7,44 53.5,61 78.2,31 103,50 128,23 153,67 177,80 202,46 227,40 252,52 276,10 L276,80 L4,80 Z"/>
+                      <polyline class="trend-line-category" points="4,74 28.7,44 53.5,61 78.2,31 103,50 128,23 153,67 177,80 202,46 227,40 252,52 276,10"/>
+                      <circle class="trend-dot-category" cx="4" cy="74" r="2.5"/>
+                      <circle class="trend-dot-category" cx="28.7" cy="44" r="2.5"/>
+                      <circle class="trend-dot-category" cx="53.5" cy="61" r="2.5"/>
+                      <circle class="trend-dot-category" cx="78.2" cy="31" r="2.5"/>
+                      <circle class="trend-dot-category" cx="103" cy="50" r="2.5"/>
+                      <circle class="trend-dot-category" cx="128" cy="23" r="2.5"/>
+                      <circle class="trend-dot-category" cx="153" cy="67" r="2.5"/>
+                      <circle class="trend-dot-category" cx="177" cy="80" r="2.5"/>
+                      <circle class="trend-dot-category" cx="202" cy="46" r="2.5"/>
+                      <circle class="trend-dot-category" cx="227" cy="40" r="2.5"/>
+                      <circle class="trend-dot-category" cx="252" cy="52" r="2.5"/>
+                      <circle class="trend-dot-category trend-dot-category--peak" cx="276" cy="10" r="4"/>
+                      <text class="category-trend-peak" x="262" y="6" text-anchor="end">$88</text>
+                    </svg>
+                    <div class="trend-x-labels"><span>Jul '25</span><span>Oct</span><span>Jan '26</span><span>Apr</span><span>Jun</span></div>
+                  </div>
+                  <div class="trend-legend" style="margin-top:10px;padding-top:10px;">
+                    <div class="trend-legend-item"><span class="trend-swatch trend-swatch--category"></span>Food &amp; Dining <strong>$70 avg/mo</strong></div>
+                  </div>
                 </div>
               </div>
               <div class="section-head"><span class="t">Transactions</span></div>

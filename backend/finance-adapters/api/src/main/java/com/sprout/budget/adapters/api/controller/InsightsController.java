@@ -2,9 +2,11 @@ package com.sprout.budget.adapters.api.controller;
 
 import com.sprout.budget.adapters.api.dto.CategoryInsightResponse;
 import com.sprout.budget.adapters.api.dto.InsightsResponse;
+import com.sprout.budget.adapters.api.dto.MerchantInsightResponse;
 import com.sprout.budget.application.insights.InsightsPreset;
 import com.sprout.budget.application.usecase.GetCategoryInsightUseCase;
 import com.sprout.budget.application.usecase.GetInsightsUseCase;
+import com.sprout.budget.application.usecase.GetMerchantInsightUseCase;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,13 +29,16 @@ public class InsightsController {
 
     private final GetInsightsUseCase getInsightsUseCase;
     private final GetCategoryInsightUseCase getCategoryInsightUseCase;
+    private final GetMerchantInsightUseCase getMerchantInsightUseCase;
 
     public InsightsController(
             GetInsightsUseCase getInsightsUseCase,
-            GetCategoryInsightUseCase getCategoryInsightUseCase
+            GetCategoryInsightUseCase getCategoryInsightUseCase,
+            GetMerchantInsightUseCase getMerchantInsightUseCase
     ) {
         this.getInsightsUseCase = getInsightsUseCase;
         this.getCategoryInsightUseCase = getCategoryInsightUseCase;
+        this.getMerchantInsightUseCase = getMerchantInsightUseCase;
     }
 
     @GetMapping
@@ -64,6 +69,25 @@ public class InsightsController {
         log.debug("Fetching category insight id={} preset={}", id, resolvedPreset);
         return getCategoryInsightUseCase.execute(id, resolvedPreset, fromDate, toDate, cursor, limit)
                 .map(CategoryInsightResponse::from)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/merchants/{merchant}")
+    public ResponseEntity<MerchantInsightResponse> getMerchantInsight(
+            @PathVariable String merchant,
+            @RequestParam(required = false) String preset,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to,
+            @RequestParam(required = false) String cursor,
+            @RequestParam(defaultValue = "50") int limit
+    ) {
+        InsightsPreset resolvedPreset = resolvePreset(preset, from, to);
+        LocalDate fromDate = parseOptionalDate(from);
+        LocalDate toDate = parseOptionalDate(to);
+        log.debug("Fetching merchant insight merchant={} preset={}", merchant, resolvedPreset);
+        return getMerchantInsightUseCase.execute(merchant, resolvedPreset, fromDate, toDate, cursor, limit)
+                .map(MerchantInsightResponse::from)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

@@ -19,6 +19,7 @@ import '../../features/recurring/recurring_form_screen.dart';
 import '../../features/recurring/recurring_screen.dart';
 import '../../features/recurring/models/recurring_item.dart';
 import '../../features/insights/category_insight_screen.dart';
+import '../../features/insights/merchant_insight_screen.dart';
 import '../../features/insights/insights_screen.dart';
 import '../../features/insights/insights_state.dart';
 import '../../features/settings/feedback_screen.dart';
@@ -91,6 +92,21 @@ class AppRouter {
           }
           return CategoryInsightScreen(
             category: category,
+            rangeState: rangeState,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/insights/merchant/:merchantKey',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final merchantKey = state.pathParameters['merchantKey']!;
+          final merchantName = Uri.decodeComponent(merchantKey);
+          final rangeState = state.extra is InsightsUiState
+              ? state.extra! as InsightsUiState
+              : const InsightsUiState();
+          return MerchantInsightScreen(
+            merchantName: merchantName,
             rangeState: rangeState,
           );
         },

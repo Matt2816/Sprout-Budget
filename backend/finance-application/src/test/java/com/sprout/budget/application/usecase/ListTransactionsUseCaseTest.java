@@ -294,6 +294,49 @@ class ListTransactionsUseCaseTest {
         }
 
         @Override
+        public List<com.sprout.budget.domain.transaction.MonthlyTotalAggregate> sumByMonthForUncategorized(
+                TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive) {
+            return List.of();
+        }
+
+        @Override
+        public List<com.sprout.budget.domain.transaction.MonthlyTotalAggregate> sumExpensesByMonth(
+                TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive, CategoryId incomeCategoryId) {
+            return List.of();
+        }
+
+        @Override
+        public List<com.sprout.budget.domain.transaction.MonthlyTotalAggregate> sumIncomeByMonth(
+                TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive, CategoryId incomeCategoryId) {
+            return List.of();
+        }
+
+        @Override
+        public List<com.sprout.budget.domain.transaction.WeeklyCategorySpendAggregate> sumByWeekAndCategory(
+                TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive) {
+            return List.of();
+        }
+
+        @Override
+        public List<com.sprout.budget.domain.transaction.MonthlyTotalAggregate> sumByMonthForMerchant(
+                TenantId tenantId, String normalizedMerchant, LocalDate startInclusive, LocalDate endExclusive) {
+            return List.of();
+        }
+
+        @Override
+        public long countByMerchant(
+                TenantId tenantId, String normalizedMerchant, LocalDate startInclusive, LocalDate endExclusive) {
+            return 0;
+        }
+
+        @Override
+        public List<Transaction> findPageFilteredByMerchant(
+                TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive, String normalizedMerchant,
+                LocalDate cursorDate, TransactionId cursorId, int limit) {
+            return List.of();
+        }
+
+        @Override
         public List<Transaction> findPageFiltered(
                 TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive,
                 CategoryId categoryId, LocalDate cursorDate, TransactionId cursorId, int limit) {
@@ -459,6 +502,49 @@ class ListTransactionsUseCaseTest {
         @Override
         public List<com.sprout.budget.domain.transaction.MonthlyTotalAggregate> sumByMonthForCategory(
                 TenantId tenantId, CategoryId categoryId, LocalDate startInclusive, LocalDate endExclusive) {
+            return List.of();
+        }
+
+        @Override
+        public List<com.sprout.budget.domain.transaction.MonthlyTotalAggregate> sumByMonthForUncategorized(
+                TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive) {
+            return List.of();
+        }
+
+        @Override
+        public List<com.sprout.budget.domain.transaction.MonthlyTotalAggregate> sumExpensesByMonth(
+                TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive, CategoryId incomeCategoryId) {
+            return List.of();
+        }
+
+        @Override
+        public List<com.sprout.budget.domain.transaction.MonthlyTotalAggregate> sumIncomeByMonth(
+                TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive, CategoryId incomeCategoryId) {
+            return List.of();
+        }
+
+        @Override
+        public List<com.sprout.budget.domain.transaction.WeeklyCategorySpendAggregate> sumByWeekAndCategory(
+                TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive) {
+            return List.of();
+        }
+
+        @Override
+        public List<com.sprout.budget.domain.transaction.MonthlyTotalAggregate> sumByMonthForMerchant(
+                TenantId tenantId, String normalizedMerchant, LocalDate startInclusive, LocalDate endExclusive) {
+            return List.of();
+        }
+
+        @Override
+        public long countByMerchant(
+                TenantId tenantId, String normalizedMerchant, LocalDate startInclusive, LocalDate endExclusive) {
+            return 0;
+        }
+
+        @Override
+        public List<Transaction> findPageFilteredByMerchant(
+                TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive, String normalizedMerchant,
+                LocalDate cursorDate, TransactionId cursorId, int limit) {
             return List.of();
         }
 

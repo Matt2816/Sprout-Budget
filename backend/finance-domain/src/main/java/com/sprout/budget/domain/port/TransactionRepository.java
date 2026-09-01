@@ -7,6 +7,7 @@ import com.sprout.budget.domain.transaction.MerchantSpendAggregate;
 import com.sprout.budget.domain.transaction.MonthlyCategorySpendAggregate;
 import com.sprout.budget.domain.transaction.MonthlyTotalAggregate;
 import com.sprout.budget.domain.transaction.Transaction;
+import com.sprout.budget.domain.transaction.WeeklyCategorySpendAggregate;
 import com.sprout.budget.domain.transaction.TransactionId;
 
 import java.math.BigDecimal;
@@ -94,6 +95,56 @@ public interface TransactionRepository {
             CategoryId categoryId,
             LocalDate startInclusive,
             LocalDate endExclusive
+    );
+
+    List<MonthlyTotalAggregate> sumByMonthForUncategorized(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    );
+
+    List<MonthlyTotalAggregate> sumExpensesByMonth(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive,
+            CategoryId incomeCategoryId
+    );
+
+    List<MonthlyTotalAggregate> sumIncomeByMonth(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive,
+            CategoryId incomeCategoryId
+    );
+
+    List<WeeklyCategorySpendAggregate> sumByWeekAndCategory(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    );
+
+    List<MonthlyTotalAggregate> sumByMonthForMerchant(
+            TenantId tenantId,
+            String normalizedMerchant,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    );
+
+    long countByMerchant(
+            TenantId tenantId,
+            String normalizedMerchant,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    );
+
+    List<Transaction> findPageFilteredByMerchant(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive,
+            String normalizedMerchant,
+            LocalDate cursorDate,
+            TransactionId cursorId,
+            int limit
     );
 
     List<Transaction> findPageFiltered(

@@ -17,6 +17,7 @@ public final class RecurrenceSchedule {
     public static LocalDate advance(LocalDate from, RecurringFrequency frequency, LocalDate anchorDate) {
         return switch (frequency) {
             case WEEKLY -> from.plusWeeks(1);
+            case BI_WEEKLY -> from.plusWeeks(2);
             case MONTHLY -> addMonthsPreservingAnchorDay(from, 1, anchorDate.getDayOfMonth());
             case YEARLY -> addYearsPreservingAnchor(from, 1, anchorDate);
         };

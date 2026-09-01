@@ -352,6 +352,10 @@ public class IngestTransactionsUseCase {
             if (byExternal.isPresent()) {
                 return byExternal;
             }
+            // Imports with an external id (CSV Reference / FITID) dedupe on that id only.
+            if (command.source() == TransactionSource.IMPORT) {
+                return Optional.empty();
+            }
         }
 
         Optional<Transaction> byStored = transactionRepository.findByDedupeFingerprint(tenantId, storedFingerprint);

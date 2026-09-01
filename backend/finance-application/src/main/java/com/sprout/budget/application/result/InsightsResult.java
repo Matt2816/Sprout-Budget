@@ -10,7 +10,8 @@ public record InsightsResult(
         InsightsPeriod period,
         Summary summary,
         SpendSection spend,
-        SurplusSection surplus
+        SurplusSection surplus,
+        TrendsSection trends
 ) {
     public record Summary(
             long transactionCount,
@@ -70,5 +71,16 @@ public record InsightsResult(
             String merchant,
             BigDecimal amount,
             double share
+    ) {}
+
+    public record TrendsSection(
+            String granularity,
+            List<TrendPoint> spent,
+            List<TrendPoint> saved
+    ) {}
+
+    public record TrendPoint(
+            String period,
+            BigDecimal amount
     ) {}
 }

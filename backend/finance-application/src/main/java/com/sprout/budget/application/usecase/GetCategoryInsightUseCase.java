@@ -19,7 +19,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -28,6 +27,7 @@ import java.util.stream.Collectors;
 public class GetCategoryInsightUseCase {
 
     private static final String INCOME_SLUG = "income";
+    private static final String UNCATEGORIZED_SLUG = "uncategorized";
 
     private final TenantContextPort tenantContext;
     private final CategoryRepository categoryRepository;
@@ -58,6 +58,12 @@ public class GetCategoryInsightUseCase {
             int limit
     ) {
         TenantId tenantId = tenantContext.currentTenantId();
+        InsightsPeriod period = InsightsPeriod.resolve(preset, from, toInclusive, clockPort.today());
+
+        if (isUncategorizedCategoryId(categoryIdRaw)) {
+            return Optional.of(buildUncategorizedResult(tenantId, period, cursor, limit));
+        }
+
         CategoryId categoryId = CategoryId.parse(categoryIdRaw);
         Optional<Category> categoryOpt = categoryRepository.findById(tenantId, categoryId);
         if (categoryOpt.isEmpty()) {
@@ -67,8 +73,9 @@ public class GetCategoryInsightUseCase {
         if (INCOME_SLUG.equals(category.slug())) {
             return Optional.empty();
         }
-
-        InsightsPeriod period = InsightsPeriod.resolve(preset, from, toInclusive, clockPort.today());
+        if (UNCATEGORIZED_SLUG.equals(category.slug())) {
+            return Optional.of(buildUncategorizedResult(tenantId, period, cursor, limit));
+        }
 
         Map<CategoryId, BigDecimal> rawByCategory = transactionRepository.sumAmountByCategory(
                 tenantId,
@@ -87,60 +94,31 @@ public class GetCategoryInsightUseCase {
                 ? totalSpent.divide(totalExpenses, 4, RoundingMode.HALF_UP).doubleValue()
                 : 0;
 
-        List<YearMonth> months = InsightsChartMonths.lastMonthsWithinPeriod(period, 6);
-
-        List<MonthlyTotalAggregate> monthlyRows = transactionRepository.sumByMonthForCategory(
+        List<CategoryInsightResult.MonthlyTotal> monthlyTotals = buildMonthlyTotals(
                 tenantId,
-                categoryId,
-                months.getFirst().atDay(1),
-                period.toExclusive()
+                period,
+                transactionRepository.sumByMonthForCategory(
+                        tenantId,
+                        categoryId,
+                        chartStart(period),
+                        period.toExclusive()
+                )
         );
-        Map<YearMonth, BigDecimal> monthlyMap = monthlyRows.stream()
-                .collect(Collectors.toMap(
-                        row -> YearMonth.of(row.year(), row.month()),
-                        row -> TransactionSpendMath.netExpenseMagnitude(row.total())
-                ));
-
-        List<CategoryInsightResult.MonthlyTotal> monthlyTotals = months.stream()
-                .map(ym -> new CategoryInsightResult.MonthlyTotal(
-                        ym.toString(),
-                        monthlyMap.getOrDefault(ym, BigDecimal.ZERO)
-                ))
-                .toList();
 
         int pageSize = Math.min(Math.max(limit, 1), 100);
-
-        LocalDate cursorDate = null;
-        var cursorId = (com.sprout.budget.domain.transaction.TransactionId) null;
-        if (cursor != null && !cursor.isBlank()) {
-            String[] parts = cursor.split("\\|");
-            if (parts.length != 2) {
-                throw new IllegalArgumentException("Invalid cursor");
-            }
-            try {
-                cursorDate = LocalDate.parse(parts[0]);
-                cursorId = com.sprout.budget.domain.transaction.TransactionId.parse(parts[1]);
-            } catch (RuntimeException ex) {
-                throw new IllegalArgumentException("Invalid cursor");
-            }
-        }
+        CursorParts cursorParts = parseCursor(cursor);
 
         List<Transaction> transactions = transactionRepository.findPageFiltered(
                 tenantId,
                 period.from(),
                 period.toExclusive(),
                 categoryId,
-                cursorDate,
-                cursorId,
+                cursorParts.date(),
+                cursorParts.id(),
                 pageSize + 1
         );
 
-        String nextCursor = "";
-        if (transactions.size() > pageSize) {
-            Transaction last = transactions.get(pageSize - 1);
-            nextCursor = last.transactionDate() + "|" + last.id().value();
-            transactions = transactions.subList(0, pageSize);
-        }
+        PagedTransactions paged = pageTransactions(transactions, pageSize);
 
         return Optional.of(new CategoryInsightResult(
                 categoryId.value().toString(),
@@ -150,8 +128,142 @@ public class GetCategoryInsightUseCase {
                 totalSpent,
                 share,
                 monthlyTotals,
-                transactions,
-                nextCursor
+                paged.transactions(),
+                paged.nextCursor()
         ));
+    }
+
+    private CategoryInsightResult buildUncategorizedResult(
+            TenantId tenantId,
+            InsightsPeriod period,
+            String cursor,
+            int limit
+    ) {
+        BigDecimal totalSpent = TransactionSpendMath.netExpenseMagnitude(
+                transactionRepository.sumUncategorizedAmount(
+                        tenantId,
+                        period.from(),
+                        period.toExclusive()
+                )
+        );
+        BigDecimal totalExpenses = getInsightsUseCase.sumExpenses(
+                tenantId,
+                period.from(),
+                period.toExclusive()
+        );
+        double share = totalExpenses.signum() > 0
+                ? totalSpent.divide(totalExpenses, 4, RoundingMode.HALF_UP).doubleValue()
+                : 0;
+
+        List<CategoryInsightResult.MonthlyTotal> monthlyTotals = buildMonthlyTotals(
+                tenantId,
+                period,
+                transactionRepository.sumByMonthForUncategorized(
+                        tenantId,
+                        chartStart(period),
+                        period.toExclusive()
+                )
+        );
+
+        int pageSize = Math.min(Math.max(limit, 1), 100);
+        CursorParts cursorParts = parseCursor(cursor);
+
+        List<Transaction> transactions = transactionRepository.findNeedsReviewPage(
+                tenantId,
+                period.from(),
+                period.toExclusive(),
+                cursorParts.date(),
+                cursorParts.id(),
+                pageSize + 1
+        );
+
+        PagedTransactions paged = pageTransactions(transactions, pageSize);
+
+        return new CategoryInsightResult(
+                GetCategorySummariesUseCase.UNCATEGORIZED_ID.value().toString(),
+                "Uncategorized",
+                "#9E9E9E",
+                period,
+                totalSpent,
+                share,
+                monthlyTotals,
+                paged.transactions(),
+                paged.nextCursor()
+        );
+    }
+
+    private static boolean isUncategorizedCategoryId(String categoryIdRaw) {
+        if (categoryIdRaw == null || categoryIdRaw.isBlank()) {
+            return false;
+        }
+        if (UNCATEGORIZED_SLUG.equalsIgnoreCase(categoryIdRaw)) {
+            return true;
+        }
+        return GetCategorySummariesUseCase.UNCATEGORIZED_ID.value().toString().equals(categoryIdRaw);
+    }
+
+    private List<CategoryInsightResult.MonthlyTotal> buildMonthlyTotals(
+            TenantId tenantId,
+            InsightsPeriod period,
+            List<MonthlyTotalAggregate> monthlyRows
+    ) {
+        List<YearMonth> months = InsightsChartMonths.lastMonthsWithinPeriod(
+                period,
+                InsightsChartMonths.chartMaxMonths(period)
+        );
+        Map<YearMonth, BigDecimal> monthlyMap = monthlyRows.stream()
+                .collect(Collectors.toMap(
+                        row -> YearMonth.of(row.year(), row.month()),
+                        row -> TransactionSpendMath.netExpenseMagnitude(row.total())
+                ));
+
+        return months.stream()
+                .map(ym -> new CategoryInsightResult.MonthlyTotal(
+                        ym.toString(),
+                        monthlyMap.getOrDefault(ym, BigDecimal.ZERO)
+                ))
+                .toList();
+    }
+
+    private static LocalDate chartStart(InsightsPeriod period) {
+        List<YearMonth> months = InsightsChartMonths.lastMonthsWithinPeriod(
+                period,
+                InsightsChartMonths.chartMaxMonths(period)
+        );
+        return months.getFirst().atDay(1);
+    }
+
+    private static CursorParts parseCursor(String cursor) {
+        if (cursor == null || cursor.isBlank()) {
+            return new CursorParts(null, null);
+        }
+        String[] parts = cursor.split("\\|");
+        if (parts.length != 2) {
+            throw new IllegalArgumentException("Invalid cursor");
+        }
+        try {
+            return new CursorParts(
+                    LocalDate.parse(parts[0]),
+                    com.sprout.budget.domain.transaction.TransactionId.parse(parts[1])
+            );
+        } catch (RuntimeException ex) {
+            throw new IllegalArgumentException("Invalid cursor");
+        }
+    }
+
+    private static PagedTransactions pageTransactions(List<Transaction> transactions, int pageSize) {
+        String nextCursor = "";
+        if (transactions.size() > pageSize) {
+            Transaction last = transactions.get(pageSize - 1);
+            nextCursor = last.transactionDate() + "|" + last.id().value();
+            transactions = transactions.subList(0, pageSize);
+        }
+        return new PagedTransactions(transactions, nextCursor);
+    }
+
+    private record CursorParts(LocalDate date, com.sprout.budget.domain.transaction.TransactionId id) {
+    }
+
+    private record PagedTransactions(List<Transaction> transactions, String nextCursor) {
     }
 }

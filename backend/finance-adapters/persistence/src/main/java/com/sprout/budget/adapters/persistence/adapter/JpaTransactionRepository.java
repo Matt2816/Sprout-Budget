@@ -11,6 +11,7 @@ import com.sprout.budget.domain.transaction.MonthlyCategorySpendAggregate;
 import com.sprout.budget.domain.transaction.MonthlyTotalAggregate;
 import com.sprout.budget.domain.transaction.Transaction;
 import com.sprout.budget.domain.transaction.TransactionId;
+import com.sprout.budget.domain.transaction.WeeklyCategorySpendAggregate;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -275,6 +276,161 @@ public class JpaTransactionRepository implements TransactionRepository {
                         row.getTotal() == null ? BigDecimal.ZERO : row.getTotal()
                 ))
                 .toList();
+    }
+
+    @Override
+    public List<MonthlyTotalAggregate> sumByMonthForUncategorized(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    ) {
+        return jpaRepository.sumByMonthForUncategorized(
+                tenantId.value(),
+                startInclusive,
+                endExclusive
+        ).stream()
+                .map(row -> new MonthlyTotalAggregate(
+                        row.getYear(),
+                        row.getMonth(),
+                        row.getTotal() == null ? BigDecimal.ZERO : row.getTotal()
+                ))
+                .toList();
+    }
+
+    @Override
+    public List<MonthlyTotalAggregate> sumExpensesByMonth(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive,
+            CategoryId incomeCategoryId
+    ) {
+        UUID incomeUuid = incomeCategoryId != null ? incomeCategoryId.value() : null;
+        return jpaRepository.sumExpensesByMonth(
+                tenantId.value(),
+                incomeUuid,
+                startInclusive,
+                endExclusive
+        ).stream()
+                .map(row -> new MonthlyTotalAggregate(
+                        row.getYear(),
+                        row.getMonth(),
+                        row.getTotal() == null ? BigDecimal.ZERO : row.getTotal()
+                ))
+                .toList();
+    }
+
+    @Override
+    public List<MonthlyTotalAggregate> sumIncomeByMonth(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive,
+            CategoryId incomeCategoryId
+    ) {
+        if (incomeCategoryId == null) {
+            return List.of();
+        }
+        return jpaRepository.sumIncomeByMonth(
+                tenantId.value(),
+                incomeCategoryId.value(),
+                startInclusive,
+                endExclusive
+        ).stream()
+                .map(row -> new MonthlyTotalAggregate(
+                        row.getYear(),
+                        row.getMonth(),
+                        row.getTotal() == null ? BigDecimal.ZERO : row.getTotal()
+                ))
+                .toList();
+    }
+
+    @Override
+    public List<WeeklyCategorySpendAggregate> sumByWeekAndCategory(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    ) {
+        return jpaRepository.sumByWeekAndCategory(tenantId.value(), startInclusive, endExclusive)
+                .stream()
+                .map(row -> new WeeklyCategorySpendAggregate(
+                        row.getIsoYear(),
+                        row.getIsoWeek(),
+                        CategoryId.of(row.getCategoryId()),
+                        row.getTotal() == null ? BigDecimal.ZERO : row.getTotal()
+                ))
+                .toList();
+    }
+
+    @Override
+    public List<MonthlyTotalAggregate> sumByMonthForMerchant(
+            TenantId tenantId,
+            String normalizedMerchant,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    ) {
+        return jpaRepository.sumByMonthForMerchant(
+                tenantId.value(),
+                normalizedMerchant,
+                startInclusive,
+                endExclusive
+        ).stream()
+                .map(row -> new MonthlyTotalAggregate(
+                        row.getYear(),
+                        row.getMonth(),
+                        row.getTotal() == null ? BigDecimal.ZERO : row.getTotal()
+                ))
+                .toList();
+    }
+
+    @Override
+    public long countByMerchant(
+            TenantId tenantId,
+            String normalizedMerchant,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    ) {
+        return jpaRepository.countByMerchant(
+                tenantId.value(),
+                normalizedMerchant,
+                startInclusive,
+                endExclusive
+        );
+    }
+
+    @Override
+    public List<Transaction> findPageFilteredByMerchant(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive,
+            String normalizedMerchant,
+            LocalDate cursorDate,
+            TransactionId cursorId,
+            int limit
+    ) {
+        PageRequest page = PageRequest.of(0, limit);
+        UUID tenantUuid = tenantId.value();
+
+        List<com.sprout.budget.adapters.persistence.entity.TransactionEntity> entities;
+        if (cursorDate == null || cursorId == null) {
+            entities = jpaRepository
+                    .findByTenantIdAndNormalizedMerchantAndTransactionDateGreaterThanEqualAndTransactionDateLessThanOrderByTransactionDateDescIdDesc(
+                            tenantUuid,
+                            normalizedMerchant,
+                            startInclusive,
+                            endExclusive,
+                            page
+                    );
+        } else {
+            entities = jpaRepository.findPageFilteredByMerchantAfterCursor(
+                    tenantUuid,
+                    normalizedMerchant,
+                    startInclusive,
+                    endExclusive,
+                    cursorDate,
+                    cursorId.value(),
+                    page
+            );
+        }
+        return entities.stream().map(PersistenceMapper::toDomain).toList();
     }
 
     @Override

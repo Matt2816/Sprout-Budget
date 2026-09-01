@@ -1,6 +1,7 @@
 package com.sprout.budget.application.usecase;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.sprout.budget.application.insights.InsightsPreset;
 import com.sprout.budget.application.port.ClockPort;
@@ -14,6 +15,7 @@ import com.sprout.budget.domain.transaction.MonthlyCategorySpendAggregate;
 import com.sprout.budget.domain.transaction.MonthlyTotalAggregate;
 import com.sprout.budget.domain.transaction.Transaction;
 import com.sprout.budget.domain.transaction.TransactionId;
+import com.sprout.budget.domain.transaction.WeeklyCategorySpendAggregate;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -107,6 +109,55 @@ class GetInsightsUseCaseTest {
         var result = useCase.execute(InsightsPreset.THIS_MONTH, null, null);
 
         assertEquals(result.summary().expenses(), direct);
+    }
+
+    @Test
+    void trailingTwelveMonthsUsesTwelveMonthlyTrendBuckets() {
+        Category coffee = category(COFFEE_ID, "coffee");
+        Category income = category(INCOME_ID, "income");
+
+        Map<CategoryId, BigDecimal> raw = Map.of(
+                COFFEE_ID, new BigDecimal("-100"),
+                INCOME_ID, new BigDecimal("2000")
+        );
+
+        GetInsightsUseCase useCase = new GetInsightsUseCase(
+                () -> TENANT,
+                new StubCategoryRepository(List.of(coffee, income)),
+                new StubTransactionRepository(raw),
+                FIXED_CLOCK
+        );
+
+        var result = useCase.execute(InsightsPreset.TRAILING_12_MONTHS, null, null);
+
+        assertEquals("monthly", result.trends().granularity());
+        assertEquals(12, result.trends().spent().size());
+        assertEquals(12, result.trends().saved().size());
+        assertEquals(12, result.spend().monthlyBars().size());
+    }
+
+    @Test
+    void thisMonthUsesWeeklyTrendBuckets() {
+        Category coffee = category(COFFEE_ID, "coffee");
+        Category income = category(INCOME_ID, "income");
+
+        Map<CategoryId, BigDecimal> raw = Map.of(
+                COFFEE_ID, new BigDecimal("-50"),
+                INCOME_ID, new BigDecimal("1000")
+        );
+
+        GetInsightsUseCase useCase = new GetInsightsUseCase(
+                () -> TENANT,
+                new StubCategoryRepository(List.of(coffee, income)),
+                new StubTransactionRepository(raw),
+                FIXED_CLOCK
+        );
+
+        var result = useCase.execute(InsightsPreset.THIS_MONTH, null, null);
+
+        assertEquals("weekly", result.trends().granularity());
+        assertNotNull(result.trends().spent());
+        assertNotNull(result.trends().saved());
     }
 
     private static Category category(CategoryId id, String slug) {
@@ -302,6 +353,77 @@ class GetInsightsUseCaseTest {
                 CategoryId categoryId,
                 LocalDate startInclusive,
                 LocalDate endExclusive
+        ) {
+            return List.of();
+        }
+
+        @Override
+        public List<MonthlyTotalAggregate> sumByMonthForUncategorized(
+                TenantId tenantId,
+                LocalDate startInclusive,
+                LocalDate endExclusive
+        ) {
+            return List.of();
+        }
+
+        @Override
+        public List<MonthlyTotalAggregate> sumExpensesByMonth(
+                TenantId tenantId,
+                LocalDate startInclusive,
+                LocalDate endExclusive,
+                CategoryId incomeCategoryId
+        ) {
+            return List.of();
+        }
+
+        @Override
+        public List<MonthlyTotalAggregate> sumIncomeByMonth(
+                TenantId tenantId,
+                LocalDate startInclusive,
+                LocalDate endExclusive,
+                CategoryId incomeCategoryId
+        ) {
+            return List.of();
+        }
+
+        @Override
+        public List<WeeklyCategorySpendAggregate> sumByWeekAndCategory(
+                TenantId tenantId,
+                LocalDate startInclusive,
+                LocalDate endExclusive
+        ) {
+            return List.of();
+        }
+
+        @Override
+        public List<MonthlyTotalAggregate> sumByMonthForMerchant(
+                TenantId tenantId,
+                String normalizedMerchant,
+                LocalDate startInclusive,
+                LocalDate endExclusive
+        ) {
+            return List.of();
+        }
+
+        @Override
+        public long countByMerchant(
+                TenantId tenantId,
+                String normalizedMerchant,
+                LocalDate startInclusive,
+                LocalDate endExclusive
+        ) {
+            return 0;
+        }
+
+        @Override
+        public List<Transaction> findPageFilteredByMerchant(
+                TenantId tenantId,
+                LocalDate startInclusive,
+                LocalDate endExclusive,
+                String normalizedMerchant,
+                LocalDate cursorDate,
+                TransactionId cursorId,
+                int limit
         ) {
             return List.of();
         }

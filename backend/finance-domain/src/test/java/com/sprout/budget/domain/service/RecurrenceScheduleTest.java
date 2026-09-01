@@ -21,6 +21,15 @@ class RecurrenceScheduleTest {
     }
 
     @Test
+    void biWeeklyAdvancesByFourteenDays() {
+        LocalDate anchor = LocalDate.of(2026, 1, 1);
+        assertEquals(
+                LocalDate.of(2026, 1, 15),
+                RecurrenceSchedule.advance(anchor, RecurringFrequency.BI_WEEKLY, anchor)
+        );
+    }
+
+    @Test
     void monthlyRetainsAnchorDayWhenPossible() {
         LocalDate anchor = LocalDate.of(2026, 1, 15);
         assertEquals(
@@ -78,6 +87,22 @@ class RecurrenceScheduleTest {
         );
         assertEquals(5, july.size());
         assertTrue(july.stream().allMatch(date -> !date.isBefore(LocalDate.of(2026, 7, 1))));
+    }
+
+    @Test
+    void scheduledDatesInRangeCountsBiWeeklyOccurrencesInMonth() {
+        LocalDate anchor = LocalDate.of(2026, 7, 1);
+        List<LocalDate> july = RecurrenceSchedule.scheduledDatesInRange(
+                anchor,
+                RecurringFrequency.BI_WEEKLY,
+                LocalDate.of(2026, 7, 1),
+                LocalDate.of(2026, 8, 1)
+        );
+        assertEquals(List.of(
+                LocalDate.of(2026, 7, 1),
+                LocalDate.of(2026, 7, 15),
+                LocalDate.of(2026, 7, 29)
+        ), july);
     }
 
     @Test

@@ -28,4 +28,16 @@ class InsightsChartMonthsTest {
                 months
         );
     }
+
+    @Test
+    void chartMaxMonthsUsesTwelveForTrailingTwelveMonths() {
+        InsightsPeriod period = InsightsPeriod.resolve(
+                InsightsPreset.TRAILING_12_MONTHS,
+                null,
+                null,
+                LocalDate.of(2026, 8, 30)
+        );
+
+        assertEquals(12, InsightsChartMonths.chartMaxMonths(period));
+    }
 }

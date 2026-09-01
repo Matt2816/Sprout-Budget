@@ -15,6 +15,13 @@ enum TransactionCategory {
   review,
 }
 
+/// Row layout for [TransactionItem.toTxRowData] on Insights drill-down screens.
+enum TxRowLayout {
+  default_,
+  categoryDetail,
+  merchantDetail,
+}
+
 /// Transaction displayed in activity, dashboard, and forms.
 @immutable
 class TransactionItem {
@@ -119,8 +126,50 @@ class TransactionItem {
   TxRowData toTxRowData(
     SproutColors colors, {
     bool showCategoryTag = false,
+    TxRowLayout layout = TxRowLayout.default_,
   }) {
     final (icon, bg, fg) = _iconSpec(category, colors);
+
+    switch (layout) {
+      case TxRowLayout.categoryDetail:
+        final shortDate = transactionDate != null
+            ? DateFormat('MMM d').format(transactionDate!)
+            : dateLabel;
+        return TxRowData(
+          name: name,
+          amount: amount,
+          icon: icon,
+          iconBackground: bg,
+          iconForeground: fg,
+          category: shortDate,
+          categoryBackground: colors.goldTint,
+          categoryForeground: colors.gold,
+          source: needsReview ? null : source,
+          needsReview: needsReview,
+          dashedReviewIcon: needsReview,
+        );
+      case TxRowLayout.merchantDetail:
+        final primaryDate = transactionDate != null
+            ? DateFormat('MMM d').format(transactionDate!)
+            : (dateLabel ?? name);
+        final catLabel = categoryLabel ?? _defaultCategoryLabel(category);
+        return TxRowData(
+          name: primaryDate,
+          amount: amount,
+          icon: icon,
+          iconBackground: bg,
+          iconForeground: fg,
+          category: catLabel,
+          categoryBackground: colors.goldTint,
+          categoryForeground: colors.gold,
+          source: needsReview ? null : source,
+          needsReview: needsReview,
+          dashedReviewIcon: needsReview,
+        );
+      case TxRowLayout.default_:
+        break;
+    }
+
     final catLabel = categoryLabel ?? _defaultCategoryLabel(category);
 
     return TxRowData(

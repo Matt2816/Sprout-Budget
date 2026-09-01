@@ -35,6 +35,13 @@ class InsightsRepository {
     return _fetchCategoryFromApi(categoryId, rangeState);
   }
 
+  Future<MerchantInsightSnapshot> fetchMerchantInsight(
+    String merchantKey,
+    InsightsUiState rangeState,
+  ) async {
+    return _fetchMerchantFromApi(merchantKey, rangeState);
+  }
+
   Future<InsightsSnapshot> _fetchFromApi(InsightsUiState rangeState) async {
     final (start, endExclusive) = rangeState.resolveBounds();
     final params = <String, dynamic>{
@@ -92,7 +99,7 @@ class InsightsRepository {
         .map((e) => parseMoneyAmount(e['amount']))
         .toList();
     final sparklineMonths = monthlyRows
-        .map((e) => _sparklineMonthLabel(e['month'] as String?))
+        .map((e) => sparklineMonthLabel(e['month'] as String?))
         .toList();
 
     return CategoryInsightSnapshot(
@@ -100,6 +107,56 @@ class InsightsRepository {
       shareOfSpending: (data['shareOfSpending'] as num?)?.toDouble() ?? 0,
       sparklineValues: monthlyTotals,
       sparklineMonths: sparklineMonths,
+      transactions: items,
+    );
+  }
+
+  Future<MerchantInsightSnapshot> _fetchMerchantFromApi(
+    String merchantKey,
+    InsightsUiState rangeState,
+  ) async {
+    final (start, endExclusive) = rangeState.resolveBounds();
+    final params = <String, dynamic>{
+      if (rangeState.preset.apiValue != null)
+        'preset': rangeState.preset.apiValue
+      else ...{
+        'from': SproutDates.toIsoDate(start),
+        'to': SproutDates.toIsoDate(
+          endExclusive.subtract(const Duration(days: 1)),
+        ),
+      },
+    };
+
+    final encoded = Uri.encodeComponent(merchantKey);
+    final response = await _client.get<Map<String, dynamic>>(
+      '/api/v1/insights/merchants/$encoded',
+      queryParameters: params,
+    );
+    final data = response.data!;
+    final categoryNames = await _categories.nameLookup();
+    final items = ((data['transactions'] as Map<String, dynamic>?)?['items']
+            as List<dynamic>? ??
+        [])
+        .cast<Map<String, dynamic>>()
+        .map((json) => TransactionItem.fromJson(json, categoryNames: categoryNames))
+        .toList();
+
+    final monthlyRows = (data['monthlyTotals'] as List<dynamic>? ?? [])
+        .cast<Map<String, dynamic>>();
+    final trendValues = monthlyRows
+        .map((e) => parseMoneyAmount(e['amount']))
+        .toList();
+    final trendLabels = monthlyRows
+        .map((e) => sparklineMonthLabel(e['month'] as String?))
+        .toList();
+
+    return MerchantInsightSnapshot(
+      merchantName:
+          (data['merchant'] as Map?)?['name'] as String? ?? merchantKey,
+      totalSpent: parseMoneyAmount(data['totalSpent']),
+      transactionCount: data['transactionCount'] as int? ?? items.length,
+      trendValues: trendValues,
+      trendLabels: trendLabels,
       transactions: items,
     );
   }
@@ -112,6 +169,11 @@ class InsightsRepository {
     final summary = data['summary'] as Map<String, dynamic>? ?? {};
     final spend = data['spend'] as Map<String, dynamic>? ?? {};
     final surplus = data['surplus'] as Map<String, dynamic>? ?? {};
+    final trendsRaw = data['trends'] as Map<String, dynamic>? ?? {};
+    final granularity = trendsRaw['granularity'] as String? ?? 'monthly';
+    final trendSeries = _mapTrendSeriesFromApi(trendsRaw, granularity);
+    final monthlyTrends = granularity == 'monthly' ? trendSeries : TrendSeries.empty;
+    final weeklyTrends = granularity == 'weekly' ? trendSeries : TrendSeries.empty;
 
     final categoryById = {for (final c in categories) c.id: c};
 
@@ -150,6 +212,9 @@ class InsightsRepository {
       topCategories: topCategories,
     );
 
+    final monthlyTrendsMapped = monthlyTrends;
+    final weeklyTrendsMapped = weeklyTrends;
+
     return InsightsSnapshot(
       income: parseMoneyAmount(summary['income']),
       expenses: parseMoneyAmount(summary['expenses']).abs(),
@@ -163,7 +228,36 @@ class InsightsRepository {
       leadSpend: summary['leadSpend'] as String?,
       leadSurplus: summary['leadSurplus'] as String?,
       largestCategoryDelta: surplus['observation'] as String?,
+      monthlyTrends: monthlyTrendsMapped,
+      weeklyTrends: weeklyTrendsMapped,
     );
+  }
+
+  TrendSeries _mapTrendSeriesFromApi(
+    Map<String, dynamic> raw,
+    String granularity,
+  ) {
+    final spent = _mapTrendPoints(raw['spent'] as List<dynamic>? ?? []);
+    final saved = _mapTrendPoints(raw['saved'] as List<dynamic>? ?? []);
+    if (spent.isEmpty && saved.isEmpty) return TrendSeries.empty;
+    return TrendSeries(
+      granularity: granularity,
+      spent: spent,
+      saved: saved,
+    );
+  }
+
+  List<TrendPoint> _mapTrendPoints(List<dynamic> rows) {
+    return [
+      for (final row in rows)
+        () {
+          final map = row as Map<String, dynamic>;
+          return TrendPoint(
+            period: map['period'] as String? ?? '',
+            amount: parseMoneyAmount(map['amount']),
+          );
+        }(),
+    ];
   }
 
   List<InsightRankEntry> _mapRankEntries(
@@ -233,7 +327,6 @@ class InsightsRepository {
 
           final segments = <BarSegment>[];
           if (orderedTops.isEmpty) {
-            // No legend order yet — keep categoryId-keyed segments as returned.
             for (final entry in amountById.entries) {
               final category = categoryById[entry.key];
               segments.add(
@@ -294,8 +387,11 @@ class InsightsRepository {
     ];
   }
 
-  static String _sparklineMonthLabel(String? raw) {
+  static String sparklineMonthLabel(String? raw) {
     if (raw == null || raw.isEmpty) return '';
+    if (raw.contains('-W')) {
+      return raw.replaceFirst('-W', ' W');
+    }
     final parsed = SproutDates.parseApiDate('$raw-01') ??
         SproutDates.parseApiDate(raw);
     if (parsed == null) return raw;

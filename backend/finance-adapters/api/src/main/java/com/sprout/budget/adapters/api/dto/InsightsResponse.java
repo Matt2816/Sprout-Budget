@@ -11,7 +11,8 @@ public record InsightsResponse(
         Map<String, Object> period,
         Map<String, Object> summary,
         Map<String, Object> spend,
-        Map<String, Object> surplus
+        Map<String, Object> surplus,
+        Map<String, Object> trends
 ) {
     public static InsightsResponse from(InsightsResult result) {
         InsightsPeriod period = result.period();
@@ -24,7 +25,8 @@ public record InsightsResponse(
                 ),
                 summaryMap(result.summary()),
                 spendMap(result.spend()),
-                surplusMap(result.surplus())
+                surplusMap(result.surplus()),
+                trendsMap(result.trends())
         );
     }
 
@@ -86,6 +88,24 @@ public record InsightsResponse(
                         "name", surplus.categoryName(),
                         "delta", surplus.delta().toPlainString()
                 )
+        );
+    }
+
+    private static Map<String, Object> trendsMap(InsightsResult.TrendsSection trends) {
+        return Map.of(
+                "granularity", trends.granularity(),
+                "spent", trends.spent().stream()
+                        .map(point -> Map.of(
+                                "period", point.period(),
+                                "amount", point.amount().toPlainString()
+                        ))
+                        .toList(),
+                "saved", trends.saved().stream()
+                        .map(point -> Map.of(
+                                "period", point.period(),
+                                "amount", point.amount().toPlainString()
+                        ))
+                        .toList()
         );
     }
 }

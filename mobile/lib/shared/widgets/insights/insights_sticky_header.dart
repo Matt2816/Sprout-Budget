@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/sprout_colors.dart';
 import '../../../core/theme/sprout_fonts.dart';
 import '../../../features/insights/insights_state.dart';
+import 'insights_cal_button.dart';
 import 'insights_compact_segmented.dart';
-import 'insights_date_range_button.dart';
 
 /// Sticky header — `.insights-sticky` in `screens-insights.html`.
 class InsightsStickyHeader extends StatelessWidget {
@@ -41,39 +41,51 @@ class InsightsStickyHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (showBack)
-            Row(
-              children: [
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-                  icon: const Icon(Icons.chevron_left_rounded, size: 26),
-                  onPressed: onBack,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: SproutFonts.body(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: colors.ink,
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints:
+                        const BoxConstraints(minWidth: 34, minHeight: 34),
+                    icon: const Icon(Icons.chevron_left_rounded, size: 26),
+                    onPressed: onBack,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: SproutFonts.body(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: colors.ink,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                  InsightsCalButton(onTap: onDateRangeTap),
+                ],
+              ),
             )
           else
             Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Text(
-                title,
-                style: SproutFonts.body(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: colors.ink,
-                  height: 1.2,
-                ),
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: SproutFonts.body(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: colors.ink,
+                        height: 1.2,
+                      ),
+                    ),
+                  ),
+                  InsightsCalButton(onTap: onDateRangeTap),
+                ],
               ),
             ),
           Row(
@@ -95,12 +107,6 @@ class InsightsStickyHeader extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 8),
-          InsightsDateRangeButton(
-            label: rangeState.formatDateRangeLabel(),
-            onTap: onDateRangeTap,
-            compact: true,
           ),
         ],
       ),

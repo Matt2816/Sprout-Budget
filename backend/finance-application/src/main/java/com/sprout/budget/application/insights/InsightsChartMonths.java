@@ -26,4 +26,14 @@ public final class InsightsChartMonths {
         Collections.reverse(months);
         return months;
     }
+
+    public static int chartMaxMonths(InsightsPeriod period) {
+        return switch (period.preset()) {
+            case TRAILING_12_MONTHS -> 12;
+            case THIS_MONTH -> 6;
+            case ALL_TIME -> 24;
+            case TRAILING_30_DAYS -> 6;
+            case CUSTOM -> 12;
+        };
+    }
 }

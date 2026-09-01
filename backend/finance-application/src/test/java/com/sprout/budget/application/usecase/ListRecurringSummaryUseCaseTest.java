@@ -53,6 +53,13 @@ class ListRecurringSummaryUseCaseTest {
                 true
         ));
         recurringRepository.items.add(recurring(
+                RecurringType.INCOME,
+                new BigDecimal("1200.00"),
+                RecurringFrequency.BI_WEEKLY,
+                LocalDate.of(2026, 7, 3),
+                true
+        ));
+        recurringRepository.items.add(recurring(
                 RecurringType.EXPENSE,
                 new BigDecimal("99.00"),
                 RecurringFrequency.MONTHLY,
@@ -68,10 +75,11 @@ class ListRecurringSummaryUseCaseTest {
 
         RecurringSummaryResult result = useCase.execute(YearMonth.of(2026, 7));
 
-        assertEquals(new BigDecimal("3200.00"), result.monthlyRecurringIn());
+        assertEquals(new BigDecimal("3200.00").add(new BigDecimal("1200.00").multiply(new BigDecimal("3"))),
+                result.monthlyRecurringIn());
         assertEquals(new BigDecimal("1450.00").add(new BigDecimal("12.00").multiply(new BigDecimal("5"))),
                 result.monthlyRecurringOut());
-        assertEquals(4, result.items().size());
+        assertEquals(5, result.items().size());
         assertFalse(result.items().stream().allMatch(item -> item.recurring().active()));
     }
 

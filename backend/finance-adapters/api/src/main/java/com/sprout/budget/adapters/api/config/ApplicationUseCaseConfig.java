@@ -10,6 +10,7 @@ import com.sprout.budget.application.usecase.DeleteTransactionUseCase;
 import com.sprout.budget.application.usecase.GetCategorySummariesUseCase;
 import com.sprout.budget.application.usecase.GetCategoryInsightUseCase;
 import com.sprout.budget.application.usecase.GetInsightsUseCase;
+import com.sprout.budget.application.usecase.GetMerchantInsightUseCase;
 import com.sprout.budget.application.usecase.GetTransactionUseCase;
 import com.sprout.budget.application.usecase.IngestTransactionsUseCase;
 import com.sprout.budget.application.usecase.ListCategoriesUseCase;
@@ -295,6 +296,19 @@ public class ApplicationUseCaseConfig {
                 categoryRepository,
                 transactionRepository,
                 getInsightsUseCase,
+                clockPort
+        );
+    }
+
+    @Bean
+    GetMerchantInsightUseCase getMerchantInsightUseCase(
+            TenantContextPort tenantContext,
+            TransactionRepository transactionRepository,
+            ClockPort clockPort
+    ) {
+        return new GetMerchantInsightUseCase(
+                tenantContext,
+                transactionRepository,
                 clockPort
         );
     }
