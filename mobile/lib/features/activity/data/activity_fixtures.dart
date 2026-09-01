@@ -3,14 +3,26 @@ import '../../../shared/widgets/chart_card.dart';
 
 /// Mock chart data for the Reports screen (not yet backed by API).
 abstract final class ReportsFixtures {
-  static const stackedMonths = [
-    StackedBarMonth(label: 'Jan', other: 19, food: 15, transport: 29, housing: 34),
-    StackedBarMonth(label: 'Feb', other: 14, food: 20, transport: 24, housing: 38),
-    StackedBarMonth(label: 'Mar', other: 26, food: 17, transport: 19, housing: 34),
-    StackedBarMonth(label: 'Apr', other: 17, food: 26, transport: 22, housing: 40),
-    StackedBarMonth(label: 'May', other: 22, food: 14, transport: 31, housing: 33),
-    StackedBarMonth(label: 'Jun', other: 15, food: 22, transport: 26, housing: 44),
-  ];
+  static List<StackedBarMonth> stackedMonths(SproutColors colors) => [
+        StackedBarMonth(
+          label: 'Jan',
+          segments: [
+            BarSegment(label: 'Housing', amount: 34, color: colors.navy),
+            BarSegment(label: 'Transport', amount: 29, color: colors.slate),
+            BarSegment(label: 'Food', amount: 15, color: colors.gold),
+            BarSegment(label: 'Other', amount: 19, color: colors.expense),
+          ],
+        ),
+        StackedBarMonth(
+          label: 'Feb',
+          segments: [
+            BarSegment(label: 'Housing', amount: 38, color: colors.navy),
+            BarSegment(label: 'Transport', amount: 24, color: colors.slate),
+            BarSegment(label: 'Food', amount: 20, color: colors.gold),
+            BarSegment(label: 'Other', amount: 14, color: colors.expense),
+          ],
+        ),
+      ];
 
   static List<DonutSlice> donutSlices(SproutColors colors) => [
         DonutSlice(label: 'Housing', percent: 28, color: colors.navy),

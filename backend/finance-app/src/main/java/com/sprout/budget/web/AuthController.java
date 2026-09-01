@@ -14,7 +14,7 @@ import com.sprout.budget.application.usecase.auth.LoginUseCase;
 import com.sprout.budget.application.usecase.auth.LogoutAllUseCase;
 import com.sprout.budget.application.usecase.auth.LogoutUseCase;
 import com.sprout.budget.application.usecase.auth.RefreshSessionUseCase;
-import com.sprout.budget.application.usecase.auth.RegisterUserUseCase;
+import com.sprout.budget.security.RegisterUserService;
 import com.sprout.budget.application.usecase.auth.RequestPasswordResetUseCase;
 import com.sprout.budget.application.usecase.auth.ResetPasswordUseCase;
 import com.sprout.budget.application.usecase.auth.RevokeSessionUseCase;
@@ -48,7 +48,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final GetAuthConfigUseCase getAuthConfigUseCase;
-    private final RegisterUserUseCase registerUserUseCase;
+    private final RegisterUserService registerUserService;
     private final LoginUseCase loginUseCase;
     private final RefreshSessionUseCase refreshSessionUseCase;
     private final LogoutUseCase logoutUseCase;
@@ -63,7 +63,7 @@ public class AuthController {
 
     public AuthController(
             GetAuthConfigUseCase getAuthConfigUseCase,
-            RegisterUserUseCase registerUserUseCase,
+            RegisterUserService registerUserService,
             LoginUseCase loginUseCase,
             RefreshSessionUseCase refreshSessionUseCase,
             LogoutUseCase logoutUseCase,
@@ -77,7 +77,7 @@ public class AuthController {
             ObjectProvider<Auth0OAuthService> auth0OAuthService
     ) {
         this.getAuthConfigUseCase = getAuthConfigUseCase;
-        this.registerUserUseCase = registerUserUseCase;
+        this.registerUserService = registerUserService;
         this.loginUseCase = loginUseCase;
         this.refreshSessionUseCase = refreshSessionUseCase;
         this.logoutUseCase = logoutUseCase;
@@ -108,7 +108,7 @@ public class AuthController {
 
     @PostMapping("/register")
     public AuthTokenResponse register(@Valid @RequestBody RegisterRequest request, HttpServletRequest httpRequest) {
-        AuthTokenPair pair = registerUserUseCase.execute(new RegisterUserCommand(
+        AuthTokenPair pair = registerUserService.register(new RegisterUserCommand(
                 request.email(),
                 request.password(),
                 request.displayName(),
@@ -117,6 +117,9 @@ public class AuthController {
                 httpRequest.getRemoteAddr(),
                 httpRequest.getHeader("User-Agent")
         ));
+        if (pair == null) {
+            throw new AuthException("Account created. Verify your email before signing in.");
+        }
         return toResponse(pair);
     }
 

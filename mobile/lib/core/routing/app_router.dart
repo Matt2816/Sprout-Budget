@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../auth/auth_controller.dart';
 import '../../features/auth/cloud_auth_screen.dart';
+import '../../features/auth/password_reset_screen.dart';
 import '../../features/auth/self_host_connect_screen.dart';
 import '../../features/auth/welcome_screen.dart';
 import '../../features/categories/categories_screen.dart';
@@ -60,6 +61,14 @@ class AppRouter {
         path: '/auth/self-host',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const SelfHostConnectScreen(),
+      ),
+      GoRoute(
+        path: '/auth/reset-password',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final selfHost = state.uri.queryParameters['selfHost'] == '1';
+          return PasswordResetScreen(selfHost: selfHost);
+        },
       ),
       GoRoute(
         path: '/activity/review',

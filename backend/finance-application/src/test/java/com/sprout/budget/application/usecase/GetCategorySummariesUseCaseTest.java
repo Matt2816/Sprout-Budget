@@ -60,7 +60,7 @@ class GetCategorySummariesUseCaseTest {
         Category income = category(INCOME_ID, "income", "Income", null);
 
         Map<CategoryId, BigDecimal> spend = new HashMap<>();
-        spend.put(COFFEE_ID, new BigDecimal("180"));
+        spend.put(COFFEE_ID, new BigDecimal("-180"));
         spend.put(INCOME_ID, new BigDecimal("3500"));
 
         GetCategorySummariesUseCase useCase = new GetCategorySummariesUseCase(
@@ -195,6 +195,8 @@ class GetCategorySummariesUseCaseTest {
         @Override
         public List<Transaction> findNeedsReviewPage(
                 TenantId tenantId,
+                LocalDate startInclusive,
+                LocalDate endExclusive,
                 LocalDate cursorDate,
                 TransactionId cursorId,
                 int limit
@@ -205,6 +207,20 @@ class GetCategorySummariesUseCaseTest {
         @Override
         public long countNeedsReview(TenantId tenantId) {
             return 0;
+        }
+
+        @Override
+        public long countNeedsReview(TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive) {
+            return countNeedsReview(tenantId);
+        }
+
+        @Override
+        public BigDecimal sumUncategorizedAmount(
+                TenantId tenantId,
+                LocalDate startInclusive,
+                LocalDate endExclusive
+        ) {
+            return BigDecimal.ZERO;
         }
 
         @Override

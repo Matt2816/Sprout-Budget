@@ -1,4 +1,5 @@
 import '../../../core/preferences/app_preferences_controller.dart';
+import '../../../core/utils/money_amount.dart';
 
 /// Outbound transaction payload for bulk import API.
 class ImportTransactionPayload {
@@ -26,7 +27,7 @@ class ImportTransactionPayload {
 
   Map<String, dynamic> toJson() => {
         'merchant': merchant,
-        'amount': amount,
+        'amount': formatMoneyAmountForApi(amount),
         'currency': currency,
         'transactionDate': transactionDate,
         'source': 'IMPORT',
@@ -97,27 +98,33 @@ class BulkImportResult {
         .cast<Map<String, dynamic>>();
     final errors = (json['errors'] as List<dynamic>? ?? [])
         .cast<Map<String, dynamic>>();
+    final problemDetail = json['detail'] ?? json['title'] ?? json['message'];
     return BulkImportResult(
-      status: json['status'] as String? ?? 'error',
-      insertedCount: json['insertedCount'] as int? ?? 0,
-      skippedDuplicateCount: json['skippedDuplicateCount'] as int? ?? 0,
+      status: json['status'] is String ? json['status'] as String : 'error',
+      insertedCount: _asInt(json['insertedCount']),
+      skippedDuplicateCount: _asInt(json['skippedDuplicateCount']),
       skippedDuplicates: duplicates
           .map(
             (item) => BulkImportDuplicate(
-              index: item['index'] as int? ?? 0,
-              reason: item['reason'] as String? ?? 'duplicate',
+              index: _asInt(item['index']),
+              reason: item['reason']?.toString() ?? 'duplicate',
               matchedTransactionId: item['matchedTransactionId'] as String?,
             ),
           )
           .toList(),
-      errors: errors
-          .map(
-            (item) => BulkImportError(
-              index: item['index'] as int? ?? 0,
-              reason: item['reason'] as String? ?? 'Unknown error',
-            ),
-          )
-          .toList(),
+      errors: errors.isNotEmpty
+          ? errors
+              .map(
+                (item) => BulkImportError(
+                  index: _asInt(item['index']),
+                  reason: item['reason']?.toString() ?? 'Unknown error',
+                ),
+              )
+              .toList()
+          : [
+              if (problemDetail != null)
+                BulkImportError(index: 0, reason: problemDetail.toString()),
+            ],
     );
   }
 
@@ -128,6 +135,12 @@ class BulkImportResult {
   final List<BulkImportError> errors;
 
   bool get isSuccess => status == 'success';
+
+  static int _asInt(Object? value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
 }
 
 class BulkImportDuplicate {

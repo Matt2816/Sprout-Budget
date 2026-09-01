@@ -1,7 +1,7 @@
 package com.sprout.budget.financeapp.scheduler;
 
+import com.sprout.budget.adapters.persistence.service.ProcessDueRecurringService;
 import com.sprout.budget.application.result.ProcessDueRecurringResult;
-import com.sprout.budget.application.usecase.ProcessDueRecurringUseCase;
 import com.sprout.budget.financeapp.config.RecurringProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,20 +15,23 @@ public class RecurringTransactionScheduler {
 
     private static final Logger log = LoggerFactory.getLogger(RecurringTransactionScheduler.class);
 
-    private final ProcessDueRecurringUseCase processDueRecurringUseCase;
+    private final ProcessDueRecurringService processDueRecurringService;
     private final RecurringProperties properties;
 
     public RecurringTransactionScheduler(
-            ProcessDueRecurringUseCase processDueRecurringUseCase,
+            ProcessDueRecurringService processDueRecurringService,
             RecurringProperties properties
     ) {
-        this.processDueRecurringUseCase = processDueRecurringUseCase;
+        this.processDueRecurringService = processDueRecurringService;
         this.properties = properties;
     }
 
     @Scheduled(cron = "${sprout.recurring.scheduler-cron:0 */15 * * * *}")
     public void processDueRecurringTransactions() {
-        ProcessDueRecurringResult result = processDueRecurringUseCase.execute(properties.batchSize());
+        ProcessDueRecurringResult result = processDueRecurringService.execute(
+                java.time.LocalDate.now(),
+                properties.batchSize()
+        );
         if (result.rulesProcessed() > 0) {
             log.info(
                     "Recurring scheduler processed rules={} created={} duplicate={} skipped={}",

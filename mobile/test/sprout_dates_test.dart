@@ -12,6 +12,15 @@ void main() {
     expect(SproutDates.formatRecurringNextLabel(date), 'Next: Jul 1');
   });
 
+  test('parseApiDate returns local calendar date without UTC shift', () {
+    expect(
+      SproutDates.parseApiDate('2026-07-08'),
+      DateTime(2026, 7, 8),
+    );
+    expect(SproutDates.parseApiDate(''), isNull);
+    expect(SproutDates.parseApiDate('07-08-2026'), isNull);
+  });
+
   test('parseFlexible accepts form and short formats', () {
     expect(
       SproutDates.parseFlexible('July 8, 2026'),

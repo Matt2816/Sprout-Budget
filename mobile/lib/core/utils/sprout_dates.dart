@@ -15,6 +15,24 @@ abstract final class SproutDates {
 
   static String toIsoDate(DateTime date) => _iso.format(date);
 
+  /// Parses API date-only strings (`yyyy-MM-dd`) as local calendar dates.
+  ///
+  /// Do not use [DateTime.tryParse] for API date fields — it treats the value
+  /// as UTC midnight and can shift the calendar day in local time zones.
+  static DateTime? parseApiDate(String? raw) {
+    if (raw == null) return null;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+
+    final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(trimmed);
+    if (match == null) return null;
+
+    final year = int.parse(match.group(1)!);
+    final month = int.parse(match.group(2)!);
+    final day = int.parse(match.group(3)!);
+    return DateTime(year, month, day);
+  }
+
   /// Parses form display text, ISO dates, or short labels like `Jul 1`.
   static DateTime? parseFlexible(String text, {DateTime? reference}) {
     final trimmed = text.trim();
@@ -23,7 +41,7 @@ abstract final class SproutDates {
     final full = _formDisplay.tryParse(trimmed);
     if (full != null) return full;
 
-    final iso = _iso.tryParse(trimmed);
+    final iso = parseApiDate(trimmed);
     if (iso != null) return iso;
 
     final short = _shortDisplay.tryParse(trimmed);

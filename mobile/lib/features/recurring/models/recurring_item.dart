@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/sprout_colors.dart';
+import '../../../core/utils/money_amount.dart';
 import '../../../core/utils/sprout_dates.dart';
 import '../../../shared/widgets/recurring_card.dart';
 
@@ -90,10 +91,10 @@ class RecurringItem {
       id: json['id'] as String,
       name: json['name'] as String,
       type: type,
-      amount: ((json['amount'] as num?)?.toDouble() ?? 0).abs(),
+      amount: parseMoneyAmount(json['amount']).abs(),
       frequency: (json['frequency'] as String? ?? 'MONTHLY').toUpperCase(),
       nextDate: nextRaw != null
-          ? DateTime.tryParse(nextRaw) ?? DateTime.now()
+          ? SproutDates.parseApiDate(nextRaw) ?? DateTime.now()
           : DateTime.now(),
       isActive: json['active'] as bool? ?? true,
       currency: json['currency'] as String?,

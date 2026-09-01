@@ -24,8 +24,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   var _notifications = true;
   var _budgetAlerts = true;
-  var _faceId = true;
-  var _twoFactor = true;
   String _recurringSubtitle = 'Loading…';
 
   @override
@@ -160,14 +158,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SettingsCard(
             label: 'Security — never paywalled',
             children: [
-              SettingsToggleRow(
+              SettingsRow(
                 icon: Icons.lock_outline_rounded,
                 iconBackground: colors.paper,
                 iconForeground: colors.inkSoft,
                 iconBorder: colors.hair,
                 label: 'Face ID & passcode',
-                value: _faceId,
-                onChanged: (v) => setState(() => _faceId = v),
+                value: 'Coming soon',
               ),
               SettingsRow(
                 icon: Icons.devices_outlined,
@@ -177,13 +174,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 value: '2 devices',
                 showChevron: true,
               ),
-              SettingsToggleRow(
+              SettingsRow(
                 icon: Icons.verified_user_outlined,
                 iconBackground: colors.incomeTint,
                 iconForeground: colors.income,
                 label: 'Two-factor authentication',
-                value: _twoFactor,
-                onChanged: (v) => setState(() => _twoFactor = v),
+                value: 'Coming soon',
               ),
             ],
           ),

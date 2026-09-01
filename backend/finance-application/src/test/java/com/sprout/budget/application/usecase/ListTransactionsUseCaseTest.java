@@ -202,6 +202,8 @@ class ListTransactionsUseCaseTest {
         @Override
         public List<Transaction> findNeedsReviewPage(
                 TenantId tenantId,
+                LocalDate startInclusive,
+                LocalDate endExclusive,
                 LocalDate cursorDate,
                 TransactionId cursorId,
                 int limit
@@ -233,6 +235,20 @@ class ListTransactionsUseCaseTest {
             return transactions.stream()
                     .filter(tx -> tx.categoryId().isEmpty())
                     .count();
+        }
+
+        @Override
+        public long countNeedsReview(TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive) {
+            return countNeedsReview(tenantId);
+        }
+
+        @Override
+        public BigDecimal sumUncategorizedAmount(
+                TenantId tenantId,
+                LocalDate startInclusive,
+                LocalDate endExclusive
+        ) {
+            return BigDecimal.ZERO;
         }
 
         @Override
@@ -376,6 +392,8 @@ class ListTransactionsUseCaseTest {
         @Override
         public List<Transaction> findNeedsReviewPage(
                 TenantId tenantId,
+                LocalDate startInclusive,
+                LocalDate endExclusive,
                 LocalDate cursorDate,
                 TransactionId cursorId,
                 int limit
@@ -386,6 +404,20 @@ class ListTransactionsUseCaseTest {
         @Override
         public long countNeedsReview(TenantId tenantId) {
             return 0;
+        }
+
+        @Override
+        public long countNeedsReview(TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive) {
+            return countNeedsReview(tenantId);
+        }
+
+        @Override
+        public BigDecimal sumUncategorizedAmount(
+                TenantId tenantId,
+                LocalDate startInclusive,
+                LocalDate endExclusive
+        ) {
+            return BigDecimal.ZERO;
         }
 
         @Override

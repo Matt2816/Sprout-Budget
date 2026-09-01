@@ -1,5 +1,6 @@
 package com.sprout.budget.application.usecase;
 
+import com.sprout.budget.application.insights.InsightsChartMonths;
 import com.sprout.budget.application.insights.InsightsPeriod;
 import com.sprout.budget.application.insights.InsightsPreset;
 import com.sprout.budget.application.insights.TransactionSpendMath;
@@ -251,11 +252,7 @@ public class GetInsightsUseCase {
             Map<CategoryId, Category> categoryById,
             CategoryId incomeCategoryId
     ) {
-        LocalDate today = clockPort.today();
-        List<YearMonth> months = new ArrayList<>();
-        for (int i = 5; i >= 0; i--) {
-            months.add(YearMonth.from(today.minusMonths(i)));
-        }
+        List<YearMonth> months = InsightsChartMonths.lastMonthsWithinPeriod(period, 6);
 
         List<MonthlyCategorySpendAggregate> rows = transactionRepository.sumByMonthAndCategory(
                 tenantId,
@@ -396,6 +393,10 @@ public class GetInsightsUseCase {
                 from,
                 toExclusive
         );
+        BigDecimal uncategorized = transactionRepository.sumUncategorizedAmount(tenantId, from, toExclusive);
+        if (uncategorized.signum() != 0) {
+            rawByCategory.put(GetCategorySummariesUseCase.UNCATEGORIZED_ID, uncategorized);
+        }
         return TransactionSpendMath.classifyByCategory(rawByCategory, categoryById);
     }
 

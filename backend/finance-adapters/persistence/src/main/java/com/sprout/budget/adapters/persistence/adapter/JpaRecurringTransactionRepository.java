@@ -50,7 +50,6 @@ public class JpaRecurringTransactionRepository implements RecurringTransactionRe
     }
 
     @Override
-    @Transactional
     public List<RecurringTransaction> findDueForProcessing(LocalDate asOfDate, int limit) {
         return jpaRepository.findDueForProcessingSkipLocked(asOfDate, limit).stream()
                 .map(RecurringPersistenceMapper::toDomain)

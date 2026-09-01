@@ -10,6 +10,7 @@ import '../../shared/widgets/sprout_button.dart';
 import '../../shared/widgets/sprout_form_field.dart';
 import '../../shared/widgets/sprout_toast.dart';
 import '../../shared/widgets/sprout_wordmark.dart';
+import 'password_reset_screen.dart';
 
 /// Cloud signup / sign-in — DESIGN.md §10 screen 1a + auth.
 class CloudAuthScreen extends StatefulWidget {
@@ -187,7 +188,28 @@ class _CloudAuthScreenState extends State<CloudAuthScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
+            if (_isSignIn) ...[
+              Center(
+                child: GestureDetector(
+                  onTap: _busy
+                      ? null
+                      : () => showForgotPasswordDialog(
+                            context,
+                            initialEmail: _emailController.text,
+                          ),
+                  child: Text(
+                    'Forgot password?',
+                    style: SproutFonts.body(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: colors.navy,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
             Center(
               child: GestureDetector(
                 onTap: () => setState(() => _isSignIn = !_isSignIn),

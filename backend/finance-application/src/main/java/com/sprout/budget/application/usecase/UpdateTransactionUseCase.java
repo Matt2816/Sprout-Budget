@@ -2,6 +2,7 @@ package com.sprout.budget.application.usecase;
 
 import com.sprout.budget.application.command.UpdateTransactionCommand;
 import com.sprout.budget.application.config.CurrencyResolver;
+import com.sprout.budget.application.exception.ConflictException;
 import com.sprout.budget.application.port.TenantContextPort;
 import com.sprout.budget.domain.category.CategoryId;
 import com.sprout.budget.domain.merchant.MerchantRule;
@@ -121,6 +122,15 @@ public class UpdateTransactionUseCase {
                 description,
                 location
         );
+
+        Optional<Transaction> fingerprintCollision = transactionRepository.findByDedupeFingerprint(
+                tenantId,
+                fingerprint
+        );
+        if (fingerprintCollision.isPresent()
+                && !fingerprintCollision.get().id().equals(existing.id())) {
+            throw new ConflictException("Transaction with identical details already exists");
+        }
 
         Optional<DedupeFingerprint> walletLegacy = dedupeService.walletLegacyFingerprint(
                 description,

@@ -1,7 +1,8 @@
-# Local development profile — auth optional for frictionless self-host iteration.
+# Local development profile — auth enforcement disabled for frictionless iteration.
 sprout:
   auth:
     enforce: true
+    allow-db-keys: false
 
 logging:
   level:

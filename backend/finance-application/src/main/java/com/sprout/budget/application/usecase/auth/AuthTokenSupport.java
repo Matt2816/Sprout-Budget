@@ -1,13 +1,14 @@
 package com.sprout.budget.application.usecase.auth;
 
+import com.sprout.budget.application.exception.AuthException;
 import com.sprout.budget.application.port.AccessTokenIssuerPort;
 import com.sprout.budget.application.port.RefreshTokenServicePort;
 import com.sprout.budget.application.result.AuthTokenPair;
 import com.sprout.budget.domain.auth.RoleName;
 import com.sprout.budget.domain.auth.TenantMembership;
 import com.sprout.budget.domain.auth.User;
+import com.sprout.budget.domain.auth.UserStatus;
 import com.sprout.budget.domain.port.TenantMembershipRepository;
-import com.sprout.budget.domain.port.UserRepository;
 import com.sprout.budget.domain.tenant.TenantId;
 import java.time.Instant;
 import java.util.Set;
@@ -29,6 +30,9 @@ public class AuthTokenSupport {
             java.time.Duration accessTokenTtl,
             java.time.Duration refreshTokenTtl
     ) {
+        if (user.status() != UserStatus.ACTIVE) {
+            throw new AuthException("Account is not active. Verify your email before signing in.");
+        }
         Set<String> permissions = tenantMembershipRepository.findPermissionsForRole(role);
         String accessToken = accessTokenIssuer.issue(user, tenantId, role, permissions);
         var refresh = refreshTokenService.issue(user.id(), deviceInfo, now);

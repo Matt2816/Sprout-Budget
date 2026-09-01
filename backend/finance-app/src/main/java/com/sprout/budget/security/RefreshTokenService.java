@@ -9,6 +9,7 @@ import com.sprout.budget.domain.auth.RefreshTokenId;
 import com.sprout.budget.domain.auth.TenantMembership;
 import com.sprout.budget.domain.auth.User;
 import com.sprout.budget.domain.auth.UserId;
+import com.sprout.budget.domain.auth.UserStatus;
 import com.sprout.budget.domain.port.RefreshTokenRepository;
 import com.sprout.budget.domain.port.TenantMembershipRepository;
 import com.sprout.budget.domain.port.UserRepository;
@@ -101,6 +102,10 @@ public class RefreshTokenService implements RefreshTokenServicePort {
 
         User user = userRepository.findById(existing.userId())
                 .orElseThrow(() -> new AuthException("Invalid refresh token"));
+        if (user.status() != UserStatus.ACTIVE) {
+            refreshTokenRepository.revokeFamily(existing.familyId());
+            throw new AuthException("Account is not active");
+        }
         TenantMembership membership = tenantMembershipRepository.findPrimaryForUser(user.id())
                 .orElseThrow(() -> new AuthException("Invalid refresh token"));
         var permissions = tenantMembershipRepository.findPermissionsForRole(membership.role());

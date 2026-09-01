@@ -5,22 +5,35 @@ import 'package:flutter/material.dart';
 import '../../core/theme/sprout_colors.dart';
 import '../../core/theme/sprout_fonts.dart';
 
+/// One segment in a stacked spending bar (keyed by [categoryId] when present).
+@immutable
+class BarSegment {
+  const BarSegment({
+    required this.label,
+    required this.amount,
+    this.categoryId,
+    this.color,
+  });
+
+  final String? categoryId;
+  final String label;
+  final double amount;
+  final Color? color;
+}
+
 /// One stacked bar column in the spending-by-month chart.
 @immutable
 class StackedBarMonth {
   const StackedBarMonth({
     required this.label,
-    required this.other,
-    required this.food,
-    required this.transport,
-    required this.housing,
+    required this.segments,
   });
 
   final String label;
-  final double other;
-  final double food;
-  final double transport;
-  final double housing;
+  final List<BarSegment> segments;
+
+  double get total =>
+      segments.fold<double>(0, (sum, segment) => sum + segment.amount);
 }
 
 /// Legend row item — `.legend-item` / `.dot` in `css_components.css`.
@@ -113,9 +126,7 @@ class SpendingBarChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.sproutColors;
-    final maxTotal = months
-        .map((m) => m.other + m.food + m.transport + m.housing)
-        .fold(0.0, math.max);
+    final maxTotal = months.map((m) => m.total).fold(0.0, math.max);
 
     return Column(
       children: [
@@ -176,12 +187,9 @@ class _BarGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final segments = [
-      (month.other, colors.expense),
-      (month.food, colors.gold),
-      (month.transport, colors.slate),
-      (month.housing, colors.navy),
-    ].where((segment) => segment.$1 > 0).toList();
+    final segments = month.segments
+        .where((segment) => segment.amount > 0)
+        .toList();
 
     final gapTotal =
         segments.length > 1 ? (segments.length - 1) * _segmentGap : 0.0;
@@ -193,11 +201,11 @@ class _BarGroup extends StatelessWidget {
         for (var i = 0; i < segments.length; i++) ...[
           Container(
             height: maxTotal > 0
-                ? (segments[i].$1 / maxTotal) * availableHeight
+                ? (segments[i].amount / maxTotal) * availableHeight
                 : 0,
             width: double.infinity,
             decoration: BoxDecoration(
-              color: segments[i].$2,
+              color: segments[i].color ?? colors.navy,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(3),
                 bottom: Radius.circular(1),

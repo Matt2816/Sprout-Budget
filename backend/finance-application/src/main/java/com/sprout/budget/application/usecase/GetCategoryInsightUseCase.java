@@ -1,5 +1,6 @@
 package com.sprout.budget.application.usecase;
 
+import com.sprout.budget.application.insights.InsightsChartMonths;
 import com.sprout.budget.application.insights.InsightsPeriod;
 import com.sprout.budget.application.insights.InsightsPreset;
 import com.sprout.budget.application.insights.TransactionSpendMath;
@@ -86,11 +87,7 @@ public class GetCategoryInsightUseCase {
                 ? totalSpent.divide(totalExpenses, 4, RoundingMode.HALF_UP).doubleValue()
                 : 0;
 
-        LocalDate today = clockPort.today();
-        List<YearMonth> months = new ArrayList<>();
-        for (int i = 5; i >= 0; i--) {
-            months.add(YearMonth.from(today.minusMonths(i)));
-        }
+        List<YearMonth> months = InsightsChartMonths.lastMonthsWithinPeriod(period, 6);
 
         List<MonthlyTotalAggregate> monthlyRows = transactionRepository.sumByMonthForCategory(
                 tenantId,
@@ -135,13 +132,14 @@ public class GetCategoryInsightUseCase {
                 categoryId,
                 cursorDate,
                 cursorId,
-                pageSize
+                pageSize + 1
         );
 
         String nextCursor = "";
-        if (transactions.size() == pageSize) {
-            Transaction last = transactions.getLast();
+        if (transactions.size() > pageSize) {
+            Transaction last = transactions.get(pageSize - 1);
             nextCursor = last.transactionDate() + "|" + last.id().value();
+            transactions = transactions.subList(0, pageSize);
         }
 
         return Optional.of(new CategoryInsightResult(

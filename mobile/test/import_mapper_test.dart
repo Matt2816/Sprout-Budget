@@ -102,4 +102,18 @@ void main() {
       expect(payload.toJson()['merchant'], 'Netflix');
     });
   });
+
+  group('BulkImportResult', () {
+    test('maps ProblemDetail error envelopes without type casts', () {
+      final result = BulkImportResult.fromJson({
+        'status': 500,
+        'title': 'Internal Server Error',
+        'detail': 'new row violates row-level security policy',
+      });
+
+      expect(result.isSuccess, isFalse);
+      expect(result.insertedCount, 0);
+      expect(result.errors.single.reason, contains('row-level security'));
+    });
+  });
 }

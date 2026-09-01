@@ -39,7 +39,6 @@ class InsightsSnapshot {
     this.leadSpend,
     this.leadSurplus,
     this.largestCategoryDelta,
-    this.isEstimate = false,
   });
 
   final double income;
@@ -54,7 +53,6 @@ class InsightsSnapshot {
   final String? leadSpend;
   final String? leadSurplus;
   final String? largestCategoryDelta;
-  final bool isEstimate;
 
   bool get hasData => transactionCount > 0;
 }
@@ -68,7 +66,6 @@ class CategoryInsightSnapshot {
     required this.sparklineValues,
     required this.sparklineMonths,
     required this.transactions,
-    this.isEstimate = false,
   });
 
   final double totalSpent;
@@ -77,5 +74,4 @@ class CategoryInsightSnapshot {
   /// Short month labels aligned with [sparklineValues] (e.g. Mar, Apr).
   final List<String> sparklineMonths;
   final List<TransactionItem> transactions;
-  final bool isEstimate;
 }

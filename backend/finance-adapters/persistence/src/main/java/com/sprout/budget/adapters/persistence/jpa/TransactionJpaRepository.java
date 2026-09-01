@@ -65,6 +65,47 @@ public interface TransactionJpaRepository extends JpaRepository<TransactionEntit
 
     long countByTenantIdAndCategoryIdIsNull(UUID tenantId);
 
+    @Query("""
+            SELECT COUNT(t) FROM TransactionEntity t
+            WHERE t.tenantId = :tenantId
+              AND t.categoryId IS NULL
+              AND t.transactionDate >= :start
+              AND t.transactionDate < :end
+            """)
+    long countNeedsReviewInPeriod(
+            @Param("tenantId") UUID tenantId,
+            @Param("start") LocalDate start,
+            @Param("end") LocalDate end
+    );
+
+    List<TransactionEntity> findByTenantIdAndCategoryIdIsNullAndTransactionDateGreaterThanEqualAndTransactionDateLessThanOrderByTransactionDateDescIdDesc(
+            UUID tenantId,
+            LocalDate start,
+            LocalDate end,
+            Pageable pageable
+    );
+
+    @Query("""
+            SELECT t FROM TransactionEntity t
+            WHERE t.tenantId = :tenantId
+              AND t.categoryId IS NULL
+              AND t.transactionDate >= :start
+              AND t.transactionDate < :end
+              AND (
+                t.transactionDate < :cursorDate
+                OR (t.transactionDate = :cursorDate AND t.id < :cursorId)
+              )
+            ORDER BY t.transactionDate DESC, t.id DESC
+            """)
+    List<TransactionEntity> findNeedsReviewInPeriodAfterCursor(
+            @Param("tenantId") UUID tenantId,
+            @Param("start") LocalDate start,
+            @Param("end") LocalDate end,
+            @Param("cursorDate") LocalDate cursorDate,
+            @Param("cursorId") UUID cursorId,
+            Pageable pageable
+    );
+
     long deleteByTenantIdAndId(UUID tenantId, UUID id);
 
     @Query("""
@@ -77,6 +118,20 @@ public interface TransactionJpaRepository extends JpaRepository<TransactionEntit
             GROUP BY t.categoryId
             """)
     List<CategorySpendProjection> sumAmountByCategory(
+            @Param("tenantId") UUID tenantId,
+            @Param("start") LocalDate start,
+            @Param("end") LocalDate end
+    );
+
+    @Query("""
+            SELECT COALESCE(SUM(t.amount), 0)
+            FROM TransactionEntity t
+            WHERE t.tenantId = :tenantId
+              AND t.categoryId IS NULL
+              AND t.transactionDate >= :start
+              AND t.transactionDate < :end
+            """)
+    java.math.BigDecimal sumUncategorizedAmount(
             @Param("tenantId") UUID tenantId,
             @Param("start") LocalDate start,
             @Param("end") LocalDate end

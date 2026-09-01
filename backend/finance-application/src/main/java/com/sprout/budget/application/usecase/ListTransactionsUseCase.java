@@ -61,12 +61,21 @@ public class ListTransactionsUseCase {
     }
 
     public TransactionReviewPageResult listNeedsReview(String cursor, int limit) {
+        return listNeedsReview(cursor, limit, null);
+    }
+
+    public TransactionReviewPageResult listNeedsReview(String cursor, int limit, TransactionListPeriod period) {
         TenantId tenantId = tenantContext.currentTenantId();
         int pageSize = Math.min(Math.max(limit, 1), 100);
+
+        LocalDate startInclusive = period == null ? null : period.startInclusive();
+        LocalDate endExclusive = period == null ? null : period.endExclusive();
 
         TransactionPageResult.Cursor decoded = TransactionPageResult.decodeCursor(cursor);
         List<Transaction> transactions = transactionRepository.findNeedsReviewPage(
                 tenantId,
+                startInclusive,
+                endExclusive,
                 decoded == null ? null : decoded.date(),
                 decoded == null ? null : decoded.id(),
                 pageSize + 1
@@ -82,7 +91,9 @@ public class ListTransactionsUseCase {
             transactions = transactions.subList(0, pageSize);
         }
 
-        long totalCount = transactionRepository.countNeedsReview(tenantId);
+        long totalCount = period == null
+                ? transactionRepository.countNeedsReview(tenantId)
+                : transactionRepository.countNeedsReview(tenantId, startInclusive, endExclusive);
         return new TransactionReviewPageResult(transactions, nextCursor, totalCount);
     }
 }

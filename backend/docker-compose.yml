@@ -28,8 +28,10 @@ services:
       SPRING_DATASOURCE_HOST: postgres
       SPRING_DATASOURCE_PORT: 5432
       SPRING_DATASOURCE_DB: sprout
-      SPRING_DATASOURCE_USERNAME: sprout
+      SPRING_DATASOURCE_USERNAME: sprout_app
+      SPRING_FLYWAY_USERNAME: sprout
       SPROUT_DB_PASSWORD: ${SPROUT_DB_PASSWORD:-sprout}
+      SPROUT_AUTH_ALLOW_DB_KEYS: ${SPROUT_AUTH_ALLOW_DB_KEYS:-true}
       SPROUT_DEPLOYMENT_MODE: selfhost
       # Defaults to true. Set SPROUT_AUTH_ENFORCE=false in backend/.env for open local API access.
       SPROUT_AUTH_ENFORCE: ${SPROUT_AUTH_ENFORCE:-true}

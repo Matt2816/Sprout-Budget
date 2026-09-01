@@ -77,6 +77,12 @@ public class RegisterUserUseCase {
         validateRegistration(email, command.password(), command.setupToken());
 
         boolean firstUser = !userRepository.existsAny();
+        if (firstUser && deploymentModePort.isSelfHost()) {
+            if (!setupTokenRepository.consumeIfValid(command.setupToken().trim())) {
+                throw new AuthException("Setup token required for first account");
+            }
+        }
+
         RoleName role = resolveRole(firstUser);
         TenantId tenantId = resolveTenant(firstUser, email);
         String passwordHash = passwordHasher.hash(command.password());
@@ -109,13 +115,12 @@ public class RegisterUserUseCase {
 
         tenantMembershipRepository.save(new TenantMembership(userId, tenantId, role, now));
 
-        if (firstUser && deploymentModePort.isSelfHost()) {
-            if (!setupTokenRepository.consumeIfValid(command.setupToken().trim())) {
-                throw new AuthException("Setup token required for first account");
-            }
-        }
-
         loginAuditRepository.record(userId, email, "REGISTER", command.ipAddress(), command.userAgent(), true);
+
+        if (user.status() != UserStatus.ACTIVE) {
+            // Account persisted; do not issue finance tokens until verified.
+            return null;
+        }
 
         return AuthTokenSupport.issueForUser(
                 user,

@@ -120,6 +120,8 @@ public class LearnMerchantRuleUseCase {
         while (true) {
             List<Transaction> page = transactionRepository.findNeedsReviewPage(
                     tenantId,
+                    null,
+                    null,
                     cursorDate,
                     cursorId,
                     BACKFILL_PAGE_SIZE

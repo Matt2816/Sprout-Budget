@@ -1,57 +1,38 @@
-import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 
 import '../../features/categories/models/category_item.dart';
-import '../../features/insights/data/insights_engine.dart';
 import '../../features/insights/data/insights_models.dart';
 import '../../features/insights/insights_state.dart';
 import '../../features/transactions/models/transaction_item.dart';
 import '../../shared/widgets/chart_card.dart';
 import '../../shared/widgets/sprout_palette_color.dart';
 import '../theme/sprout_colors.dart';
+import '../utils/money_amount.dart';
+import '../utils/sprout_dates.dart';
 import 'api_mappers.dart';
 import 'category_repository.dart';
 import 'sprout_api_client.dart';
-import 'transaction_repository.dart';
 
-/// Fetches insights from API with client-side engine fallback.
+/// Fetches insights from the Sprout Finance API.
 class InsightsRepository {
   InsightsRepository({
     SproutApiClient? client,
-    TransactionRepository? transactions,
     CategoryRepository? categories,
   })  : _client = client ?? SproutApiClient.instance,
-        _transactions = transactions ?? TransactionRepository(),
         _categories = categories ?? CategoryRepository();
 
   final SproutApiClient _client;
-  final TransactionRepository _transactions;
   final CategoryRepository _categories;
 
   Future<InsightsSnapshot> fetchInsights(InsightsUiState rangeState) async {
-    try {
-      return await _fetchFromApi(rangeState);
-    } on DioException catch (error) {
-      if (_isOfflineError(error)) {
-        return _fetchLocal(rangeState, isEstimate: true);
-      }
-      rethrow;
-    }
+    return _fetchFromApi(rangeState);
   }
 
   Future<CategoryInsightSnapshot> fetchCategoryInsight(
     String categoryId,
     InsightsUiState rangeState,
   ) async {
-    try {
-      return await _fetchCategoryFromApi(categoryId, rangeState);
-    } on DioException catch (error) {
-      if (_isOfflineError(error)) {
-        return _fetchCategoryLocal(categoryId, rangeState, isEstimate: true);
-      }
-      rethrow;
-    }
+    return _fetchCategoryFromApi(categoryId, rangeState);
   }
 
   Future<InsightsSnapshot> _fetchFromApi(InsightsUiState rangeState) async {
@@ -60,8 +41,10 @@ class InsightsRepository {
       if (rangeState.preset.apiValue != null)
         'preset': rangeState.preset.apiValue
       else ...{
-        'from': _isoDate(start),
-        'to': _isoDate(endExclusive.subtract(const Duration(days: 1))),
+        'from': SproutDates.toIsoDate(start),
+        'to': SproutDates.toIsoDate(
+          endExclusive.subtract(const Duration(days: 1)),
+        ),
       },
     };
 
@@ -83,8 +66,10 @@ class InsightsRepository {
       if (rangeState.preset.apiValue != null)
         'preset': rangeState.preset.apiValue
       else ...{
-        'from': _isoDate(start),
-        'to': _isoDate(endExclusive.subtract(const Duration(days: 1))),
+        'from': SproutDates.toIsoDate(start),
+        'to': SproutDates.toIsoDate(
+          endExclusive.subtract(const Duration(days: 1)),
+        ),
       },
     };
 
@@ -104,95 +89,20 @@ class InsightsRepository {
     final monthlyRows = (data['monthlyTotals'] as List<dynamic>? ?? [])
         .cast<Map<String, dynamic>>();
     final monthlyTotals = monthlyRows
-        .map((e) => double.tryParse(e['amount'] as String? ?? '') ?? 0)
+        .map((e) => parseMoneyAmount(e['amount']))
         .toList();
     final sparklineMonths = monthlyRows
         .map((e) => _sparklineMonthLabel(e['month'] as String?))
         .toList();
 
     return CategoryInsightSnapshot(
-      totalSpent: double.tryParse(data['totalSpent'] as String? ?? '') ?? 0,
+      totalSpent: parseMoneyAmount(data['totalSpent']),
       shareOfSpending: (data['shareOfSpending'] as num?)?.toDouble() ?? 0,
       sparklineValues: monthlyTotals,
       sparklineMonths: sparklineMonths,
       transactions: items,
     );
   }
-
-  Future<InsightsSnapshot> _fetchLocal(
-    InsightsUiState rangeState, {
-    bool isEstimate = false,
-  }) async {
-    final results = await Future.wait([
-      _transactions.list(limit: 500),
-      _categories.list(),
-    ]);
-    final snapshot = InsightsEngine.compute(
-      transactions: results[0] as List<TransactionItem>,
-      categories: results[1] as List<CategoryItem>,
-      rangeState: rangeState,
-      colors: SproutColors.light,
-    );
-    return InsightsSnapshot(
-      income: snapshot.income,
-      expenses: snapshot.expenses,
-      surplus: snapshot.surplus,
-      savingsRate: snapshot.savingsRate,
-      transactionCount: snapshot.transactionCount,
-      categorySlices: snapshot.categorySlices,
-      monthlyBars: snapshot.monthlyBars,
-      topCategories: snapshot.topCategories,
-      topMerchants: snapshot.topMerchants,
-      leadSpend: snapshot.leadSpend,
-      leadSurplus: snapshot.leadSurplus,
-      largestCategoryDelta: snapshot.largestCategoryDelta,
-      isEstimate: isEstimate,
-    );
-  }
-
-  Future<CategoryInsightSnapshot> _fetchCategoryLocal(
-    String categoryId,
-    InsightsUiState rangeState, {
-    bool isEstimate = false,
-  }) async {
-    final results = await Future.wait([
-      _transactions.list(limit: 500),
-      _categories.list(),
-    ]);
-    final txs = results[0] as List<TransactionItem>;
-    final categories = results[1] as List<CategoryItem>;
-    final overview = InsightsEngine.compute(
-      transactions: txs,
-      categories: categories,
-      rangeState: rangeState,
-      colors: SproutColors.light,
-    );
-    final detail = InsightsEngine.categoryDetail(
-      categoryId: categoryId,
-      transactions: txs,
-      categories: categories,
-      rangeState: rangeState,
-      totalExpensesInRange: overview.expenses,
-    );
-    return CategoryInsightSnapshot(
-      totalSpent: detail.totalSpent,
-      shareOfSpending: detail.shareOfSpending,
-      sparklineValues: detail.sparklineValues,
-      sparklineMonths: detail.sparklineMonths,
-      transactions: detail.transactions,
-      isEstimate: isEstimate,
-    );
-  }
-
-  static bool _isOfflineError(DioException error) {
-    return error.type == DioExceptionType.connectionError ||
-        error.type == DioExceptionType.connectionTimeout ||
-        error.type == DioExceptionType.receiveTimeout ||
-        error.type == DioExceptionType.sendTimeout;
-  }
-
-  @visibleForTesting
-  static bool isOfflineErrorForTest(DioException error) => _isOfflineError(error);
 
   InsightsSnapshot _mapInsightsResponse(
     Map<String, dynamic> data,
@@ -204,8 +114,6 @@ class InsightsRepository {
     final surplus = data['surplus'] as Map<String, dynamic>? ?? {};
 
     final categoryById = {for (final c in categories) c.id: c};
-
-    final monthlyBars = _mapMonthlyBars(spend['monthlyBars'] as List<dynamic>? ?? []);
 
     final categorySlices = (spend['categoryShares'] as List<dynamic>? ?? [])
         .map((slice) {
@@ -235,10 +143,17 @@ class InsightsRepository {
       merchant: true,
     );
 
+    final monthlyBars = _mapMonthlyBars(
+      spend['monthlyBars'] as List<dynamic>? ?? [],
+      colors,
+      categoryById,
+      topCategories: topCategories,
+    );
+
     return InsightsSnapshot(
-      income: double.tryParse(summary['income'] as String? ?? '') ?? 0,
-      expenses: double.tryParse(summary['expenses'] as String? ?? '')?.abs() ?? 0,
-      surplus: double.tryParse(summary['surplus'] as String? ?? '') ?? 0,
+      income: parseMoneyAmount(summary['income']),
+      expenses: parseMoneyAmount(summary['expenses']).abs(),
+      surplus: parseMoneyAmount(summary['surplus']),
       savingsRate: (summary['savingsRate'] as num?)?.toDouble(),
       transactionCount: summary['transactionCount'] as int? ?? 0,
       categorySlices: categorySlices,
@@ -269,7 +184,7 @@ class InsightsRepository {
             label: merchant
                 ? (map['merchant'] as String? ?? 'Unknown')
                 : (map['name'] as String? ?? 'Other'),
-            amount: double.tryParse(map['amount'] as String? ?? '') ?? 0,
+            amount: parseMoneyAmount(map['amount']),
             share: (map['share'] as num?)?.toDouble() ?? 0,
             categoryId: includeCategoryId ? categoryId : null,
             merchantKey: merchant ? map['merchant'] as String? : null,
@@ -279,46 +194,110 @@ class InsightsRepository {
     ];
   }
 
-  List<StackedBarMonth> _mapMonthlyBars(List<dynamic> rows) {
+  List<StackedBarMonth> _mapMonthlyBars(
+    List<dynamic> rows,
+    SproutColors colors,
+    Map<String, CategoryItem> categoryById, {
+    required List<InsightRankEntry> topCategories,
+  }) {
+    final slotColors = [colors.navy, colors.slate, colors.gold];
+    final orderedTops = topCategories
+        .where((entry) => entry.categoryId != null && entry.categoryId!.isNotEmpty)
+        .take(3)
+        .toList();
+
     return [
       for (final row in rows)
         () {
           final map = row as Map<String, dynamic>;
-          final segments = (map['segments'] as List<dynamic>? ?? [])
+          final rawSegments = (map['segments'] as List<dynamic>? ?? [])
               .cast<Map<String, dynamic>>();
-          double slot(int index) =>
-              index < segments.length
-                  ? double.tryParse(segments[index]['amount'] as String? ?? '') ??
-                      0
-                  : 0;
-          final other = segments.length > 3
-              ? segments.skip(3).fold<double>(
-                    0,
-                    (sum, seg) =>
-                        sum +
-                        (double.tryParse(seg['amount'] as String? ?? '') ?? 0),
-                  )
-              : 0.0;
+
+          final amountById = <String, double>{};
+          final labelById = <String, String>{};
+          var otherAmount = 0.0;
+
+          for (final segment in rawSegments) {
+            final rawId = (segment['categoryId'] as String?)?.trim();
+            final categoryId =
+                rawId != null && rawId.isNotEmpty ? rawId : null;
+            final amount = parseMoneyAmount(segment['amount']);
+            if (categoryId == null) {
+              otherAmount += amount;
+              continue;
+            }
+            amountById[categoryId] = (amountById[categoryId] ?? 0) + amount;
+            labelById[categoryId] =
+                segment['name'] as String? ?? labelById[categoryId] ?? 'Other';
+          }
+
+          final segments = <BarSegment>[];
+          if (orderedTops.isEmpty) {
+            // No legend order yet — keep categoryId-keyed segments as returned.
+            for (final entry in amountById.entries) {
+              final category = categoryById[entry.key];
+              segments.add(
+                BarSegment(
+                  categoryId: entry.key,
+                  label: labelById[entry.key] ?? 'Other',
+                  amount: entry.value,
+                  color: category?.paletteColor.resolve(colors) ??
+                      paletteFromApiColor(null).resolve(colors),
+                ),
+              );
+            }
+            if (otherAmount > 0) {
+              segments.add(
+                BarSegment(
+                  label: 'Other',
+                  amount: otherAmount,
+                  color: colors.expense,
+                ),
+              );
+            }
+          } else {
+            for (var i = 0; i < orderedTops.length; i++) {
+              final top = orderedTops[i];
+              final categoryId = top.categoryId!;
+              final amount = amountById.remove(categoryId) ?? 0;
+              if (amount <= 0) continue;
+              final category = categoryById[categoryId];
+              segments.add(
+                BarSegment(
+                  categoryId: categoryId,
+                  label: top.label,
+                  amount: amount,
+                  color: top.color ??
+                      category?.paletteColor.resolve(colors) ??
+                      slotColors[i],
+                ),
+              );
+            }
+            final remainder = otherAmount +
+                amountById.values.fold<double>(0, (sum, value) => sum + value);
+            if (remainder > 0) {
+              segments.add(
+                BarSegment(
+                  label: 'Other',
+                  amount: remainder,
+                  color: colors.expense,
+                ),
+              );
+            }
+          }
+
           return StackedBarMonth(
             label: map['label'] as String? ?? '',
-            housing: slot(0),
-            transport: slot(1),
-            food: slot(2),
-            other: other,
+            segments: segments,
           );
         }(),
     ];
   }
 
-  static String _isoDate(DateTime date) {
-    final month = date.month.toString().padLeft(2, '0');
-    final day = date.day.toString().padLeft(2, '0');
-    return '${date.year}-$month-$day';
-  }
-
   static String _sparklineMonthLabel(String? raw) {
     if (raw == null || raw.isEmpty) return '';
-    final parsed = DateTime.tryParse('$raw-01') ?? DateTime.tryParse(raw);
+    final parsed = SproutDates.parseApiDate('$raw-01') ??
+        SproutDates.parseApiDate(raw);
     if (parsed == null) return raw;
     return DateFormat('MMM').format(parsed);
   }

@@ -26,6 +26,7 @@ import java.util.UUID;
 public class ProcessDueRecurringUseCase {
 
     private static final Logger log = LoggerFactory.getLogger(ProcessDueRecurringUseCase.class);
+    static final int MAX_CATCHUP_PER_RULE = 50;
 
     private final RecurringTransactionRepository recurringRepository;
     private final RecurringOccurrenceRepository occurrenceRepository;
@@ -46,6 +47,10 @@ public class ProcessDueRecurringUseCase {
 
     public ProcessDueRecurringResult execute(int batchLimit) {
         LocalDate asOf = clock.today();
+        return execute(asOf, batchLimit);
+    }
+
+    public ProcessDueRecurringResult execute(LocalDate asOf, int batchLimit) {
         List<RecurringTransaction> dueRules = recurringRepository.findDueForProcessing(asOf, batchLimit);
 
         int rulesProcessed = 0;
@@ -75,6 +80,17 @@ public class ProcessDueRecurringUseCase {
                 rule.anchorDate(),
                 asOfDate
         );
+
+        if (dueDates.size() > MAX_CATCHUP_PER_RULE) {
+            log.warn(
+                    "Recurring catch-up capped recurringId={} due={} processing={} backlog={}",
+                    rule.id().value(),
+                    dueDates.size(),
+                    MAX_CATCHUP_PER_RULE,
+                    dueDates.size() - MAX_CATCHUP_PER_RULE
+            );
+            dueDates = dueDates.subList(0, MAX_CATCHUP_PER_RULE);
+        }
 
         int created = 0;
         int duplicate = 0;

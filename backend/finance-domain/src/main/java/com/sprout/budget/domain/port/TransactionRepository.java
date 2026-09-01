@@ -43,6 +43,8 @@ public interface TransactionRepository {
 
     List<Transaction> findNeedsReviewPage(
             TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive,
             LocalDate cursorDate,
             TransactionId cursorId,
             int limit
@@ -50,11 +52,23 @@ public interface TransactionRepository {
 
     long countNeedsReview(TenantId tenantId);
 
+    long countNeedsReview(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    );
+
     long countByTenant(TenantId tenantId);
 
     long countByCategory(TenantId tenantId, CategoryId categoryId);
 
     Map<CategoryId, BigDecimal> sumAmountByCategory(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    );
+
+    BigDecimal sumUncategorizedAmount(
             TenantId tenantId,
             LocalDate startInclusive,
             LocalDate endExclusive

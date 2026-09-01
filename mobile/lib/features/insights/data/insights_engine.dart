@@ -259,15 +259,19 @@ abstract final class InsightsEngine {
     ];
 
     final totals = <String, double>{};
+    final labelByKey = <String, String>{};
     for (final tx in transactions) {
       if (tx.amount >= 0) continue;
       final slug = tx.categoryId != null ? slugById[tx.categoryId] : null;
       if (slug == _incomeSlug) continue;
-      final name = tx.categoryLabel ?? 'Other';
-      totals[name] = (totals[name] ?? 0) + tx.amount.abs();
+      final key = tx.categoryId ?? insightsUncategorizedCategoryId;
+      final name = tx.categoryLabel ?? 'Uncategorized';
+      labelByKey[key] = name;
+      totals[key] = (totals[key] ?? 0) + tx.amount.abs();
     }
-    final ranked = totals.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-    final topCategoryNames = ranked.take(3).map((e) => e.key).toSet();
+    final ranked = totals.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final topCategoryIds = ranked.take(3).map((e) => e.key).toList();
 
     return [
       for (final monthStart in months)
@@ -275,7 +279,8 @@ abstract final class InsightsEngine {
           monthStart,
           transactions,
           slugById,
-          topCategoryNames,
+          topCategoryIds,
+          labelByKey,
           labels[monthStart.month - 1],
           start,
           endExclusive,
@@ -287,20 +292,15 @@ abstract final class InsightsEngine {
     DateTime monthStart,
     List<TransactionItem> transactions,
     Map<String, String> slugById,
-    Set<String> topCategoryNames,
+    List<String> topCategoryIds,
+    Map<String, String> labelByKey,
     String label,
     DateTime start,
     DateTime endExclusive,
   ) {
     final monthEnd = DateTime(monthStart.year, monthStart.month + 1, 1);
     if (monthEnd.isBefore(start) || !monthStart.isBefore(endExclusive)) {
-      return StackedBarMonth(
-        label: label,
-        housing: 0,
-        transport: 0,
-        food: 0,
-        other: 0,
-      );
+      return StackedBarMonth(label: label, segments: const []);
     }
 
     final bucket = <String, double>{};
@@ -314,20 +314,28 @@ abstract final class InsightsEngine {
       }
       final slug = tx.categoryId != null ? slugById[tx.categoryId] : null;
       if (slug == _incomeSlug) continue;
-      final name = tx.categoryLabel ?? 'Other';
-      bucket[name] = (bucket[name] ?? 0) + tx.amount.abs();
+      final key = tx.categoryId ?? insightsUncategorizedCategoryId;
+      bucket[key] = (bucket[key] ?? 0) + tx.amount.abs();
     }
 
-    final top = topCategoryNames.toList();
-    double slot(String name) => bucket.remove(name) ?? 0;
+    final segments = <BarSegment>[];
+    for (final key in topCategoryIds) {
+      final amount = bucket.remove(key) ?? 0;
+      if (amount <= 0) continue;
+      segments.add(
+        BarSegment(
+          categoryId: key == insightsUncategorizedCategoryId ? null : key,
+          label: labelByKey[key] ?? 'Other',
+          amount: amount,
+        ),
+      );
+    }
+    final other = bucket.values.fold<double>(0, (sum, value) => sum + value);
+    if (other > 0) {
+      segments.add(BarSegment(label: 'Other', amount: other));
+    }
 
-    return StackedBarMonth(
-      label: label,
-      housing: top.isNotEmpty ? slot(top[0]) : 0,
-      transport: top.length > 1 ? slot(top[1]) : 0,
-      food: top.length > 2 ? slot(top[2]) : 0,
-      other: bucket.values.fold<double>(0, (sum, v) => sum + v),
-    );
+    return StackedBarMonth(label: label, segments: segments);
   }
 
   static List<InsightRankEntry> _rankedCategories(

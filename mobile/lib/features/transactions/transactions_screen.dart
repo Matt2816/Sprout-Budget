@@ -1,6 +1,8 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/api/api_errors.dart';
 import '../../core/api/transaction_repository.dart';
 import '../../core/theme/sprout_colors.dart';
 import '../../core/theme/sprout_fonts.dart';
@@ -23,62 +25,115 @@ class TransactionsScreen extends StatefulWidget {
 class _TransactionsScreenState extends State<TransactionsScreen> {
   final _repository = TransactionRepository();
   final _searchController = TextEditingController();
+  final _scrollController = ScrollController();
 
   var _selectedFilter = 0;
   var _query = '';
   var _loading = true;
-  var _error = false;
+  var _loadingMore = false;
+  var _errorMessage = '';
   List<TransactionItem> _items = const [];
+  String? _nextCursor;
+  var _loadGeneration = 0;
+
+  static const _pageSize = 50;
 
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     _load();
   }
 
   @override
   void dispose() {
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
     _searchController.dispose();
     super.dispose();
   }
 
+  void _onScroll() {
+    if (_loadingMore || _nextCursor == null || _loading) return;
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 240) {
+      _loadMore();
+    }
+  }
+
+  String? get _monthParam {
+    if (_selectedFilter != 4) return null;
+    final now = DateTime.now();
+    return '${now.year}-${now.month.toString().padLeft(2, '0')}';
+  }
+
   Future<void> _load() async {
+    final generation = ++_loadGeneration;
     setState(() {
       _loading = true;
-      _error = false;
+      _errorMessage = '';
+      _nextCursor = null;
     });
     try {
-      final items = await _repository.list(limit: 100, allPages: true);
-      if (!mounted) return;
+      final page = await _repository.listPage(
+        limit: _pageSize,
+        month: _monthParam,
+      );
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
-        _items = items;
+        _items = page.items;
+        _nextCursor = page.nextCursor;
         _loading = false;
+      });
+    } on DioException catch (error) {
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _loading = false;
+        _errorMessage = apiLoadErrorMessage(error);
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _loading = false;
-        _error = true;
+        _errorMessage = 'Could not load transactions. Pull to refresh.';
       });
+    }
+  }
+
+  Future<void> _loadMore() async {
+    final cursor = _nextCursor;
+    if (cursor == null || _loadingMore || _loading) return;
+    final generation = _loadGeneration;
+    setState(() => _loadingMore = true);
+    try {
+      final page = await _repository.listPage(
+        limit: _pageSize,
+        cursor: cursor,
+        month: _monthParam,
+      );
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _items = [..._items, ...page.items];
+        _nextCursor = page.nextCursor;
+        _loadingMore = false;
+      });
+    } catch (_) {
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() => _loadingMore = false);
     }
   }
 
   List<TransactionGroup> get _filteredGroups {
     final query = _query.trim().toLowerCase();
     var items = _items.where((item) {
-      final matchesType = switch (_selectedFilter) {
+      return switch (_selectedFilter) {
         1 => item.amount > 0,
         2 => item.amount < 0,
         3 => item.needsReview,
-        4 => true,
         _ => true,
       };
-      if (!matchesType) return false;
-      if (_selectedFilter != 4) return true;
-      final date = item.transactionDate;
-      if (date == null) return false;
-      final now = DateTime.now();
-      return date.year == now.year && date.month == now.month;
     });
 
     if (query.isNotEmpty) {
@@ -172,6 +227,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       child: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
+          controller: _scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
           children: [
@@ -221,6 +277,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                   return;
                 }
                 setState(() => _selectedFilter = index);
+                if (index != 3) {
+                  _load();
+                }
               },
             ),
             const SizedBox(height: 10),
@@ -229,11 +288,11 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 padding: EdgeInsets.all(32),
                 child: Center(child: CircularProgressIndicator()),
               )
-            else if (_error)
+            else if (_errorMessage.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 24),
                 child: Text(
-                  'Could not load transactions. Pull to refresh.',
+                  _errorMessage,
                   style: SproutFonts.body(fontSize: 13, color: colors.expense),
                 ),
               )
@@ -266,6 +325,28 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 ),
                 const SizedBox(height: 14),
               ],
+              if (_loadingMore)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (_nextCursor != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Center(
+                    child: TextButton(
+                      onPressed: _loadMore,
+                      child: Text(
+                        'Load more',
+                        style: SproutFonts.body(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: colors.navy,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
           ],
         ),
       ),

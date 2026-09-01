@@ -116,9 +116,15 @@ public class IngestTransactionsUseCase {
         }
 
         List<MerchantRule> rules = merchantRuleRepository.findActiveForTenant(tenantId);
-        CategoryId categoryId = command.explicitCategoryId() != null
-                ? command.explicitCategoryId()
-                : categorizationService.categorize(merchant, rules).orElse(null);
+        CategoryId categoryId;
+        if (command.explicitCategoryId() != null) {
+            if (categoryRepository.findById(tenantId, command.explicitCategoryId()).isEmpty()) {
+                throw new IllegalArgumentException("Category not found");
+            }
+            categoryId = command.explicitCategoryId();
+        } else {
+            categoryId = categorizationService.categorize(merchant, rules).orElse(null);
+        }
 
         ConfidenceLevel confidenceLevel = resolveConfidenceLevel(command, categoryId);
 

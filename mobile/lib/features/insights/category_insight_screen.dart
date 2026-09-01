@@ -1,6 +1,8 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/api/api_errors.dart';
 import '../../core/api/insights_repository.dart';
 import '../../shared/widgets/sprout_palette_color.dart';
 import '../../core/theme/sprout_colors.dart';
@@ -34,12 +36,13 @@ class _CategoryInsightScreenState extends State<CategoryInsightScreen> {
 
   late InsightsUiState _rangeState;
   var _loading = true;
-  var _error = false;
+  var _errorMessage = '';
   double _totalSpent = 0;
   double _shareOfSpending = 0;
   List<double> _sparkline = const [];
   List<String> _sparklineMonths = const [];
   List<TransactionItem> _txs = const [];
+  var _loadGeneration = 0;
 
   @override
   void initState() {
@@ -49,16 +52,17 @@ class _CategoryInsightScreenState extends State<CategoryInsightScreen> {
   }
 
   Future<void> _load() async {
+    final generation = ++_loadGeneration;
     setState(() {
       _loading = true;
-      _error = false;
+      _errorMessage = '';
     });
     try {
       final detail = await _repository.fetchCategoryInsight(
         widget.category.id,
         _rangeState,
       );
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _totalSpent = detail.totalSpent;
         _shareOfSpending = detail.shareOfSpending;
@@ -67,11 +71,17 @@ class _CategoryInsightScreenState extends State<CategoryInsightScreen> {
         _txs = detail.transactions;
         _loading = false;
       });
-    } catch (_) {
-      if (!mounted) return;
+    } on DioException catch (error) {
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _loading = false;
-        _error = true;
+        _errorMessage = apiLoadErrorMessage(error);
+      });
+    } catch (_) {
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _loading = false;
+        _errorMessage = 'Could not load category insights. Pull to refresh.';
       });
     }
   }
@@ -150,9 +160,9 @@ class _CategoryInsightScreenState extends State<CategoryInsightScreen> {
                   padding: EdgeInsets.all(32),
                   child: Center(child: CircularProgressIndicator()),
                 )
-              else if (_error)
+              else if (_errorMessage.isNotEmpty)
                 Text(
-                  'Could not load category insights. Pull to refresh.',
+                  _errorMessage,
                   style: SproutFonts.body(fontSize: 13, color: colors.expense),
                 )
               else ...[

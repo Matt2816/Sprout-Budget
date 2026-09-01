@@ -126,7 +126,8 @@ public class TransactionController {
                 to
         );
         if (Boolean.TRUE.equals(needsReview)) {
-            TransactionReviewPageResult page = listTransactionsUseCase.listNeedsReview(cursor, limit);
+            TransactionListPeriod period = TransactionListPeriod.resolve(month, from, to);
+            TransactionReviewPageResult page = listTransactionsUseCase.listNeedsReview(cursor, limit, period);
             List<TransactionResponse> items = page.transactions().stream()
                     .map(TransactionResponse::from)
                     .toList();

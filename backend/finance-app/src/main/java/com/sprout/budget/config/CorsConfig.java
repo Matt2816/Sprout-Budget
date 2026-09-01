@@ -14,16 +14,20 @@ public class CorsConfig {
 
     /**
      * RFC1918 LAN origins for self-host dev (Flutter web on phone/tablet, same Wi‑Fi).
-     * Native iOS/Android apps do not use CORS; these patterns are browser-only.
+     * 172.16.0.0/12 only — not all 172.x (RFC5735 shared space).
      */
-    private static final List<String> SELFHOST_LAN_ORIGIN_PATTERNS = List.of(
-            "http://192.168.*:*",
-            "https://192.168.*:*",
-            "http://10.*:*",
-            "https://10.*:*",
-            "http://172.*:*",
-            "https://172.*:*"
-    );
+    private static List<String> selfHostLanOriginPatterns() {
+        List<String> patterns = new ArrayList<>();
+        patterns.add("http://192.168.*:*");
+        patterns.add("https://192.168.*:*");
+        patterns.add("http://10.*:*");
+        patterns.add("https://10.*:*");
+        for (int secondOctet = 16; secondOctet <= 31; secondOctet++) {
+            patterns.add("http://172." + secondOctet + ".*:*");
+            patterns.add("https://172." + secondOctet + ".*:*");
+        }
+        return List.copyOf(patterns);
+    }
 
     @Bean
     CorsConfigurationSource corsConfigurationSource(
@@ -32,7 +36,7 @@ public class CorsConfig {
     ) {
         var patterns = new LinkedHashSet<>(corsProperties.getAllowedOriginPatterns());
         if (deploymentProperties.isSelfHost()) {
-            patterns.addAll(SELFHOST_LAN_ORIGIN_PATTERNS);
+            patterns.addAll(selfHostLanOriginPatterns());
         }
 
         CorsConfiguration configuration = new CorsConfiguration();

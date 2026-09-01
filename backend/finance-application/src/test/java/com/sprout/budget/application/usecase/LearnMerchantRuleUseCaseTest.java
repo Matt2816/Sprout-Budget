@@ -371,6 +371,8 @@ class LearnMerchantRuleUseCaseTest {
         @Override
         public List<Transaction> findNeedsReviewPage(
                 TenantId tenantId,
+                LocalDate startInclusive,
+                LocalDate endExclusive,
                 LocalDate cursorDate,
                 TransactionId cursorId,
                 int limit
@@ -403,6 +405,20 @@ class LearnMerchantRuleUseCaseTest {
         @Override
         public long countNeedsReview(TenantId tenantId) {
             return needsReview.size();
+        }
+
+        @Override
+        public long countNeedsReview(TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive) {
+            return countNeedsReview(tenantId);
+        }
+
+        @Override
+        public BigDecimal sumUncategorizedAmount(
+                TenantId tenantId,
+                LocalDate startInclusive,
+                LocalDate endExclusive
+        ) {
+            return BigDecimal.ZERO;
         }
 
         @Override

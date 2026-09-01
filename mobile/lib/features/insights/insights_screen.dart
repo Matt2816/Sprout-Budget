@@ -1,6 +1,8 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/api/api_errors.dart';
 import '../../core/api/category_repository.dart';
 import '../../core/api/insights_repository.dart';
 import '../../core/theme/sprout_colors.dart';
@@ -30,10 +32,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
   final _categories = CategoryRepository();
 
   var _loading = true;
-  var _error = false;
+  var _errorMessage = '';
   var _rangeState = const InsightsUiState();
   InsightsSnapshot? _snapshot;
   List<CategoryItem> _categoriesList = const [];
+  var _loadGeneration = 0;
 
   @override
   void initState() {
@@ -42,26 +45,33 @@ class _InsightsScreenState extends State<InsightsScreen> {
   }
 
   Future<void> _load() async {
+    final generation = ++_loadGeneration;
     setState(() {
       _loading = true;
-      _error = false;
+      _errorMessage = '';
     });
     try {
       final results = await Future.wait([
         _repository.fetchInsights(_rangeState),
         _categories.list(),
       ]);
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _snapshot = results[0] as InsightsSnapshot;
         _categoriesList = results[1] as List<CategoryItem>;
         _loading = false;
       });
-    } catch (_) {
-      if (!mounted) return;
+    } on DioException catch (error) {
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _loading = false;
-        _error = true;
+        _errorMessage = apiLoadErrorMessage(error);
+      });
+    } catch (_) {
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _loading = false;
+        _errorMessage = 'Could not load insights. Pull to refresh.';
       });
     }
   }
@@ -135,11 +145,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
                       padding: EdgeInsets.all(32),
                       child: Center(child: CircularProgressIndicator()),
                     )
-                  else if (_error)
+                  else if (_errorMessage.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 24),
                       child: Text(
-                        'Could not load insights. Pull to refresh.',
+                        _errorMessage,
                         style: SproutFonts.body(
                           fontSize: 13,
                           color: colors.expense,
@@ -159,18 +169,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
                       ),
                     )
                   else ...[
-                    if (snapshot.isEstimate)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Text(
-                          'Offline estimate — reconnect for server totals.',
-                          style: SproutFonts.body(
-                            fontSize: 12,
-                            color: colors.inkSoft,
-                            height: 1.4,
-                          ),
-                        ),
-                      ),
                     if (_rangeState.lens == InsightsLens.surplus)
                       ..._surplusBody(colors, snapshot)
                     else
@@ -231,8 +229,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
     return [
       if (snapshot.leadSpend != null) InsightsLeadText(text: snapshot.leadSpend!),
-      if (snapshot.monthlyBars.any((m) =>
-          m.housing + m.transport + m.food + m.other > 0)) ...[
+      if (snapshot.monthlyBars.any((m) => m.total > 0)) ...[
         ChartCard(
           title: 'Spending by month',
           subtitle: 'Last 6 months · top categories stacked',
@@ -322,24 +319,47 @@ class _InsightsScreenState extends State<InsightsScreen> {
     InsightsSnapshot snapshot,
     SproutColors colors,
   ) {
-    final top = snapshot.topCategories.take(3).toList();
-    if (top.isEmpty) {
+    final slotColors = [colors.navy, colors.slate, colors.gold];
+    final top = snapshot.topCategories
+        .where((entry) => entry.categoryId != null && entry.categoryId!.isNotEmpty)
+        .take(3)
+        .toList();
+
+    Color? colorForCategory(String categoryId) {
+      for (final month in snapshot.monthlyBars) {
+        for (final segment in month.segments) {
+          if (segment.categoryId == categoryId && segment.color != null) {
+            return segment.color;
+          }
+        }
+      }
+      return null;
+    }
+
+    if (top.isNotEmpty) {
       return [
-        (colors.navy, 'Category 1'),
-        (colors.slate, 'Category 2'),
-        (colors.gold, 'Category 3'),
+        for (var i = 0; i < top.length; i++)
+          (
+            colorForCategory(top[i].categoryId!) ??
+                top[i].color ??
+                slotColors[i],
+            top[i].label,
+          ),
         (colors.expense, 'Other'),
       ];
     }
+
+    final seen = <String>{};
     final items = <(Color, String)>[];
-    final slotColors = [colors.navy, colors.slate, colors.gold];
-    for (var i = 0; i < top.length; i++) {
-      items.add((top[i].color ?? slotColors[i], top[i].label));
+    for (final month in snapshot.monthlyBars) {
+      for (final segment in month.segments) {
+        final key = segment.categoryId ?? segment.label;
+        if (!seen.add(key)) continue;
+        items.add((segment.color ?? colors.navy, segment.label));
+        if (items.length >= 4) break;
+      }
+      if (items.length >= 4) break;
     }
-    while (items.length < 3) {
-      items.add((slotColors[items.length], '—'));
-    }
-    items.add((colors.expense, 'Other'));
     return items;
   }
 

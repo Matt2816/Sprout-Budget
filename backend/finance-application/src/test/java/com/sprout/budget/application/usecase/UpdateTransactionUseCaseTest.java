@@ -153,6 +153,8 @@ class UpdateTransactionUseCaseTest {
         @Override
         public List<Transaction> findNeedsReviewPage(
                 TenantId tenantId,
+                LocalDate startInclusive,
+                LocalDate endExclusive,
                 LocalDate cursorDate,
                 TransactionId cursorId,
                 int limit
@@ -163,6 +165,20 @@ class UpdateTransactionUseCaseTest {
         @Override
         public long countNeedsReview(TenantId tenantId) {
             return 0;
+        }
+
+        @Override
+        public long countNeedsReview(TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive) {
+            return countNeedsReview(tenantId);
+        }
+
+        @Override
+        public BigDecimal sumUncategorizedAmount(
+                TenantId tenantId,
+                LocalDate startInclusive,
+                LocalDate endExclusive
+        ) {
+            return BigDecimal.ZERO;
         }
 
         @Override

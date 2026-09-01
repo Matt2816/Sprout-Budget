@@ -833,7 +833,7 @@ class _SubmittingStep extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'All-or-nothing — your ledger updates once this finishes',
+            'Large imports are saved in chunks as they complete',
             style: SproutFonts.body(fontSize: 10.5, color: colors.inkSoft),
             textAlign: TextAlign.center,
           ),
@@ -981,7 +981,7 @@ class _BatchRejectedBody extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6),
           child: Text(
-            'Nothing was imported. It\'s all-or-nothing, so your ledger is unchanged.',
+            'Some rows could not be imported. Review the issue, then retry any missing rows.',
             style: SproutFonts.body(fontSize: 10.5, color: colors.inkSoft, height: 1.5),
             textAlign: TextAlign.center,
           ),

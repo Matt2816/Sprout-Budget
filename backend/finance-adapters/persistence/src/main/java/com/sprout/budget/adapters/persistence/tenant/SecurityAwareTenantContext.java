@@ -1,5 +1,7 @@
 package com.sprout.budget.adapters.persistence.tenant;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.sprout.budget.application.exception.UnauthorizedTenantException;
 import com.sprout.budget.application.port.AuthEnforcementPort;
 import com.sprout.budget.application.port.TenantContextPort;
@@ -24,6 +26,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class SecurityAwareTenantContext implements TenantContextPort, UserContextPort {
 
+    private static final Logger log = LoggerFactory.getLogger(SecurityAwareTenantContext.class);
+
     private final AuthEnforcementPort authEnforcement;
 
     public SecurityAwareTenantContext(AuthEnforcementPort authEnforcement) {
@@ -39,6 +43,7 @@ public class SecurityAwareTenantContext implements TenantContextPort, UserContex
         if (authEnforcement.isEnforced()) {
             throw new UnauthorizedTenantException();
         }
+        log.warn("Using BOOTSTRAP tenant fallback — auth enforcement is disabled (local dev only)");
         return TenantId.BOOTSTRAP;
     }
 

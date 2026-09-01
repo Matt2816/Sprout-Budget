@@ -2,6 +2,7 @@ package com.sprout.budget.adapters.api.error;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import com.sprout.budget.application.exception.ConflictException;
 import com.sprout.budget.application.exception.UnauthorizedTenantException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -25,6 +26,15 @@ public class ApiExceptionHandler {
         );
         problem.setTitle("Unauthorized");
         problem.setType(URI.create("about:blank#unauthorized"));
+        return problem;
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    public ProblemDetail handleConflict(ConflictException ex) {
+        log.warn("Conflict: {}", ex.getMessage());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setTitle("Conflict");
+        problem.setType(URI.create("about:blank#conflict"));
         return problem;
     }
 

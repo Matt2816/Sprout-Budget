@@ -7,6 +7,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class AuthProperties {
 
     private boolean enforce = true;
+    private boolean allowDbKeys = false;
     private final Jwt jwt = new Jwt();
     private final Auth0 auth0 = new Auth0();
 
@@ -16,6 +17,14 @@ public class AuthProperties {
 
     public void setEnforce(boolean enforce) {
         this.enforce = enforce;
+    }
+
+    public boolean isAllowDbKeys() {
+        return allowDbKeys;
+    }
+
+    public void setAllowDbKeys(boolean allowDbKeys) {
+        this.allowDbKeys = allowDbKeys;
     }
 
     public Jwt getJwt() {

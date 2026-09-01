@@ -1,6 +1,8 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/api/api_errors.dart';
 import '../../core/api/transaction_repository.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../core/theme/sprout_colors.dart';
@@ -29,10 +31,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final _categories = CategoryRepository();
 
   var _loading = true;
-  var _error = false;
+  var _errorMessage = '';
   List<TransactionItem> _items = const [];
   List<CategoryItem> _categoriesList = const [];
   var _reviewCount = 0;
+  var _loadGeneration = 0;
 
   @override
   void initState() {
@@ -41,9 +44,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _load() async {
+    final generation = ++_loadGeneration;
     setState(() {
       _loading = true;
-      _error = false;
+      _errorMessage = '';
     });
     try {
       final now = DateTime.now();
@@ -52,23 +56,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _categories.summary(month: now),
         _transactions.listNeedsReview(limit: 1),
       ]);
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _items = results[0] as List<TransactionItem>;
         _categoriesList = results[1] as List<CategoryItem>;
         _reviewCount = (results[2] as TransactionReviewPage).totalCount;
         _loading = false;
       });
-    } catch (_) {
-      if (!mounted) return;
+    } on DioException catch (error) {
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _loading = false;
-        _error = true;
+        _errorMessage = apiLoadErrorMessage(error);
+      });
+    } catch (_) {
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _loading = false;
+        _errorMessage = 'Could not load dashboard data. Pull to refresh.';
       });
     }
   }
 
-  double get _totalBalance =>
+  double get _netThisMonth =>
       _items.fold(0, (sum, item) => sum + item.amount);
 
   double get _incomeThisMonth => _items
@@ -190,7 +200,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'TOTAL BALANCE',
+                                  'NET THIS MONTH',
                                   style: SproutFonts.mono(
                                     fontSize: 10,
                                     letterSpacing: 0.8,
@@ -199,7 +209,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  formatCurrency(_totalBalance),
+                                  formatCurrency(_netThisMonth),
                                   style: SproutFonts.display(
                                     fontSize: 32,
                                     color: colors.ink,
@@ -235,11 +245,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
-                if (_error)
+                if (_errorMessage.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Text(
-                      'Could not load dashboard data. Pull to refresh.',
+                      _errorMessage,
                       style: SproutFonts.body(fontSize: 13, color: colors.expense),
                     ),
                   ),

@@ -119,6 +119,8 @@ public class JpaTransactionRepository implements TransactionRepository {
     @Override
     public List<Transaction> findNeedsReviewPage(
             TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive,
             LocalDate cursorDate,
             TransactionId cursorId,
             int limit
@@ -127,7 +129,26 @@ public class JpaTransactionRepository implements TransactionRepository {
         PageRequest page = PageRequest.of(0, limit);
 
         List<com.sprout.budget.adapters.persistence.entity.TransactionEntity> entities;
-        if (cursorDate == null || cursorId == null) {
+        if (startInclusive != null && endExclusive != null) {
+            if (cursorDate == null || cursorId == null) {
+                entities = jpaRepository
+                        .findByTenantIdAndCategoryIdIsNullAndTransactionDateGreaterThanEqualAndTransactionDateLessThanOrderByTransactionDateDescIdDesc(
+                                tenantUuid,
+                                startInclusive,
+                                endExclusive,
+                                page
+                        );
+            } else {
+                entities = jpaRepository.findNeedsReviewInPeriodAfterCursor(
+                        tenantUuid,
+                        startInclusive,
+                        endExclusive,
+                        cursorDate,
+                        cursorId.value(),
+                        page
+                );
+            }
+        } else if (cursorDate == null || cursorId == null) {
             entities = jpaRepository.findByTenantIdAndCategoryIdIsNullOrderByTransactionDateDescIdDesc(
                     tenantUuid,
                     page
@@ -147,6 +168,11 @@ public class JpaTransactionRepository implements TransactionRepository {
     @Override
     public long countNeedsReview(TenantId tenantId) {
         return jpaRepository.countByTenantIdAndCategoryIdIsNull(tenantId.value());
+    }
+
+    @Override
+    public long countNeedsReview(TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive) {
+        return jpaRepository.countNeedsReviewInPeriod(tenantId.value(), startInclusive, endExclusive);
     }
 
     @Override
@@ -172,6 +198,20 @@ public class JpaTransactionRepository implements TransactionRepository {
                         row.getTotal() == null ? BigDecimal.ZERO : row.getTotal()
                 ));
         return totals;
+    }
+
+    @Override
+    public BigDecimal sumUncategorizedAmount(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    ) {
+        BigDecimal total = jpaRepository.sumUncategorizedAmount(
+                tenantId.value(),
+                startInclusive,
+                endExclusive
+        );
+        return total == null ? BigDecimal.ZERO : total;
     }
 
     @Override

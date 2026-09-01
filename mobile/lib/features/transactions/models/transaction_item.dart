@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/sprout_colors.dart';
+import '../../../core/utils/money_amount.dart';
+import '../../../core/utils/sprout_dates.dart';
 import '../../../shared/widgets/tx_row.dart';
 
 /// Category used to pick icon + accent colors for a transaction row.
@@ -44,7 +46,7 @@ class TransactionItem {
     Map<String, dynamic> json, {
     Map<String, String>? categoryNames,
   }) {
-    final amount = (json['amount'] as num?)?.toDouble() ?? 0;
+    final amount = parseMoneyAmount(json['amount']);
     final categoryId = json['categoryId'] as String?;
     final needsReview = json['needsCategoryRule'] as bool? ?? categoryId == null;
     final rawMerchant = (json['rawMerchant'] as String?)?.trim();
@@ -52,16 +54,15 @@ class TransactionItem {
     final name = (description != null && description.isNotEmpty)
         ? description
         : (rawMerchant ?? 'Transaction');
-    final merchant = rawMerchant ?? name;
     final dateRaw = json['transactionDate'] as String?;
-    final transactionDate = dateRaw != null ? DateTime.tryParse(dateRaw) : null;
+    final transactionDate = SproutDates.parseApiDate(dateRaw);
     final categoryLabel = categoryId != null && categoryNames != null
         ? categoryNames[categoryId]
         : null;
 
     return TransactionItem(
       id: json['id'] as String,
-      name: merchant,
+      name: name,
       amount: amount,
       category: _categoryFor(amount, needsReview, categoryLabel),
       source: json['source'] as String?,
