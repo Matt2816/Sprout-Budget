@@ -76,6 +76,8 @@ class ProcessDueRecurringUseCaseTest {
         assertEquals(1, counts.created());
         assertEquals(1, ingest.commands.size());
         assertEquals(LocalDate.of(2026, 9, 1), ingest.commands.getFirst().transactionDate());
+        assertEquals("Rent", ingest.commands.getFirst().merchant());
+        assertEquals(null, ingest.commands.getFirst().description());
         assertEquals(LocalDate.of(2026, 10, 1), recurringRepository.store.get(id).nextDueDate());
         assertEquals(1, occurrenceRepository.saved.size());
         assertEquals(OccurrenceStatus.CREATED, occurrenceRepository.saved.getFirst().status());

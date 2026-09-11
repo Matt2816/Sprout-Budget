@@ -39,6 +39,27 @@ services:
     ports:
       - "8080:8080"
 
+
+  pgadmin:
+    image: dpage/pgadmin4:9
+    container_name: sprout-pgadmin
+    profiles: ["pgadmin"]
+    user: "0:0"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PUID: "5050"
+      PGID: "0"
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-admin}
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    volumes:
+      - sprout_pgadmin_data:/var/lib/pgadmin
+      - ./pgadmin/servers.json:/pgadmin4/servers.json:ro
+
   # Same-origin gateway for production-like local testing (no CORS).
   # flutter build web && copy to deploy/web, then: docker compose --profile gateway up -d
   gateway:
@@ -55,3 +76,5 @@ services:
 
 volumes:
   sprout_pg_data:
+    name: backend_sprout_pg_data
+  sprout_pgadmin_data:

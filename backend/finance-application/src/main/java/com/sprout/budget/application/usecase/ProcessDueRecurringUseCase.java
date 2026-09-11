@@ -133,6 +133,8 @@ public class ProcessDueRecurringUseCase {
         }
 
         String externalId = "recurring:" + rule.id().value() + ":" + scheduledDate;
+        // Merchant is the recurring rule name (e.g. "Payroll"). Leave description null so
+        // clients that prefer description over merchant still show the rule name.
         IngestTransactionCommand command = new IngestTransactionCommand(
                 rule.name(),
                 rule.signedAmount(),
@@ -140,7 +142,7 @@ public class ProcessDueRecurringUseCase {
                 scheduledDate,
                 TransactionSource.RECURRING,
                 ConfidenceLevel.HIGH,
-                "Recurring " + rule.type().name().toLowerCase(),
+                null,
                 externalId,
                 null,
                 null,

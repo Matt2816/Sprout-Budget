@@ -56,11 +56,14 @@ class TransactionItem {
     final amount = parseMoneyAmount(json['amount']);
     final categoryId = json['categoryId'] as String?;
     final needsReview = json['needsCategoryRule'] as bool? ?? categoryId == null;
+    final normalizedMerchant = (json['normalizedMerchant'] as String?)?.trim();
     final rawMerchant = (json['rawMerchant'] as String?)?.trim();
     final description = (json['description'] as String?)?.trim();
-    final name = (description != null && description.isNotEmpty)
-        ? description
-        : (rawMerchant ?? 'Transaction');
+    final name = displayName(
+      normalizedMerchant: normalizedMerchant,
+      rawMerchant: rawMerchant,
+      description: description,
+    );
     final dateRaw = json['transactionDate'] as String?;
     final transactionDate = SproutDates.parseApiDate(dateRaw);
     final categoryLabel = categoryId != null && categoryNames != null
@@ -81,6 +84,40 @@ class TransactionItem {
       transactionDate: transactionDate,
       needsReview: needsReview,
     );
+  }
+
+  /// Prefer cleaned [normalizedMerchant] over raw bank strings / descriptions.
+  @visibleForTesting
+  static String displayName({
+    String? normalizedMerchant,
+    String? rawMerchant,
+    String? description,
+  }) {
+    final preferred = _firstNonEmpty(normalizedMerchant) ??
+        _firstNonEmpty(rawMerchant) ??
+        _firstNonEmpty(description) ??
+        'Transaction';
+    return _toDisplayCase(preferred);
+  }
+
+  static String? _firstNonEmpty(String? value) {
+    if (value == null || value.isEmpty) return null;
+    return value;
+  }
+
+  /// Title-case ALL CAPS / lowercase normalizer output; leave mixed case alone.
+  static String _toDisplayCase(String value) {
+    if (value != value.toUpperCase() && value != value.toLowerCase()) {
+      return value;
+    }
+    return value
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .map((word) {
+          if (word.isEmpty) return word;
+          return '${word[0].toUpperCase()}${word.substring(1)}';
+        })
+        .join(' ');
   }
 
   static TransactionCategory _categoryFor(
