@@ -19,6 +19,12 @@ public interface RecurringTransactionJpaRepository extends JpaRepository<Recurri
     List<RecurringTransactionEntity> findByTenantIdAndActiveTrueAndDeletedAtIsNullOrderByNameAsc(UUID tenantId);
 
     @Query(value = """
+            SELECT tenant_id
+            FROM list_tenants_with_due_recurring(:asOfDate)
+            """, nativeQuery = true)
+    List<UUID> findTenantIdsWithDue(@Param("asOfDate") LocalDate asOfDate);
+
+    @Query(value = """
             SELECT *
             FROM recurring_transactions
             WHERE deleted_at IS NULL

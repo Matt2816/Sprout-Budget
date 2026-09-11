@@ -134,6 +134,11 @@ class ListRecurringSummaryUseCaseTest {
         }
 
         @Override
+        public List<TenantId> findTenantIdsWithDue(LocalDate asOfDate) {
+            return List.of();
+        }
+
+        @Override
         public List<RecurringTransaction> findDueForProcessing(LocalDate asOfDate, int limit) {
             return List.of();
         }

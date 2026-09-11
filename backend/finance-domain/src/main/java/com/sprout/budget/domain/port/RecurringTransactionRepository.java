@@ -18,5 +18,12 @@ public interface RecurringTransactionRepository {
 
     List<RecurringTransaction> findAllByTenant(TenantId tenantId);
 
+    /**
+     * Tenants with at least one active due rule as of {@code asOfDate}.
+     * Implemented via a SECURITY DEFINER function so the scheduler can discover
+     * work without a JWT tenant context under FORCE RLS.
+     */
+    List<TenantId> findTenantIdsWithDue(LocalDate asOfDate);
+
     List<RecurringTransaction> findDueForProcessing(LocalDate asOfDate, int limit);
 }

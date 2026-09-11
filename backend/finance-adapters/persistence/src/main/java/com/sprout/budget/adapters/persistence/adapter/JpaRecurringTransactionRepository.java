@@ -50,6 +50,13 @@ public class JpaRecurringTransactionRepository implements RecurringTransactionRe
     }
 
     @Override
+    public List<TenantId> findTenantIdsWithDue(LocalDate asOfDate) {
+        return jpaRepository.findTenantIdsWithDue(asOfDate).stream()
+                .map(TenantId::of)
+                .toList();
+    }
+
+    @Override
     public List<RecurringTransaction> findDueForProcessing(LocalDate asOfDate, int limit) {
         return jpaRepository.findDueForProcessingSkipLocked(asOfDate, limit).stream()
                 .map(RecurringPersistenceMapper::toDomain)

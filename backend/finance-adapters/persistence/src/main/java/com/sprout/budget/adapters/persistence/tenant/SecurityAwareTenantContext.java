@@ -54,6 +54,10 @@ public class SecurityAwareTenantContext implements TenantContextPort, UserContex
 
     @Override
     public Optional<TenantId> currentTenantIdOpt() {
+        Optional<TenantId> scoped = TenantScope.current();
+        if (scoped.isPresent()) {
+            return scoped;
+        }
         return jwt().flatMap(token -> {
             String tenantId = token.getClaimAsString("tenant_id");
             if (tenantId == null || tenantId.isBlank()) {
