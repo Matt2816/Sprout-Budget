@@ -55,6 +55,17 @@ public class ManageRecurringUseCase {
         String currency = currencyResolver.resolve(command.currency());
         CategoryId categoryId = resolveCategoryId(tenantId, command.categoryId());
         LocalDate nextDate = command.nextDate();
+        LocalDate today = clock.today();
+        LocalDate nextDueDate = nextDate;
+        if (command.backloadFrom() != null) {
+            validateBackloadFrom(command.backloadFrom(), today);
+            nextDueDate = RecurrenceSchedule.firstOccurrenceOnOrAfter(
+                    nextDate,
+                    command.frequency(),
+                    nextDate,
+                    command.backloadFrom()
+            );
+        }
         Instant now = clock.now();
 
         RecurringTransaction recurring = new RecurringTransaction(
@@ -66,7 +77,7 @@ public class ManageRecurringUseCase {
                 currency,
                 command.frequency(),
                 nextDate,
-                nextDate,
+                nextDueDate,
                 categoryId,
                 command.active(),
                 null,
@@ -76,6 +87,9 @@ public class ManageRecurringUseCase {
 
         RecurringTransaction saved = recurringRepository.save(recurring);
         log.info("Recurring created tenant={} recurringId={} name={}", tenantId, saved.id().value(), saved.name());
+        if (command.backloadFrom() != null) {
+            return applyBackload(saved, command.active());
+        }
         return saved;
     }
 
@@ -118,8 +132,8 @@ public class ManageRecurringUseCase {
         if (command.categoryId() != null) {
             updated = updated.withCategoryId(resolveCategoryId(tenantId, command.categoryId()));
         }
+        LocalDate today = clock.today();
         if (command.nextDate() != null) {
-            LocalDate today = clock.today();
             if (command.nextDate().isBefore(today)) {
                 throw new IllegalArgumentException("Next date must be today or in the future");
             }
@@ -129,10 +143,29 @@ public class ManageRecurringUseCase {
         if (command.active() != null && command.active() != existing.active()) {
             updated = applyActiveChange(updated, command.active());
         }
+        if (command.backloadFrom() != null) {
+            validateBackloadFrom(command.backloadFrom(), today);
+            // Prefer nextDate when provided; otherwise walk from the schedule anchor so a
+            // frequency change does not use a nextDue that may be off the new phase.
+            LocalDate scheduleReference = command.nextDate() != null
+                    ? command.nextDate()
+                    : updated.anchorDate();
+            LocalDate nextDue = RecurrenceSchedule.firstOccurrenceOnOrAfter(
+                    scheduleReference,
+                    updated.frequency(),
+                    updated.anchorDate(),
+                    command.backloadFrom()
+            );
+            updated = updated.withNextDueDate(nextDue);
+        }
 
         updated = updated.withUpdatedAt(clock.now());
         RecurringTransaction saved = recurringRepository.save(updated);
         log.info("Recurring updated tenant={} recurringId={}", tenantId, id.value());
+        if (command.backloadFrom() != null) {
+            boolean activeAfterUpdate = command.active() != null ? command.active() : saved.active();
+            return Optional.of(applyBackload(saved, activeAfterUpdate));
+        }
         return Optional.of(saved);
     }
 
@@ -192,6 +225,51 @@ public class ManageRecurringUseCase {
         return refreshed.withActive(false);
     }
 
+    private RecurringTransaction applyBackload(RecurringTransaction saved, boolean keepActive) {
+        LocalDate today = clock.today();
+        // Explicit backload must finish in this request. processRule caps at MAX_CATCHUP_PER_RULE,
+        // so loop until nextDue is after today — otherwise an inactive rule would strand the rest.
+        RecurringTransaction current = saved.active() ? saved : saved.withActive(true);
+        int batches = 0;
+        while (batches++ < 100 && !current.nextDueDate().isAfter(today)) {
+            processDueRecurringUseCase.processRule(current, today);
+            RecurringTransaction refreshed = recurringRepository.findById(saved.tenantId(), saved.id())
+                    .orElse(current);
+            if (!refreshed.nextDueDate().isAfter(current.nextDueDate())) {
+                log.warn(
+                        "Recurring backload stalled tenant={} recurringId={} nextDue={}",
+                        refreshed.tenantId(),
+                        refreshed.id().value(),
+                        refreshed.nextDueDate()
+                );
+                current = refreshed;
+                break;
+            }
+            current = refreshed.active() ? refreshed : refreshed.withActive(true);
+        }
+        if (!keepActive && current.active()) {
+            current = current.withActive(false).withUpdatedAt(clock.now());
+            current = recurringRepository.save(current);
+        } else if (keepActive != current.active()) {
+            current = current.withActive(keepActive).withUpdatedAt(clock.now());
+            current = recurringRepository.save(current);
+        }
+        log.info(
+                "Recurring backload complete tenant={} recurringId={} nextDue={} batches={}",
+                current.tenantId(),
+                current.id().value(),
+                current.nextDueDate(),
+                batches
+        );
+        return current;
+    }
+
+    private static void validateBackloadFrom(LocalDate backloadFrom, LocalDate today) {
+        if (backloadFrom.isAfter(today)) {
+            throw new IllegalArgumentException("Backload start date must be today or earlier");
+        }
+    }
+
     private void validateCreate(CreateRecurringCommand command, TenantId tenantId) {
         if (command.name() == null || command.name().isBlank()) {
             throw new IllegalArgumentException("Name is required");
@@ -207,6 +285,9 @@ public class ManageRecurringUseCase {
         }
         if (command.nextDate() == null) {
             throw new IllegalArgumentException("Next date is required");
+        }
+        if (command.nextDate().isBefore(clock.today())) {
+            throw new IllegalArgumentException("Next date must be today or in the future");
         }
         resolveCategoryId(tenantId, command.categoryId());
     }

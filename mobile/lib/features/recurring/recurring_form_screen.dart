@@ -39,9 +39,11 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
   late final TextEditingController _nameController;
   late final TextEditingController _amountController;
   late DateTime _nextDate;
+  late DateTime _backloadFrom;
   late bool _isIncome;
   late String _frequency;
   late bool _isActive;
+  var _backload = false;
   var _saving = false;
 
   static const _frequencies = ['Weekly', 'Bi-weekly', 'Monthly', 'Yearly'];
@@ -60,6 +62,8 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
           : '',
     );
     _nextDate = existing?.nextDate ?? DateTime.now();
+    final today = DateTime.now();
+    _backloadFrom = DateTime(today.year, today.month - 3, 1);
   }
 
   @override
@@ -119,6 +123,15 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
     return _nextDate;
   }
 
+  bool get _backloadFromIsSendable {
+    final date = DateTime(
+      _backloadFrom.year,
+      _backloadFrom.month,
+      _backloadFrom.day,
+    );
+    return !date.isAfter(_today);
+  }
+
   Future<void> _save() async {
     if (!_canSave) return;
     if (!widget.isEditing && !_nextDateIsSendable) {
@@ -143,6 +156,16 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
       );
       return;
     }
+    if (_backload && !_backloadFromIsSendable) {
+      showSproutToast(
+        context,
+        const SproutToastData(
+          title: 'Backload date must be today or earlier',
+          kind: SproutToastKind.error,
+        ),
+      );
+      return;
+    }
 
     setState(() => _saving = true);
     try {
@@ -150,6 +173,7 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
       final amount = _parseAmount()!;
       final type = _isIncome ? 'INCOME' : 'EXPENSE';
       final frequency = _apiFrequencyFromLabel(_frequency);
+      final backloadFrom = _backload ? _backloadFrom : null;
       final RecurringItem saved;
       if (widget.isEditing) {
         saved = await _repository.update(
@@ -161,6 +185,7 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
           nextDate: _nextDateForUpdate,
           active: _isActive,
           categoryId: widget.existing!.categoryId,
+          backloadFrom: backloadFrom,
         );
       } else {
         saved = await _repository.create(
@@ -170,6 +195,7 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
           frequency: frequency,
           nextDate: _nextDate,
           active: _isActive,
+          backloadFrom: backloadFrom,
         );
       }
       if (!mounted) return;
@@ -178,9 +204,11 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
         SproutToastData(
           title:
               widget.isEditing ? 'Recurring item updated' : 'Recurring saved',
-          subtitle: saved.isActive
-              ? 'Next charge ${SproutDates.formatShortDate(saved.nextDate)}'
-              : null,
+          subtitle: _backload
+              ? 'Past transactions were backloaded'
+              : saved.isActive
+                  ? 'Next charge ${SproutDates.formatShortDate(saved.nextDate)}'
+                  : null,
           kind: SproutToastKind.success,
         ),
       );
@@ -289,6 +317,52 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
                 onChanged: (date) => setState(() => _nextDate = date),
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Backload',
+                          style: SproutFonts.body(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: colors.inkSoft,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Create past transactions from a start date',
+                          style: SproutFonts.body(
+                            fontSize: 11,
+                            color: colors.inkSoft,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SproutToggle(
+                    value: _backload,
+                    onChanged: (value) => setState(() => _backload = value),
+                  ),
+                ],
+              ),
+            ),
+            if (_backload)
+              SproutFormField(
+                label: 'Backload from',
+                hint:
+                    'Transactions are created on each scheduled date from this day through today.',
+                child: SproutDateField(
+                  value: _backloadFrom,
+                  lastDate: _today,
+                  onChanged: (date) => setState(() => _backloadFrom = date),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
               child: Row(

@@ -15,5 +15,6 @@ public record UpdateRecurringRequest(
         RecurringFrequency frequency,
         LocalDate nextDate,
         String categoryId,
-        Boolean active
+        Boolean active,
+        LocalDate backloadFrom
 ) {}

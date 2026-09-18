@@ -17,5 +17,6 @@ public record CreateRecurringRequest(
         @NotNull RecurringFrequency frequency,
         @NotNull LocalDate nextDate,
         String categoryId,
-        boolean active
+        boolean active,
+        LocalDate backloadFrom
 ) {}

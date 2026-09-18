@@ -1,6 +1,7 @@
 package com.sprout.budget.financeapp.scheduler;
 
 import com.sprout.budget.adapters.persistence.service.ProcessDueRecurringService;
+import com.sprout.budget.application.port.ClockPort;
 import com.sprout.budget.application.result.ProcessDueRecurringResult;
 import com.sprout.budget.financeapp.config.RecurringProperties;
 import org.slf4j.Logger;
@@ -23,13 +24,16 @@ public class RecurringTransactionScheduler {
 
     private final ProcessDueRecurringService processDueRecurringService;
     private final RecurringProperties properties;
+    private final ClockPort clock;
 
     public RecurringTransactionScheduler(
             ProcessDueRecurringService processDueRecurringService,
-            RecurringProperties properties
+            RecurringProperties properties,
+            ClockPort clock
     ) {
         this.processDueRecurringService = processDueRecurringService;
         this.properties = properties;
+        this.clock = clock;
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -41,7 +45,7 @@ public class RecurringTransactionScheduler {
     @Scheduled(cron = "${sprout.recurring.scheduler-cron:0 */15 * * * *}")
     public void processDueRecurringTransactions() {
         ProcessDueRecurringResult result = processDueRecurringService.execute(
-                java.time.LocalDate.now(),
+                clock.today(),
                 properties.batchSize()
         );
         if (result.rulesProcessed() > 0) {

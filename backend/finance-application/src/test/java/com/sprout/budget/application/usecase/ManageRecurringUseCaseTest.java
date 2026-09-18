@@ -1,6 +1,7 @@
 package com.sprout.budget.application.usecase;
 
 import com.sprout.budget.application.command.CreateRecurringCommand;
+import com.sprout.budget.application.command.UpdateRecurringCommand;
 import com.sprout.budget.application.config.CurrencyResolver;
 import com.sprout.budget.application.port.ClockPort;
 import com.sprout.budget.application.port.TenantContextPort;
@@ -162,6 +163,185 @@ class ManageRecurringUseCaseTest {
 
         assertEquals("CAD", created.currency());
         assertEquals(RecurringType.INCOME, created.type());
+    }
+
+    @Test
+    void createWithBackloadSetsNextDueAndProcessesCatchUp() {
+        CapturingRecurringRepository recurringRepository = new CapturingRecurringRepository();
+        LocalDate[] processedAsOf = new LocalDate[1];
+        RecurringTransaction[] processedRule = new RecurringTransaction[1];
+
+        ProcessDueRecurringUseCase processDue = new ProcessDueRecurringUseCase(
+                recurringRepository,
+                new EmptyOccurrenceRepository(),
+                null,
+                fixedClock()
+        ) {
+            @Override
+            public OccurrenceCounts processRule(RecurringTransaction rule, LocalDate asOfDate) {
+                processedAsOf[0] = asOfDate;
+                processedRule[0] = rule;
+                RecurringTransaction advanced = rule.withNextDueDate(LocalDate.of(2026, 8, 1));
+                recurringRepository.save(advanced);
+                return OccurrenceCounts.empty();
+            }
+        };
+
+        ManageRecurringUseCase useCase = new ManageRecurringUseCase(
+                () -> TENANT,
+                recurringRepository,
+                new EmptyCategoryRepository(),
+                new CurrencyResolver(() -> "CAD"),
+                fixedClock(),
+                processDue
+        );
+
+        RecurringTransaction created = useCase.create(new CreateRecurringCommand(
+                RecurringType.EXPENSE,
+                "Rent",
+                new BigDecimal("1450.00"),
+                null,
+                RecurringFrequency.MONTHLY,
+                LocalDate.of(2026, 8, 1),
+                null,
+                true,
+                LocalDate.of(2026, 5, 1)
+        ));
+
+        assertEquals(LocalDate.of(2026, 8, 1), created.anchorDate());
+        assertEquals(LocalDate.of(2026, 8, 1), created.nextDueDate());
+        assertEquals(TODAY, processedAsOf[0]);
+        assertEquals(LocalDate.of(2026, 5, 1), processedRule[0].nextDueDate());
+    }
+
+    @Test
+    void updateWithBackloadProcessesFromRequestedStart() {
+        CapturingRecurringRepository recurringRepository = new CapturingRecurringRepository();
+        RecurringTransaction existing = sampleRecurring(true)
+                .withAnchorDate(LocalDate.of(2026, 8, 1))
+                .withNextDueDate(LocalDate.of(2026, 8, 1));
+        recurringRepository.store.put(existing.id(), existing);
+        LocalDate[] processedNextDue = new LocalDate[1];
+
+        ProcessDueRecurringUseCase processDue = new ProcessDueRecurringUseCase(
+                recurringRepository,
+                new EmptyOccurrenceRepository(),
+                null,
+                fixedClock()
+        ) {
+            @Override
+            public OccurrenceCounts processRule(RecurringTransaction rule, LocalDate asOfDate) {
+                processedNextDue[0] = rule.nextDueDate();
+                recurringRepository.save(rule.withNextDueDate(LocalDate.of(2026, 8, 1)));
+                return OccurrenceCounts.empty();
+            }
+        };
+
+        ManageRecurringUseCase useCase = new ManageRecurringUseCase(
+                () -> TENANT,
+                recurringRepository,
+                new EmptyCategoryRepository(),
+                new CurrencyResolver(() -> "CAD"),
+                fixedClock(),
+                processDue
+        );
+
+        RecurringTransaction updated = useCase.update(
+                existing.id().value().toString(),
+                new UpdateRecurringCommand(
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        LocalDate.of(2026, 6, 1)
+                )
+        ).orElseThrow();
+
+        assertEquals(LocalDate.of(2026, 6, 1), processedNextDue[0]);
+        assertEquals(LocalDate.of(2026, 8, 1), updated.nextDueDate());
+    }
+
+    @Test
+    void backloadLoopsUntilCaughtUpBeyondSingleBatchCap() {
+        CapturingRecurringRepository recurringRepository = new CapturingRecurringRepository();
+        int[] processCalls = {0};
+
+        ProcessDueRecurringUseCase processDue = new ProcessDueRecurringUseCase(
+                recurringRepository,
+                new EmptyOccurrenceRepository(),
+                null,
+                fixedClock()
+        ) {
+            @Override
+            public OccurrenceCounts processRule(RecurringTransaction rule, LocalDate asOfDate) {
+                processCalls[0]++;
+                LocalDate next = rule.nextDueDate().plusMonths(2);
+                if (next.isBefore(LocalDate.of(2026, 8, 1))) {
+                    // Still behind "today" (Jul 15) after first batch — forces a second loop.
+                    recurringRepository.save(rule.withNextDueDate(LocalDate.of(2026, 6, 1)));
+                } else {
+                    recurringRepository.save(rule.withNextDueDate(LocalDate.of(2026, 8, 1)));
+                }
+                return OccurrenceCounts.empty();
+            }
+        };
+
+        ManageRecurringUseCase useCase = new ManageRecurringUseCase(
+                () -> TENANT,
+                recurringRepository,
+                new EmptyCategoryRepository(),
+                new CurrencyResolver(() -> "CAD"),
+                fixedClock(),
+                processDue
+        );
+
+        RecurringTransaction created = useCase.create(new CreateRecurringCommand(
+                RecurringType.EXPENSE,
+                "Rent",
+                new BigDecimal("1450.00"),
+                null,
+                RecurringFrequency.MONTHLY,
+                LocalDate.of(2026, 8, 1),
+                null,
+                false,
+                LocalDate.of(2026, 1, 1)
+        ));
+
+        assertTrue(processCalls[0] >= 2);
+        assertFalse(created.active());
+        assertEquals(LocalDate.of(2026, 8, 1), created.nextDueDate());
+    }
+
+    @Test
+    void createRejectsNextDateInThePast() {
+        ManageRecurringUseCase useCase = new ManageRecurringUseCase(
+                () -> TENANT,
+                new CapturingRecurringRepository(),
+                new EmptyCategoryRepository(),
+                new CurrencyResolver(() -> "CAD"),
+                fixedClock(),
+                noopProcessDue()
+        );
+
+        try {
+            useCase.create(new CreateRecurringCommand(
+                    RecurringType.INCOME,
+                    "Paycheck",
+                    new BigDecimal("3200.00"),
+                    null,
+                    RecurringFrequency.MONTHLY,
+                    LocalDate.of(2026, 6, 1),
+                    null,
+                    true
+            ));
+            throw new AssertionError("expected IllegalArgumentException");
+        } catch (IllegalArgumentException ex) {
+            assertTrue(ex.getMessage().contains("Next date"));
+        }
     }
 
     private static RecurringTransaction sampleRecurring(boolean active) {

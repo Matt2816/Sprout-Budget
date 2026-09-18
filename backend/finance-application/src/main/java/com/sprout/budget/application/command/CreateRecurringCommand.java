@@ -14,5 +14,19 @@ public record CreateRecurringCommand(
         RecurringFrequency frequency,
         LocalDate nextDate,
         String categoryId,
-        boolean active
-) {}
+        boolean active,
+        LocalDate backloadFrom
+) {
+    public CreateRecurringCommand(
+            RecurringType type,
+            String name,
+            BigDecimal amount,
+            String currency,
+            RecurringFrequency frequency,
+            LocalDate nextDate,
+            String categoryId,
+            boolean active
+    ) {
+        this(type, name, amount, currency, frequency, nextDate, categoryId, active, null);
+    }
+}

@@ -106,12 +106,39 @@ class RecurrenceScheduleTest {
     }
 
     @Test
-    void firstOnOrAfterSkipsPausedGapOnResume() {
-        LocalDate anchor = LocalDate.of(2026, 1, 1);
-        LocalDate resumeTarget = LocalDate.of(2026, 4, 10);
+    void firstOccurrenceOnOrAfterWalksBackForBackload() {
+        LocalDate nextDate = LocalDate.of(2026, 10, 1);
         assertEquals(
-                LocalDate.of(2026, 5, 1),
-                RecurrenceSchedule.firstOnOrAfter(anchor, RecurringFrequency.MONTHLY, resumeTarget)
+                LocalDate.of(2026, 7, 1),
+                RecurrenceSchedule.firstOccurrenceOnOrAfter(
+                        nextDate,
+                        RecurringFrequency.MONTHLY,
+                        nextDate,
+                        LocalDate.of(2026, 7, 1)
+                )
+        );
+    }
+
+    @Test
+    void firstOccurrenceOnOrAfterAdvancesWhenKnownIsBeforeStart() {
+        LocalDate known = LocalDate.of(2026, 1, 1);
+        assertEquals(
+                LocalDate.of(2026, 4, 1),
+                RecurrenceSchedule.firstOccurrenceOnOrAfter(
+                        known,
+                        RecurringFrequency.MONTHLY,
+                        known,
+                        LocalDate.of(2026, 3, 15)
+                )
+        );
+    }
+
+    @Test
+    void retreatMonthlyPreservesAnchorDay() {
+        LocalDate anchor = LocalDate.of(2026, 3, 31);
+        assertEquals(
+                LocalDate.of(2026, 2, 28),
+                RecurrenceSchedule.retreat(LocalDate.of(2026, 3, 31), RecurringFrequency.MONTHLY, anchor)
         );
     }
 }

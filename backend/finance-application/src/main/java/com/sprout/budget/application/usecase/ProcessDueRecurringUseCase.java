@@ -16,7 +16,6 @@ import com.sprout.budget.domain.transaction.Transaction;
 import com.sprout.budget.domain.transaction.TransactionSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -133,8 +132,6 @@ public class ProcessDueRecurringUseCase {
         }
 
         String externalId = "recurring:" + rule.id().value() + ":" + scheduledDate;
-        // Merchant is the recurring rule name (e.g. "Payroll"). Leave description null so
-        // clients that prefer description over merchant still show the rule name.
         IngestTransactionCommand command = new IngestTransactionCommand(
                 rule.name(),
                 rule.signedAmount(),

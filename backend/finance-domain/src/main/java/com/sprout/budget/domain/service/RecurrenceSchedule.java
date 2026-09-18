@@ -23,6 +23,15 @@ public final class RecurrenceSchedule {
         };
     }
 
+    public static LocalDate retreat(LocalDate from, RecurringFrequency frequency, LocalDate anchorDate) {
+        return switch (frequency) {
+            case WEEKLY -> from.minusWeeks(1);
+            case BI_WEEKLY -> from.minusWeeks(2);
+            case MONTHLY -> addMonthsPreservingAnchorDay(from, -1, anchorDate.getDayOfMonth());
+            case YEARLY -> addYearsPreservingAnchor(from, -1, anchorDate);
+        };
+    }
+
     public static LocalDate firstOnOrAfter(
             LocalDate anchorDate,
             RecurringFrequency frequency,
@@ -40,6 +49,43 @@ public final class RecurrenceSchedule {
             cursor = next;
         }
         return cursor;
+    }
+
+    /**
+     * Earliest occurrence on the schedule that is on or after {@code rangeStartInclusive},
+     * walking backward from a known future occurrence when needed (e.g. backload from a past date).
+     */
+    public static LocalDate firstOccurrenceOnOrAfter(
+            LocalDate knownOccurrence,
+            RecurringFrequency frequency,
+            LocalDate anchorDate,
+            LocalDate rangeStartInclusive
+    ) {
+        if (knownOccurrence.isBefore(rangeStartInclusive)) {
+            LocalDate cursor = knownOccurrence;
+            while (cursor.isBefore(rangeStartInclusive)) {
+                LocalDate next = advance(cursor, frequency, anchorDate);
+                if (!next.isAfter(cursor)) {
+                    throw new IllegalStateException("Recurrence schedule did not advance");
+                }
+                cursor = next;
+            }
+            return cursor;
+        }
+
+        LocalDate cursor = knownOccurrence;
+        int guard = 0;
+        while (guard++ < 600) {
+            LocalDate previous = retreat(cursor, frequency, anchorDate);
+            if (previous.isBefore(rangeStartInclusive)) {
+                return cursor;
+            }
+            if (!previous.isBefore(cursor)) {
+                throw new IllegalStateException("Recurrence schedule did not retreat");
+            }
+            cursor = previous;
+        }
+        throw new IllegalStateException("Recurrence walk-back exceeded limit");
     }
 
     public static List<LocalDate> dueDatesUpTo(

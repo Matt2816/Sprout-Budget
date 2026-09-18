@@ -32,6 +32,7 @@ class RecurringRepository {
     required DateTime nextDate,
     required bool active,
     String? categoryId,
+    DateTime? backloadFrom,
   }) async {
     final response = await _client.post<Map<String, dynamic>>(
       '/api/v1/recurring',
@@ -45,6 +46,7 @@ class RecurringRepository {
         'active': active,
         if (categoryId != null && categoryId.isNotEmpty)
           'categoryId': categoryId,
+        if (backloadFrom != null) 'backloadFrom': _isoDate(backloadFrom),
       },
     );
     return RecurringItem.fromJson(response.data!);
@@ -59,6 +61,7 @@ class RecurringRepository {
     DateTime? nextDate,
     bool? active,
     String? categoryId,
+    DateTime? backloadFrom,
   }) async {
     final response = await _client.put<Map<String, dynamic>>(
       '/api/v1/recurring/$id',
@@ -70,6 +73,7 @@ class RecurringRepository {
         if (nextDate != null) 'nextDate': _isoDate(nextDate),
         if (active != null) 'active': active,
         if (categoryId != null) 'categoryId': categoryId,
+        if (backloadFrom != null) 'backloadFrom': _isoDate(backloadFrom),
       },
     );
     return RecurringItem.fromJson(response.data!);

@@ -13,7 +13,7 @@ public class SystemClockPort implements ClockPort {
     private final Clock clock;
 
     public SystemClockPort() {
-        this(Clock.systemUTC());
+        this(Clock.systemDefaultZone());
     }
 
     SystemClockPort(Clock clock) {

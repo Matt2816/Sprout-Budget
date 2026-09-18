@@ -26,7 +26,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.YearMonth;
@@ -74,20 +73,25 @@ public class RecurringController {
     }
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public RecurringResponse create(@Valid @RequestBody CreateRecurringRequest request) {
+    public ResponseEntity<RecurringResponse> create(@Valid @RequestBody CreateRecurringRequest request) {
         log.info("Creating recurring name={} type={}", request.name(), request.type());
-        RecurringTransaction created = manageRecurringUseCase.create(new CreateRecurringCommand(
-                request.type(),
-                request.name(),
-                request.amount(),
-                request.currency(),
-                request.frequency(),
-                request.nextDate(),
-                request.categoryId(),
-                request.active()
-        ));
-        return toResponse(created);
+        try {
+            RecurringTransaction created = manageRecurringUseCase.create(new CreateRecurringCommand(
+                    request.type(),
+                    request.name(),
+                    request.amount(),
+                    request.currency(),
+                    request.frequency(),
+                    request.nextDate(),
+                    request.categoryId(),
+                    request.active(),
+                    request.backloadFrom()
+            ));
+            return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
+        } catch (IllegalArgumentException ex) {
+            log.warn("Create recurring rejected reason={}", ex.getMessage());
+            return ResponseEntity.badRequest().build();
+        }
     }
 
     @PutMapping("/{id}")
@@ -104,7 +108,8 @@ public class RecurringController {
                     request.frequency(),
                     request.nextDate(),
                     request.categoryId(),
-                    request.active()
+                    request.active(),
+                    request.backloadFrom()
             ))
                     .map(recurring -> {
                         log.info("Updated recurring id={}", id);
