@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/api/api_errors.dart';
 import '../../core/api/transaction_repository.dart';
 import '../../core/auth/auth_controller.dart';
+import '../../core/routing/shell_tab_refresh_mixin.dart';
 import '../../core/theme/sprout_colors.dart';
 import '../../core/theme/sprout_fonts.dart';
 import '../../core/utils/money_format.dart';
@@ -26,7 +27,8 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen>
+    with ShellTabRefreshMixin {
   final _transactions = TransactionRepository();
   final _categories = CategoryRepository();
 
@@ -38,15 +40,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
   var _loadGeneration = 0;
 
   @override
+  int get shellTabIndex => 0;
+
+  @override
+  void onShellTabVisible() => _load(showLoading: false);
+
+  @override
   void initState() {
     super.initState();
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool showLoading = true}) async {
     final generation = ++_loadGeneration;
     setState(() {
-      _loading = true;
+      if (showLoading) _loading = true;
       _errorMessage = '';
     });
     try {

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_errors.dart';
 import '../../core/api/transaction_repository.dart';
+import '../../core/routing/shell_tab_refresh_mixin.dart';
 import '../../core/theme/sprout_colors.dart';
 import '../../core/theme/sprout_fonts.dart';
 import '../import/widgets/activity_add_sheet.dart';
@@ -22,7 +23,8 @@ class TransactionsScreen extends StatefulWidget {
   State<TransactionsScreen> createState() => _TransactionsScreenState();
 }
 
-class _TransactionsScreenState extends State<TransactionsScreen> {
+class _TransactionsScreenState extends State<TransactionsScreen>
+    with ShellTabRefreshMixin {
   final _repository = TransactionRepository();
   final _searchController = TextEditingController();
   final _scrollController = ScrollController();
@@ -37,6 +39,12 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   var _loadGeneration = 0;
 
   static const _pageSize = 50;
+
+  @override
+  int get shellTabIndex => 1;
+
+  @override
+  void onShellTabVisible() => _load(showLoading: false);
 
   @override
   void initState() {
@@ -69,10 +77,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     return '${now.year}-${now.month.toString().padLeft(2, '0')}';
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool showLoading = true}) async {
     final generation = ++_loadGeneration;
     setState(() {
-      _loading = true;
+      if (showLoading) _loading = true;
       _errorMessage = '';
       _nextCursor = null;
     });

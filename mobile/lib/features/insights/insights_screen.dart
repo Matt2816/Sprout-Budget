@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/api/api_errors.dart';
 import '../../core/api/category_repository.dart';
 import '../../core/api/insights_repository.dart';
+import '../../core/routing/shell_tab_refresh_mixin.dart';
 import '../../core/theme/sprout_colors.dart';
 import '../../core/theme/sprout_fonts.dart';
 import '../../core/utils/money_format.dart';
@@ -35,7 +36,8 @@ class InsightsScreen extends StatefulWidget {
   State<InsightsScreen> createState() => _InsightsScreenState();
 }
 
-class _InsightsScreenState extends State<InsightsScreen> {
+class _InsightsScreenState extends State<InsightsScreen>
+    with ShellTabRefreshMixin {
   final _repository = InsightsRepository();
   final _categories = CategoryRepository();
 
@@ -47,15 +49,21 @@ class _InsightsScreenState extends State<InsightsScreen> {
   var _loadGeneration = 0;
 
   @override
+  int get shellTabIndex => 2;
+
+  @override
+  void onShellTabVisible() => _load(showLoading: false);
+
+  @override
   void initState() {
     super.initState();
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool showLoading = true}) async {
     final generation = ++_loadGeneration;
     setState(() {
-      _loading = true;
+      if (showLoading) _loading = true;
       _errorMessage = '';
     });
     try {

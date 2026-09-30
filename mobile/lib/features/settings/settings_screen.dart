@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/auth/auth_controller.dart';
 import '../../core/api/recurring_repository.dart';
+import '../../core/routing/shell_tab_refresh_mixin.dart';
 import '../../core/theme/sprout_colors.dart';
 import '../../core/theme/sprout_fonts.dart';
 import '../../core/theme/theme_mode_controller.dart';
@@ -19,12 +20,19 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends State<SettingsScreen>
+    with ShellTabRefreshMixin {
   final _recurring = RecurringRepository();
 
   var _notifications = true;
   var _budgetAlerts = true;
   String _recurringSubtitle = 'Loading…';
+
+  @override
+  int get shellTabIndex => 4;
+
+  @override
+  void onShellTabVisible() => _loadRecurringSummary();
 
   @override
   void initState() {
