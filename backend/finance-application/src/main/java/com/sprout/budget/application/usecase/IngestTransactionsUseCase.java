@@ -76,7 +76,10 @@ public class IngestTransactionsUseCase {
     }
 
     public IngestTransactionResult ingest(IngestTransactionCommand command) {
-        TenantId tenantId = tenantContext.currentTenantId();
+        return ingestForTenant(tenantContext.currentTenantId(), command);
+    }
+
+    public IngestTransactionResult ingestForTenant(TenantId tenantId, IngestTransactionCommand command) {
 
         if (command.merchant() == null || command.merchant().isBlank()) {
             log.debug("Ingest skipped tenant={} reason=missing merchant", tenantId);
@@ -113,9 +116,15 @@ public class IngestTransactionsUseCase {
         }
 
         List<MerchantRule> rules = merchantRuleRepository.findActiveForTenant(tenantId);
-        CategoryId categoryId = command.explicitCategoryId() != null
-                ? command.explicitCategoryId()
-                : categorizationService.categorize(merchant, rules).orElse(null);
+        CategoryId categoryId;
+        if (command.explicitCategoryId() != null) {
+            if (categoryRepository.findById(tenantId, command.explicitCategoryId()).isEmpty()) {
+                throw new IllegalArgumentException("Category not found");
+            }
+            categoryId = command.explicitCategoryId();
+        } else {
+            categoryId = categorizationService.categorize(merchant, rules).orElse(null);
+        }
 
         ConfidenceLevel confidenceLevel = resolveConfidenceLevel(command, categoryId);
 
@@ -342,6 +351,10 @@ public class IngestTransactionsUseCase {
             );
             if (byExternal.isPresent()) {
                 return byExternal;
+            }
+            // Imports with an external id (CSV Reference / FITID) dedupe on that id only.
+            if (command.source() == TransactionSource.IMPORT) {
+                return Optional.empty();
             }
         }
 

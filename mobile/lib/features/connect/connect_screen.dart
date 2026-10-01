@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/auth/auth_controller.dart';
+import '../../core/routing/shell_tab_refresh_mixin.dart';
 import '../../core/theme/sprout_colors.dart';
 import '../../core/wallet_capture/wallet_capture_bridge.dart';
 import '../../core/theme/sprout_fonts.dart';
@@ -19,8 +20,20 @@ class ConnectScreen extends StatefulWidget {
   State<ConnectScreen> createState() => _ConnectScreenState();
 }
 
-class _ConnectScreenState extends State<ConnectScreen> {
+class _ConnectScreenState extends State<ConnectScreen>
+    with ShellTabRefreshMixin {
   ConnectionTab _tab = ConnectionTab.email;
+  var _shortcutsRefreshToken = 0;
+
+  @override
+  int get shellTabIndex => 3;
+
+  @override
+  void onShellTabVisible() {
+    if (_tab == ConnectionTab.shortcuts) {
+      setState(() => _shortcutsRefreshToken++);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +85,9 @@ class _ConnectScreenState extends State<ConnectScreen> {
                 'Bank linking opens Plaid when the adapter is wired.',
               ),
             ),
-            ConnectionTab.shortcuts => const _ShortcutsPanel(),
+            ConnectionTab.shortcuts => _ShortcutsPanel(
+              key: ValueKey(_shortcutsRefreshToken),
+            ),
             ConnectionTab.notifications => const _BridgePanel(
               title: 'Notifications',
               bridges: ConnectFixtures.notifications,
@@ -345,7 +360,7 @@ class _PlaidRow extends StatelessWidget {
 }
 
 class _ShortcutsPanel extends StatefulWidget {
-  const _ShortcutsPanel();
+  const _ShortcutsPanel({super.key});
 
   @override
   State<_ShortcutsPanel> createState() => _ShortcutsPanelState();

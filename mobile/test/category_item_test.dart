@@ -5,6 +5,25 @@ import 'package:sprout_mobile/shared/widgets/budget_bar.dart';
 import 'package:sprout_mobile/shared/widgets/sprout_palette_color.dart';
 
 void main() {
+  test('fromSummaryJson normalizes negative expense spend', () {
+    final item = CategoryItem.fromSummaryJson({
+      'id': 'cat-1',
+      'slug': 'coffee',
+      'name': 'Coffee',
+      'icon': 'coffee',
+      'color': '#795548',
+      'sortOrder': 15,
+      'system': true,
+      'monthlyBudget': 200,
+      'spentThisMonth': -114,
+      'remaining': 86,
+      'overAmount': null,
+      'budgetStatus': 'ok',
+    });
+
+    expect(item.spent, 114);
+  });
+
   test('fromSummaryJson parses spend and budget status', () {
     final item = CategoryItem.fromSummaryJson({
       'id': 'cat-1',

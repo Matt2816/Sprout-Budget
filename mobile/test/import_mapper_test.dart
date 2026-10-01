@@ -90,6 +90,35 @@ void main() {
       expect(mapped.single.transactionDate, '2026-04-15');
     });
 
+    test('falls back to credit when amount column is mapped to debit but empty', () {
+      final table = ParsedImportTable(
+        headers: const ['Date', 'Merchant', 'Debit', 'Credit', 'Description'],
+        rows: const [
+          ['01/15/2024', 'ACME CORP PAYROLL', '', '3447.53', 'Bi-weekly pay'],
+          ['01/16/2024', 'Whole Foods', '64.18', '', 'Groceries'],
+        ],
+        format: ImportFileFormat.csv,
+      );
+
+      final mapped = mapper.mapRows(
+        table: table,
+        columnMappings: {
+          ImportTargetField.date: 0,
+          ImportTargetField.merchant: 1,
+          ImportTargetField.amount: 2,
+          ImportTargetField.debit: 2,
+          ImportTargetField.credit: 3,
+          ImportTargetField.description: 4,
+        },
+        dateFormat: ImportDateFormat.mdy,
+        signConvention: SignConvention.debitsPositive,
+      );
+
+      expect(mapped.every((row) => row.isValid), isTrue);
+      expect(mapped.first.amount, 3447.53);
+      expect(mapped[1].amount, -64.18);
+    });
+
     test('serializes payload with IMPORT source fields', () {
       final payload = ImportTransactionPayload(
         merchant: 'Netflix',
@@ -100,6 +129,20 @@ void main() {
 
       expect(payload.toJson()['source'], 'IMPORT');
       expect(payload.toJson()['merchant'], 'Netflix');
+    });
+  });
+
+  group('BulkImportResult', () {
+    test('maps ProblemDetail error envelopes without type casts', () {
+      final result = BulkImportResult.fromJson({
+        'status': 500,
+        'title': 'Internal Server Error',
+        'detail': 'new row violates row-level security policy',
+      });
+
+      expect(result.isSuccess, isFalse);
+      expect(result.insertedCount, 0);
+      expect(result.errors.single.reason, contains('row-level security'));
     });
   });
 }

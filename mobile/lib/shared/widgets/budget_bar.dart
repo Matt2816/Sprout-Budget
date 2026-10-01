@@ -7,6 +7,47 @@ import '../../core/utils/money_format.dart';
 /// Budget bar fill state — `.budget-fill.ok|warn|over` in `css_components.css`.
 enum BudgetFillStatus { ok, warn, over }
 
+/// Horizontal budget progress track with a colored fill.
+class BudgetProgressTrack extends StatelessWidget {
+  const BudgetProgressTrack({
+    super.key,
+    required this.fraction,
+    required this.trackColor,
+    required this.fillColor,
+    this.height = 7,
+  });
+
+  final double fraction;
+  final Color trackColor;
+  final Color fillColor;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final clamped = fraction.clamp(0.0, 1.0);
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: SizedBox(
+        height: height,
+        width: double.infinity,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ColoredBox(color: trackColor),
+            FractionallySizedBox(
+              alignment: Alignment.centerLeft,
+              widthFactor: clamped,
+              heightFactor: 1,
+              child: ColoredBox(color: fillColor),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Single category budget progress row — matches `.budget-row` in
 /// `css_components.css`.
 class BudgetBar extends StatelessWidget {
@@ -15,25 +56,22 @@ class BudgetBar extends StatelessWidget {
     required this.name,
     required this.spent,
     required this.limit,
-    required this.status,
+    required this.fillColor,
     this.overAmount,
   });
 
   final String name;
   final double spent;
   final double limit;
-  final BudgetFillStatus status;
+  final Color fillColor;
   final double? overAmount;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.sproutColors;
-    final fraction = limit > 0 ? (spent / limit).clamp(0.0, 1.0) : 0.0;
-    final fillColor = switch (status) {
-      BudgetFillStatus.ok => colors.income,
-      BudgetFillStatus.warn => colors.gold,
-      BudgetFillStatus.over => colors.expense,
-    };
+    final spentAmount = spent.abs();
+    final fraction =
+        limit > 0 ? (spentAmount / limit).clamp(0.0, 1.0) : 0.0;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -54,7 +92,7 @@ class BudgetBar extends StatelessWidget {
                 ),
               ),
               Text(
-                formatBudgetProgress(spent, limit),
+                formatBudgetProgress(spentAmount, limit),
                 style: SproutFonts.mono(
                   fontSize: 11,
                   color: colors.inkSoft,
@@ -63,21 +101,10 @@ class BudgetBar extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: SizedBox(
-              height: 7,
-              child: ColoredBox(
-                color: colors.hair,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: FractionallySizedBox(
-                    widthFactor: fraction,
-                    child: ColoredBox(color: fillColor),
-                  ),
-                ),
-              ),
-            ),
+          BudgetProgressTrack(
+            fraction: fraction,
+            trackColor: colors.hair,
+            fillColor: fillColor,
           ),
           if (overAmount != null) ...[
             const SizedBox(height: 5),

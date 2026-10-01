@@ -51,27 +51,25 @@ class RecurringListItemData {
   final bool isActive;
 }
 
-/// Two-row recurring item — matches `.recurring-item` / `.recurring-top` /
-/// `.recurring-bottom` in `screens-dashboard-activity.html`:
+/// Recurring row with details on the left and amount/actions on the right.
 ///
-/// Row 1: icon · name · toggle
-/// Row 2 (indented past the icon): freq badge + meta text  ⟷  amount + next date
+/// The explicit edit and delete controls keep every action discoverable while
+/// the toggle remains available for quick pause/resume.
 class RecurringListTile extends StatelessWidget {
   const RecurringListTile({
     super.key,
     required this.data,
     this.onToggle,
-    this.onLongPress,
-    this.onTap,
+    this.onEdit,
+    this.onDelete,
   });
 
   final RecurringListItemData data;
   final ValueChanged<bool>? onToggle;
-  final VoidCallback? onLongPress;
-  final VoidCallback? onTap;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   static const double _iconSize = 36;
-  static const double _topRowGap = 10;
 
   @override
   Widget build(BuildContext context) {
@@ -81,65 +79,51 @@ class RecurringListTile extends StatelessWidget {
         ? colors.inkSoft
         : (data.amount >= 0 ? colors.income : colors.expense);
 
-    return GestureDetector(
-      onLongPress: onLongPress,
-      onTap: onTap,
-      child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 44),
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 96),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Column(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // .recurring-top
-            SizedBox(
-              height: 36,
-              child: Row(
-                children: [
-                  Container(
-                    width: _iconSize,
-                    height: _iconSize,
-                    decoration: BoxDecoration(
-                      color: muted ? colors.paper : data.iconBackground,
-                      borderRadius: BorderRadius.circular(10),
-                      border: muted ? Border.all(color: colors.hair) : null,
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      data.icon,
-                      size: 17,
-                      color: muted ? colors.inkSoft : data.iconForeground,
-                    ),
-                  ),
-                  const SizedBox(width: _topRowGap),
-                  Expanded(
-                    child: Text(
+            Container(
+              width: _iconSize,
+              height: _iconSize,
+              decoration: BoxDecoration(
+                color: muted ? colors.paper : data.iconBackground,
+                borderRadius: BorderRadius.circular(10),
+                border: muted ? Border.all(color: colors.hair) : null,
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                data.icon,
+                size: 17,
+                color: muted ? colors.inkSoft : data.iconForeground,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
                       data.name,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: SproutFonts.body(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: colors.ink,
-                        height: 1.25,
+                        height: 1.2,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: _topRowGap),
-                  SproutToggle(value: data.isActive, onChanged: onToggle),
-                ],
-              ),
-            ),
-            const SizedBox(height: 5),
-            // .recurring-bottom — indented past the icon column (36 + 10).
-            Padding(
-              padding: const EdgeInsets.only(left: _iconSize + _topRowGap),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: Wrap(
+                    const SizedBox(height: 4),
+                    Wrap(
                       spacing: 6,
+                      runSpacing: 3,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         FreqBadge(label: data.frequencyLabel),
@@ -153,38 +137,99 @@ class RecurringListTile extends StatelessWidget {
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(width: _topRowGap),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        formatSignedAmount(data.amount),
-                        style: SproutFonts.mono(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: amountColor,
-                          height: 1.2,
-                        ),
+                    const SizedBox(height: 12),
+                    Text(
+                      data.isActive ? data.nextLabel : 'Paused',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SproutFonts.body(
+                        fontSize: 10,
+                        color: colors.inkSoft,
+                        height: 1.2,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        data.nextLabel,
-                        style: SproutFonts.body(
-                          fontSize: 10,
-                          color: colors.inkSoft,
-                          height: 1.2,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  formatSignedAmount(data.amount),
+                  style: SproutFonts.mono(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: amountColor,
+                    height: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 15),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SproutToggle(value: data.isActive, onChanged: onToggle),
+                    const SizedBox(width: 7),
+                    _RecurringActionButton(
+                      icon: Icons.edit_outlined,
+                      color: colors.inkSoft,
+                      onTap: onEdit,
+                      tooltip: 'Edit recurring item',
+                    ),
+                    const SizedBox(width: 7),
+                    _RecurringActionButton(
+                      icon: Icons.delete_outline_rounded,
+                      color: colors.expense,
+                      onTap: onDelete,
+                      tooltip: 'Delete recurring item',
+                    ),
+                  ],
+                ),
+              ],
             ),
           ],
         ),
       ),
-    ),
+    );
+  }
+}
+
+class _RecurringActionButton extends StatelessWidget {
+  const _RecurringActionButton({
+    required this.icon,
+    required this.color,
+    required this.onTap,
+    required this.tooltip,
+  });
+
+  final IconData icon;
+  final Color color;
+  final VoidCallback? onTap;
+  final String tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.sproutColors;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: colors.card,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: colors.hair),
+          borderRadius: BorderRadius.circular(9),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            width: 36,
+            height: 36,
+            child: Icon(icon, size: 17, color: color),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -242,12 +287,10 @@ class RecurringCard extends StatelessWidget {
               onToggle: onToggleItem == null
                   ? null
                   : (value) => onToggleItem!(items[i].id, value),
-              onLongPress: onDeleteItem == null
+              onDelete: onDeleteItem == null
                   ? null
                   : () => onDeleteItem!(items[i].id),
-              onTap: onTapItem == null
-                  ? null
-                  : () => onTapItem!(items[i].id),
+              onEdit: onTapItem == null ? null : () => onTapItem!(items[i].id),
             ),
           ],
         ],

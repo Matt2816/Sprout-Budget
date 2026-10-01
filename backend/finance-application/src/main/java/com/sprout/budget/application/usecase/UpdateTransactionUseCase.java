@@ -2,6 +2,7 @@ package com.sprout.budget.application.usecase;
 
 import com.sprout.budget.application.command.UpdateTransactionCommand;
 import com.sprout.budget.application.config.CurrencyResolver;
+import com.sprout.budget.application.exception.ConflictException;
 import com.sprout.budget.application.port.TenantContextPort;
 import com.sprout.budget.domain.category.CategoryId;
 import com.sprout.budget.domain.merchant.MerchantRule;
@@ -35,6 +36,7 @@ public class UpdateTransactionUseCase {
     private final DedupeService dedupeService;
     private final MerchantCategorizationService categorizationService;
     private final CurrencyResolver currencyResolver;
+    private final LearnMerchantRuleUseCase learnMerchantRuleUseCase;
 
     public UpdateTransactionUseCase(
             TenantContextPort tenantContext,
@@ -44,7 +46,8 @@ public class UpdateTransactionUseCase {
             MerchantNormalizer merchantNormalizer,
             DedupeService dedupeService,
             MerchantCategorizationService categorizationService,
-            CurrencyResolver currencyResolver
+            CurrencyResolver currencyResolver,
+            LearnMerchantRuleUseCase learnMerchantRuleUseCase
     ) {
         this.tenantContext = tenantContext;
         this.transactionRepository = transactionRepository;
@@ -54,6 +57,7 @@ public class UpdateTransactionUseCase {
         this.dedupeService = dedupeService;
         this.categorizationService = categorizationService;
         this.currencyResolver = currencyResolver;
+        this.learnMerchantRuleUseCase = learnMerchantRuleUseCase;
     }
 
     public Optional<Transaction> update(String transactionId, UpdateTransactionCommand command) {
@@ -67,6 +71,7 @@ public class UpdateTransactionUseCase {
         }
 
         Transaction existing = existingOpt.get();
+        boolean wasUncategorized = existing.categoryId().isEmpty();
         String merchant = command.merchant() != null ? command.merchant() : existing.merchant().raw();
         Money money = resolveUpdatedAmount(command, existing.amount());
         var transactionDate = command.transactionDate() != null
@@ -118,6 +123,15 @@ public class UpdateTransactionUseCase {
                 location
         );
 
+        Optional<Transaction> fingerprintCollision = transactionRepository.findByDedupeFingerprint(
+                tenantId,
+                fingerprint
+        );
+        if (fingerprintCollision.isPresent()
+                && !fingerprintCollision.get().id().equals(existing.id())) {
+            throw new ConflictException("Transaction with identical details already exists");
+        }
+
         Optional<DedupeFingerprint> walletLegacy = dedupeService.walletLegacyFingerprint(
                 description,
                 merchant,
@@ -144,6 +158,16 @@ public class UpdateTransactionUseCase {
                 .build();
 
         Transaction saved = transactionRepository.save(updated);
+
+        if (command.explicitCategoryId() != null && wasUncategorized && categoryId != null) {
+            learnMerchantRuleUseCase.learnFromCategorization(
+                    tenantId,
+                    merchantName,
+                    categoryId,
+                    true
+            );
+        }
+
         log.info("Transaction updated tenant={} transactionId={}", tenantId, transactionId);
         return Optional.of(saved);
     }

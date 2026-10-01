@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../auth/auth_controller.dart';
 import '../../features/auth/cloud_auth_screen.dart';
+import '../../features/auth/password_reset_screen.dart';
 import '../../features/auth/self_host_connect_screen.dart';
 import '../../features/auth/welcome_screen.dart';
 import '../../features/categories/categories_screen.dart';
@@ -17,10 +18,14 @@ import '../../features/merchant_rules/models/merchant_rule.dart';
 import '../../features/recurring/recurring_form_screen.dart';
 import '../../features/recurring/recurring_screen.dart';
 import '../../features/recurring/models/recurring_item.dart';
-import '../../features/reports/reports_screen.dart';
+import '../../features/insights/category_insight_screen.dart';
+import '../../features/insights/merchant_insight_screen.dart';
+import '../../features/insights/insights_screen.dart';
+import '../../features/insights/insights_state.dart';
 import '../../features/settings/feedback_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/import/screens/import_wizard_screen.dart';
+import '../../features/transactions/review_queue_screen.dart';
 import '../../features/transactions/transaction_create_screen.dart';
 import '../../features/transactions/transaction_form_screen.dart';
 import '../../features/transactions/transactions_screen.dart';
@@ -57,6 +62,54 @@ class AppRouter {
         path: '/auth/self-host',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const SelfHostConnectScreen(),
+      ),
+      GoRoute(
+        path: '/auth/reset-password',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final selfHost = state.uri.queryParameters['selfHost'] == '1';
+          return PasswordResetScreen(selfHost: selfHost);
+        },
+      ),
+      GoRoute(
+        path: '/activity/review',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const ReviewQueueScreen(),
+      ),
+      GoRoute(
+        path: '/insights/category/:id',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final extra = state.extra;
+          CategoryItem category;
+          InsightsUiState rangeState;
+          if (extra is (InsightsUiState, CategoryItem)) {
+            rangeState = extra.$1;
+            category = extra.$2;
+          } else {
+            category = extra as CategoryItem;
+            rangeState = const InsightsUiState();
+          }
+          return CategoryInsightScreen(
+            category: category,
+            rangeState: rangeState,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/insights/merchant/:merchantKey',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final merchantKey = state.pathParameters['merchantKey']!;
+          final merchantName = Uri.decodeComponent(merchantKey);
+          final rangeState = state.extra is InsightsUiState
+              ? state.extra! as InsightsUiState
+              : const InsightsUiState();
+          return MerchantInsightScreen(
+            merchantName: merchantName,
+            rangeState: rangeState,
+          );
+        },
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -106,31 +159,12 @@ class AppRouter {
           StatefulShellBranch(
             routes: [
               GoRoute(
+                path: '/insights',
+                builder: (context, state) => const InsightsScreen(),
+              ),
+              GoRoute(
                 path: '/budgets',
-                builder: (context, state) => const ReportsScreen(),
-                routes: [
-                  GoRoute(
-                    path: 'recurring',
-                    parentNavigatorKey: _rootNavigatorKey,
-                    builder: (context, state) => const RecurringScreen(),
-                    routes: [
-                      GoRoute(
-                        path: 'new',
-                        parentNavigatorKey: _rootNavigatorKey,
-                        builder: (context, state) =>
-                            const RecurringFormScreen(),
-                      ),
-                      GoRoute(
-                        path: ':id/edit',
-                        parentNavigatorKey: _rootNavigatorKey,
-                        builder: (context, state) {
-                          final existing = state.extra as RecurringItem?;
-                          return RecurringFormScreen(existing: existing);
-                        },
-                      ),
-                    ],
-                  ),
-                ],
+                redirect: (context, state) => '/insights',
               ),
             ],
           ),
@@ -193,6 +227,27 @@ class AppRouter {
                         builder: (context, state) {
                           final existing = state.extra as MerchantRule?;
                           return MerchantRuleFormScreen(existing: existing);
+                        },
+                      ),
+                    ],
+                  ),
+                  GoRoute(
+                    path: 'recurring',
+                    parentNavigatorKey: _rootNavigatorKey,
+                    builder: (context, state) => const RecurringScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'new',
+                        parentNavigatorKey: _rootNavigatorKey,
+                        builder: (context, state) =>
+                            const RecurringFormScreen(),
+                      ),
+                      GoRoute(
+                        path: ':id/edit',
+                        parentNavigatorKey: _rootNavigatorKey,
+                        builder: (context, state) {
+                          final existing = state.extra as RecurringItem?;
+                          return RecurringFormScreen(existing: existing);
                         },
                       ),
                     ],

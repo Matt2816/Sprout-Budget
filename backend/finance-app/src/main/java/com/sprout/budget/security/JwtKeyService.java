@@ -35,6 +35,16 @@ public class JwtKeyService {
             loadFromConfig(authProperties.getJwt().getSigningKey());
             return;
         }
+        if (!authProperties.isAllowDbKeys()) {
+            throw new IllegalStateException(
+                    "JWT signing key not configured. Set SPROUT_JWT_SIGNING_KEY or "
+                            + "SPROUT_AUTH_ALLOW_DB_KEYS=true to permit DB-generated keys (not recommended for production)"
+            );
+        }
+        log.warn(
+                "SPROUT_AUTH_ALLOW_DB_KEYS=true: JWT keys will be loaded from or persisted to auth_secrets. "
+                        + "Prefer SPROUT_JWT_SIGNING_KEY (PEM or base64 private:public) for production."
+        );
         authSecretRepository.findById(SECRET_ID).ifPresentOrElse(this::loadFromStored, this::generateAndPersist);
     }
 

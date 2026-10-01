@@ -1,0 +1,1760 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sprout Budget — Insights</title>
+<style data-od-inline-asset="css/tokens.css">
+/* Sprout Budget — product token set
+   Source of truth: assets/Sprout-Budget.html ("Ledger" color system).
+   Paper-and-ink base; income/expense told apart by temperature (teal vs rust),
+   never red/green stoplight. Light + dark parity. */
+
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root{
+  --paper:#FAF7F1;
+  --card:#FFFFFF;
+  --ink:#211F1D;
+  --ink-soft:#6B6560;
+  --hair:#E5DFD5;
+  --navy:#2B3A55;
+  --navy-deep:#1C2740;
+  --income:#1E8A6E;
+  --income-tint:#E4F3EE;
+  --expense:#C1502E;
+  --expense-tint:#FBEAE3;
+  --gold:#D4A24C;
+  --gold-tint:#F3EEE0;
+  --plum:#6B4B6E;
+  --plum-tint:#EDEAF0;
+  --slate:#5C7285;
+  --slate-tint:#EAEEF1;
+  --shadow-phone:0 30px 60px -22px rgba(28,39,64,.38);
+  --shadow-card:0 12px 28px -18px rgba(33,31,29,.22);
+
+  --font-display:'Fraunces',serif;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+
+html[data-theme="dark"],
+[data-theme="dark"]{
+  --paper:#14161B;
+  --card:#1D2027;
+  --ink:#EDEAE3;
+  --ink-soft:#96908A;
+  --hair:#2B2E36;
+  --navy:#7C93C4;
+  --navy-deep:#0E1420;
+  --income:#3FC59A;
+  --income-tint:#12332A;
+  --expense:#E48064;
+  --expense-tint:#3B2019;
+  --gold:#E8B860;
+  --gold-tint:#39301A;
+  --plum:#B48CBB;
+  --plum-tint:#2E2534;
+  --slate:#94ACC4;
+  --slate-tint:#20262E;
+  --shadow-phone:0 30px 60px -22px rgba(0,0,0,.55);
+  --shadow-card:0 12px 28px -18px rgba(0,0,0,.4);
+  color:var(--ink);
+  background-color:var(--paper);
+}
+
+*{ box-sizing:border-box; margin:0; padding:0; }
+html{ transition:background .2s ease; }
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--font-body);
+  transition:background .2s ease, color .2s ease;
+}
+
+</style>
+<style data-od-inline-asset="css/phone-shell.css">
+/* Sprout Budget — shared iPhone frame + navigation chrome
+   Real device chrome: Dynamic Island, status bar, home indicator, 5-tab bar.
+   44px minimum hit targets on every interactive row. */
+
+.iphone{
+  width:320px; flex-shrink:0;
+  background:var(--navy-deep);
+  border-radius:54px;
+  padding:14px;
+  box-shadow:var(--shadow-phone);
+}
+.iphone-screen{
+  position:relative;
+  width:100%; height:676px;
+  background:var(--paper);
+  border-radius:40px;
+  overflow:hidden;
+  display:flex; flex-direction:column;
+}
+.dynamic-island{
+  position:absolute; top:12px; left:50%; transform:translateX(-50%);
+  width:96px; height:26px; background:#000; border-radius:16px; z-index:20;
+}
+.status-bar{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:16px 26px 2px; flex-shrink:0; position:relative; z-index:10;
+  font-family:var(--font-mono); font-size:13px; font-weight:600; color:var(--ink);
+}
+.status-bar .icons{ display:flex; align-items:center; gap:5px; }
+.status-bar.on-navy{ color:#fff; }
+
+.nav-bar{
+  display:flex; align-items:center; gap:10px; padding:6px 18px 12px; flex-shrink:0;
+}
+.nav-bar .back{
+  width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+  color:var(--ink); flex-shrink:0;
+}
+.nav-bar .title{ font-size:15px; font-weight:700; flex:1; color:var(--ink); }
+.nav-bar.on-navy .back,
+.nav-bar.on-navy .title{ color:#fff; }
+
+.screen-scroll{
+  flex:1; overflow-y:auto; padding:0 18px 10px;
+}
+.screen-scroll::-webkit-scrollbar{ display:none; }
+
+.home-indicator{
+  width:118px; height:5px; border-radius:3px; background:var(--ink); opacity:.28;
+  margin:8px auto 6px; flex-shrink:0;
+}
+
+.tab-bar{
+  display:flex; border-top:1px solid var(--hair); background:var(--card);
+  padding:8px 6px 6px; flex-shrink:0;
+}
+.tab-item{
+  flex:1; min-height:44px; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:3px; color:var(--ink-soft);
+}
+.tab-item svg{ width:21px; height:21px; }
+.tab-item span{ font-size:9.5px; font-weight:600; letter-spacing:.01em; }
+.tab-item.active{ color:var(--navy); }
+
+.phone-column{ display:flex; flex-direction:column; align-items:flex-start; }
+.phone-caption{
+  display:flex; align-items:center; gap:9px; margin-bottom:14px; height:24px;
+}
+.phone-caption .num{
+  width:24px; height:24px; border-radius:50%; background:var(--navy); color:#fff;
+  font-family:var(--font-mono); font-size:11px; font-weight:700;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.phone-caption .cap-title{ font-size:14px; font-weight:700; color:var(--ink); }
+.phone-caption .cap-sub{
+  font-family:var(--font-mono); font-size:9.5px; font-weight:600; letter-spacing:.04em;
+  text-transform:uppercase; color:var(--ink-soft); background:var(--hair); border-radius:5px;
+  padding:2px 7px;
+}
+
+</style>
+<style data-od-inline-asset="css/components.css">
+/* Sprout Budget — shared in-app component classes
+   Every color usage below is one of the six Core palette tokens
+   (paper/ink/navy/income/expense/gold/plum/slate + tints) from
+   assets/Sprout-Budget.html. No fintech red/green, no gradients. */
+
+/* ---------- page scaffold (board pages, not app UI) ---------- */
+.board-page{ padding:56px 40px 90px; }
+.board-wrap{ max-width:1720px; margin:0 auto; }
+.board-header{ max-width:760px; margin-bottom:8px; }
+.board-eyebrow{
+  font-family:var(--font-mono); font-size:12px; font-weight:600; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--ink-soft); margin-bottom:14px;
+  display:flex; align-items:center; gap:10px;
+}
+.board-eyebrow .dot{ width:6px; height:6px; border-radius:50%; background:var(--navy); }
+.board-header h1{
+  font-family:var(--font-display); font-weight:600; font-size:36px; line-height:1.1;
+  letter-spacing:-.01em; margin-bottom:12px;
+}
+.board-header p{ color:var(--ink-soft); font-size:15px; line-height:1.6; max-width:640px; }
+.board-nav{ display:flex; gap:8px; flex-wrap:wrap; margin-top:22px; }
+.board-nav a{
+  font-family:var(--font-mono); font-size:11.5px; font-weight:600; color:var(--ink-soft);
+  background:var(--card); border:1px solid var(--hair); border-radius:20px; padding:8px 14px;
+  text-decoration:none;
+}
+.board-nav a:hover{ border-color:var(--navy); color:var(--navy); }
+.board-row{ display:flex; gap:44px; flex-wrap:wrap; margin-top:48px; align-items:flex-start; }
+.board-footer{
+  margin-top:56px; padding-top:20px; border-top:1px solid var(--hair);
+  font-family:var(--font-mono); font-size:11px; color:var(--ink-soft);
+  display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; max-width:1720px;
+}
+
+/* ---------- generic type ---------- */
+.h-screen{ font-size:20px; font-weight:700; letter-spacing:-.01em; }
+.eyebrow-sm{
+  font-family:var(--font-mono); font-size:10px; font-weight:600; letter-spacing:.07em;
+  text-transform:uppercase; color:var(--ink-soft);
+}
+.body-soft{ font-size:12.5px; color:var(--ink-soft); line-height:1.5; }
+
+/* ---------- wordmark ---------- */
+.wordmark{ display:flex; align-items:center; gap:7px; }
+.wordmark .word{ font-family:var(--font-body); font-weight:700; font-size:16px; letter-spacing:-.02em; color:var(--ink); }
+.sprout-mark{ width:20px; height:20px; flex-shrink:0; }
+
+/* ---------- balance / summary ---------- */
+.balance-hero{ padding:14px 0 16px; }
+.balance-hero .lbl{ font-family:var(--font-mono); font-size:10px; letter-spacing:.08em; color:var(--ink-soft); }
+.balance-hero .amt{ font-family:var(--font-display); font-weight:600; font-size:32px; margin-top:4px; letter-spacing:-.01em; color:var(--ink); }
+
+.pill-row{ display:flex; gap:8px; margin-bottom:16px; }
+.pill{ flex:1; border-radius:12px; padding:11px 12px; }
+.pill.income{ background:var(--income-tint); color:var(--income); }
+.pill.expense{ background:var(--expense-tint); color:var(--expense); }
+.pill .lbl{ font-size:11px; opacity:.85; }
+.pill b{ display:block; font-family:var(--font-mono); font-weight:600; font-size:15px; margin-top:3px; }
+
+/* ---------- budget bars ---------- */
+.budget-row{ margin-bottom:12px; }
+.budget-row .top{ display:flex; justify-content:space-between; align-items:baseline; font-size:12.5px; margin-bottom:6px; }
+.budget-row .top .name{ font-weight:600; }
+.budget-row .top .val{ font-family:var(--font-mono); color:var(--ink-soft); font-size:11px; }
+.budget-track{ height:7px; border-radius:4px; background:var(--hair); overflow:hidden; }
+.budget-fill{ height:100%; border-radius:4px; }
+.budget-fill.ok{ background:var(--income); }
+.budget-fill.warn{ background:var(--gold); }
+.budget-fill.over{ background:var(--expense); }
+.budget-status{ font-size:10.5px; font-weight:600; margin-top:5px; }
+
+/* ---------- section heads ---------- */
+.section-head{ display:flex; justify-content:space-between; align-items:center; margin:16px 0 8px; }
+.section-head .t{ font-size:13px; font-weight:700; }
+.review-chip{
+  font-family:var(--font-mono); font-size:9.5px; font-weight:700; color:var(--navy);
+  background:var(--gold-tint); border:1px solid var(--gold); border-radius:20px; padding:3px 9px;
+}
+.link-sm{ font-size:12px; font-weight:600; color:var(--navy); }
+
+/* ---------- transaction rows ---------- */
+.tx-row{ display:flex; align-items:center; gap:11px; padding:11px 0; border-bottom:1px solid var(--hair); min-height:44px; }
+.tx-row:last-child{ border-bottom:none; }
+.tx-icon{ width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.tx-info{ flex:1; min-width:0; }
+.tx-name{ font-size:13px; font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tx-meta{ display:flex; align-items:center; gap:6px; margin-top:2px; }
+.tx-cat{ font-size:11px; color:var(--ink-soft); }
+.tx-source{
+  font-family:var(--font-mono); font-size:8px; font-weight:700; letter-spacing:.03em; text-transform:uppercase;
+  color:var(--ink-soft); background:var(--paper); border:1px solid var(--hair); border-radius:4px; padding:1.5px 5px;
+}
+.tx-amt{ font-family:var(--font-mono); font-size:13px; font-weight:600; flex-shrink:0; }
+
+/* ---------- filter / search toolbar ---------- */
+.search-box{
+  flex:1; min-width:0; display:flex; align-items:center; gap:8px; height:40px;
+  background:var(--card); border:1px solid var(--hair); border-radius:10px; padding:0 12px;
+}
+.search-box svg{ color:var(--ink-soft); flex-shrink:0; }
+.search-box input{ border:none; background:none; outline:none; font-family:var(--font-body); font-size:13px; width:100%; color:var(--ink); }
+.filter-row{ display:flex; gap:8px; overflow-x:auto; padding-bottom:2px; margin-top:10px; }
+.filter-row::-webkit-scrollbar{ display:none; }
+.filter-chip{
+  font-size:12px; font-weight:600; padding:9px 14px; border-radius:20px; border:1px solid var(--hair);
+  color:var(--ink-soft); white-space:nowrap; background:var(--card); flex-shrink:0; min-height:36px; display:flex; align-items:center;
+}
+.filter-chip.active{ background:var(--navy); border-color:var(--navy); color:#fff; }
+
+/* ---------- category tags ---------- */
+.cat-tag{ font-size:10.5px; font-weight:600; padding:3px 9px; border-radius:8px; white-space:nowrap; }
+
+/* ---------- bar chart ---------- */
+.chart-card{ background:var(--card); border:1px solid var(--hair); border-radius:16px; padding:20px; }
+.chart-card .chart-title{ font-family:var(--font-display); font-weight:600; font-size:15px; margin-bottom:2px; }
+.chart-card .chart-sub{ font-size:11.5px; color:var(--ink-soft); margin-bottom:18px; }
+.bar-chart{ display:flex; align-items:flex-end; gap:10px; height:130px; padding-bottom:8px; border-bottom:1px solid var(--hair); }
+.bar-group{ flex:1; display:flex; flex-direction:column-reverse; gap:2px; height:100%; min-height:0; }
+.bar{ width:100%; border-radius:3px 3px 1px 1px; }
+.bar-labels{ display:flex; gap:10px; margin-top:8px; }
+.bar-labels span{ flex:1; text-align:center; font-size:10px; color:var(--ink-soft); font-family:var(--font-mono); }
+/* dense 12-month chart — matches selected date range, not a fixed 6-bar window */
+.bar-chart--12{ gap:3px; height:152px; align-items:flex-end; }
+.bar-column{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:stretch; height:100%; justify-content:flex-end; }
+.bar-column .bar-val{
+  font-family:var(--font-mono); font-size:7px; font-weight:600; color:var(--ink-soft);
+  text-align:center; margin-bottom:4px; line-height:1; white-space:nowrap;
+}
+.bar-chart--12 .bar-group{ flex:1; min-height:0; }
+.bar-labels--12{ gap:3px; }
+.bar-labels--12 span{ font-size:7px; letter-spacing:-.02em; padding:0 1px; }
+.bar-chart--single .bar-group{ justify-content:flex-end; }
+.bar-chart--single .bar{ border-radius:2px 2px 1px 1px; min-height:4px; }
+/* Monthly breakdown list — replaces cramped 12-column vertical bars on mobile */
+.month-breakdown-scroll{
+  max-height:208px; overflow-y:auto; margin:0 -4px; padding:0 4px 2px;
+  -webkit-overflow-scrolling:touch;
+}
+.month-breakdown{ display:flex; flex-direction:column; gap:0; }
+.month-row{
+  display:grid; grid-template-columns:46px 1fr minmax(52px,auto);
+  align-items:center; gap:8px; min-height:32px; padding:5px 0;
+  border-bottom:1px solid var(--hair);
+}
+.month-row:last-child{ border-bottom:none; }
+.month-label{
+  font-size:10.5px; font-weight:600; color:var(--ink-soft); white-space:nowrap;
+}
+.month-amt{
+  font-family:var(--font-mono); font-size:11px; font-weight:600; color:var(--ink);
+  text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums;
+}
+.month-bar-track{
+  height:8px; background:var(--hair); border-radius:4px; overflow:hidden; min-width:0;
+}
+.month-bar-fill{ display:block; height:100%; border-radius:4px; min-width:2px; }
+.month-bar-stacked{
+  display:flex; height:8px; border-radius:4px; overflow:hidden; background:var(--hair); min-width:0;
+}
+/* Dual-line trend — spend vs saved on Insights lenses */
+.trend-chart-wrap{ margin:0 -2px 4px; }
+.trend-chart{ width:100%; height:auto; display:block; }
+.trend-chart .trend-grid line{ stroke:var(--hair); stroke-width:1; }
+.trend-chart .trend-area-spend{ fill:var(--expense); opacity:.08; }
+.trend-chart .trend-area-saved{ fill:var(--income); opacity:.1; }
+.trend-chart .trend-line-spend{
+  fill:none; stroke:var(--expense); stroke-width:2.25; stroke-linecap:round; stroke-linejoin:round;
+}
+.trend-chart .trend-line-saved{
+  fill:none; stroke:var(--income); stroke-width:2.25; stroke-linecap:round; stroke-linejoin:round;
+}
+.trend-chart .trend-dot-spend{ fill:var(--card); stroke:var(--expense); stroke-width:2; }
+.trend-chart .trend-dot-saved{ fill:var(--card); stroke:var(--income); stroke-width:2; }
+.trend-x-labels{
+  display:flex; justify-content:space-between; padding:0 2px; margin-top:6px;
+  font-family:var(--font-mono); font-size:9px; color:var(--ink-soft);
+}
+.trend-legend{
+  display:flex; flex-wrap:wrap; gap:14px 18px; margin-top:12px; padding-top:12px;
+  border-top:1px solid var(--hair);
+}
+.trend-legend-item{
+  display:flex; align-items:center; gap:8px; font-size:11px; color:var(--ink-soft);
+}
+.trend-legend-item strong{
+  font-family:var(--font-mono); font-size:11px; font-weight:600; color:var(--ink);
+}
+.trend-swatch{ width:18px; height:3px; border-radius:2px; flex-shrink:0; }
+.trend-swatch--spend{ background:var(--expense); }
+.trend-swatch--saved{ background:var(--income); }
+.trend-swatch--category{ background:var(--gold); }
+/* Single-series category trend on category detail */
+.trend-chart .trend-area-category{ fill:var(--gold); opacity:.12; }
+.trend-chart .trend-line-category{
+  fill:none; stroke:var(--gold); stroke-width:2.25; stroke-linecap:round; stroke-linejoin:round;
+}
+.trend-chart .trend-dot-category{ fill:var(--card); stroke:var(--gold); stroke-width:2; }
+.trend-chart .trend-dot-category--peak{ fill:var(--gold); stroke:var(--card); stroke-width:2; }
+.category-trend-peak{
+  font-family:var(--font-mono); font-size:9px; font-weight:600; fill:var(--gold);
+}
+.spend-trend-peak{
+  font-family:var(--font-mono); font-size:9px; font-weight:600; fill:var(--expense);
+}
+.trend-chart .trend-dot-spend--peak{ fill:var(--expense); stroke:var(--card); stroke-width:2; }
+.board-section-head{
+  flex:1 1 100%; width:100%; margin-top:56px; padding-top:32px;
+  border-top:1px solid var(--hair);
+}
+.board-section-head h2{
+  font-family:var(--font-display); font-size:22px; font-weight:700; color:var(--ink); margin:0 0 6px;
+}
+.board-section-head p{ font-size:13px; color:var(--ink-soft); margin:0; max-width:640px; line-height:1.45; }
+.board-row--compare{ margin-top:24px; gap:32px; }
+.board-row--compare .phone-column{ flex:0 0 auto; }
+.compare-badge{
+  display:inline-block; font-family:var(--font-mono); font-size:9px; font-weight:600;
+  letter-spacing:.04em; text-transform:uppercase; padding:3px 8px; border-radius:6px;
+  background:var(--slate-tint); color:var(--slate); margin-left:8px; vertical-align:middle;
+}
+.compare-badge--alt{ background:var(--gold-tint); color:var(--gold); }
+.month-seg{ display:block; height:100%; min-width:1px; }
+.month-seg:first-child{ border-radius:4px 0 0 4px; }
+.month-seg:last-child{ border-radius:0 4px 4px 0; }
+.month-summary{
+  font-size:10.5px; color:var(--ink-soft); margin-bottom:10px; line-height:1.35;
+}
+.month-summary strong{ color:var(--ink); font-weight:600; }
+.category-chart{ margin-top:14px; padding-top:12px; border-top:1px solid var(--hair); }
+.category-chart-sub{ font-size:10px; color:var(--ink-soft); margin-bottom:10px; }
+.chart-legend-row{ display:flex; gap:14px; margin-top:16px; flex-wrap:wrap; }
+.legend-item{ display:flex; align-items:center; gap:7px; font-size:11px; color:var(--ink-soft); }
+.dot{ width:9px; height:9px; border-radius:3px; flex-shrink:0; }
+
+/* ---------- recurring (stacked card — icon + 3-row body, fits 320px with actions) ---------- */
+.recurring-card{
+  background:var(--card); border:1px solid var(--hair); border-radius:14px;
+  overflow:hidden; margin-bottom:14px;
+}
+.recurring-card:last-child{ margin-bottom:0; }
+.recurring-item{
+  display:flex; align-items:flex-start; gap:10px;
+  padding:12px 16px; border-bottom:1px solid var(--hair);
+}
+.recurring-item:last-child{ border-bottom:none; }
+.recurring-icon{
+  width:36px; height:36px; border-radius:10px;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  margin-top:1px;
+}
+.recurring-body{
+  flex:1; min-width:0;
+  display:flex; flex-direction:column; gap:4px;
+}
+.recurring-head{
+  display:flex; align-items:flex-start; justify-content:space-between; gap:8px;
+}
+.recurring-name{
+  flex:1; min-width:0;
+  font-size:13px; font-weight:600; color:var(--ink); line-height:1.25;
+}
+.recurring-amt{
+  flex-shrink:0;
+  font-family:var(--font-mono); font-size:13px; font-weight:600;
+  white-space:nowrap; line-height:1.25;
+}
+.recurring-meta{
+  font-size:10.5px; color:var(--ink-soft);
+  display:flex; gap:6px; align-items:center; flex-wrap:wrap; line-height:1.3;
+}
+.recurring-meta .meta-text{ line-height:1.3; }
+.freq-badge{
+  background:var(--paper); border:1px solid var(--hair); border-radius:5px;
+  padding:1.5px 6px; font-family:var(--font-mono); font-size:9px; flex-shrink:0;
+}
+.recurring-foot{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  margin-top:2px;
+}
+.recurring-next{
+  font-size:10px; color:var(--ink-soft);
+  white-space:nowrap; line-height:1.2;
+}
+.recurring-controls{
+  display:flex; align-items:center; gap:6px; flex-shrink:0;
+}
+.recurring-controls .toggle{ flex-shrink:0; }
+.recurring-actions{ display:flex; gap:6px; flex-shrink:0; }
+
+/* ---------- token swatches (dark-mode reference) ---------- */
+.token-swatch{
+  border-radius:9px; padding:10px 8px; font-family:var(--font-mono); font-size:8.5px; line-height:1.2;
+}
+.token-swatch.neutral{ background:var(--paper); border:1px solid var(--hair); color:var(--ink); }
+.token-swatch.surface{ background:var(--card); border:1px solid var(--hair); color:var(--ink); }
+.token-swatch.hairline{ background:var(--hair); color:var(--ink); }
+.token-swatch.solid{ color:#fff; }
+.token-swatch.solid.gold{ color:#1a1408; }
+
+/* ---------- toggle ---------- */
+.toggle{ width:42px; height:25px; border-radius:20px; background:var(--hair); position:relative; flex-shrink:0; }
+.toggle.on{ background:var(--navy); }
+.toggle::after{ content:''; position:absolute; top:2.5px; left:2.5px; width:20px; height:20px; background:#fff; border-radius:50%; box-shadow:0 1px 3px rgba(0,0,0,.2); }
+.toggle.on::after{ left:19.5px; }
+
+/* ---------- settings ---------- */
+.settings-card{ background:var(--card); border:1px solid var(--hair); border-radius:14px; overflow:hidden; margin-bottom:14px; }
+.settings-section-label{ font-family:var(--font-mono); font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); font-weight:600; padding:13px 16px 7px; }
+.settings-row{ display:flex; align-items:center; gap:12px; padding:13px 16px; border-bottom:1px solid var(--hair); min-height:44px; }
+.settings-row:last-child{ border-bottom:none; }
+.settings-icon{ width:32px; height:32px; border-radius:9px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.settings-label{ flex:1; font-size:13px; font-weight:500; }
+.settings-row--stacked{ align-items:center; }
+.settings-label-block{ flex:1; min-width:0; }
+.settings-sublabel{ font-size:11px; color:var(--ink-soft); margin-top:2px; line-height:1.35; }
+.settings-value{ font-size:11.5px; color:var(--ink-soft); }
+.chevron{ color:var(--ink-soft); flex-shrink:0; }
+.mode-banner{
+  display:flex; align-items:center; gap:11px; background:var(--income-tint); border:1px solid var(--income);
+  border-radius:12px; padding:12px 14px; margin-bottom:16px;
+}
+.mode-banner .ico{ width:30px; height:30px; border-radius:9px; background:var(--income); color:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.mode-banner .txt{ font-size:11.5px; line-height:1.4; color:var(--ink); }
+.mode-banner.self-host{ background:var(--slate-tint); border-color:var(--slate); }
+.mode-banner.self-host .ico{ background:var(--slate); }
+
+/* ---------- forms ---------- */
+.field{ margin-bottom:16px; }
+.field-label{ font-size:11px; font-weight:600; color:var(--ink-soft); margin-bottom:7px; display:block; }
+.field-input{
+  width:100%; border:1px solid var(--hair); background:var(--paper); border-radius:10px;
+  padding:12px 13px; font-family:var(--font-body); font-size:13.5px; color:var(--ink); min-height:44px;
+}
+.field-input.amount{ font-family:var(--font-mono); font-size:19px; font-weight:600; padding:13px; }
+.field-hint{ font-size:10.5px; color:var(--ink-soft); margin-top:6px; line-height:1.4; }
+
+.segmented{ display:flex; background:var(--paper); border:1px solid var(--hair); border-radius:11px; padding:3px; }
+.segment{ flex:1; text-align:center; padding:10px; border-radius:8px; font-size:12.5px; font-weight:600; color:var(--ink-soft); min-height:38px; display:flex; align-items:center; justify-content:center; }
+.segment.active.income{ background:var(--income-tint); color:var(--income); }
+.segment.active.expense{ background:var(--expense-tint); color:var(--expense); }
+.segment.active.plain{ background:var(--card); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.08); }
+
+.chip-select-row{ display:flex; flex-wrap:wrap; gap:8px; }
+.chip-option{ font-size:12px; padding:9px 13px; border-radius:20px; border:1px solid var(--hair); color:var(--ink-soft); font-weight:500; min-height:36px; display:flex; align-items:center; }
+.chip-option.selected{ background:var(--navy); border-color:var(--navy); color:#fff; }
+
+.form-actions{ display:flex; gap:10px; margin-top:22px; }
+.btn{ flex:1; text-align:center; padding:13px; border-radius:11px; font-size:13.5px; font-weight:600; border:none; min-height:44px; display:flex; align-items:center; justify-content:center; }
+.btn-primary{ background:var(--navy); color:#fff; }
+.btn-secondary{ background:var(--paper); color:var(--ink); border:1px solid var(--hair); }
+.btn-danger-solid{ background:var(--expense); color:#fff; }
+.delete-link{ display:flex; align-items:center; justify-content:center; gap:7px; margin-top:14px; font-size:12.5px; font-weight:600; color:var(--expense); padding:12px; min-height:44px; }
+
+/* ---------- swipe row ---------- */
+.swipe-demo{ background:var(--card); border:1px solid var(--hair); border-radius:14px; overflow:hidden; }
+.swipe-row{ display:flex; align-items:stretch; min-height:64px; }
+.swipe-content{ flex:1; display:flex; align-items:center; gap:11px; padding:14px 16px; background:var(--card); }
+.swipe-actions{ display:flex; }
+.swipe-action{ width:58px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:10.5px; font-weight:600; flex-direction:column; gap:4px; }
+.swipe-action.edit{ background:var(--slate); }
+.swipe-action.delete{ background:var(--expense); }
+
+/* ---------- modal ---------- */
+.modal-backdrop{ background:rgba(20,17,14,.5); border-radius:24px; padding:0; display:flex; align-items:center; justify-content:center; height:100%; }
+html[data-theme="dark"] .modal-backdrop{ background:rgba(0,0,0,.65); }
+.modal-card{ background:var(--card); border-radius:18px; padding:24px; max-width:270px; width:100%; box-shadow:0 20px 50px -12px rgba(0,0,0,.35); text-align:center; }
+.modal-icon{ width:48px; height:48px; border-radius:50%; background:var(--expense-tint); color:var(--expense); display:flex; align-items:center; justify-content:center; margin:0 auto 14px; }
+.modal-title{ font-family:var(--font-display); font-weight:600; font-size:17px; margin-bottom:8px; }
+.modal-body{ font-size:12.5px; color:var(--ink-soft); line-height:1.5; margin-bottom:20px; }
+.modal-actions{ display:flex; gap:9px; }
+
+/* ---------- action chooser sheet ---------- */
+.action-sheet-wrap{
+  position:absolute; inset:0; z-index:15;
+  display:flex; flex-direction:column; justify-content:flex-end;
+}
+.action-sheet-scrim{ position:absolute; inset:0; background:rgba(20,17,14,.42); }
+.action-sheet{
+  position:relative; z-index:1;
+  background:var(--card);
+  border-top:1px solid var(--hair);
+  border-radius:18px 18px 0 0;
+  padding:10px 0 16px;
+  box-shadow:0 -12px 30px -14px rgba(28,39,64,.22);
+}
+.action-sheet-handle{
+  width:36px; height:4px; border-radius:3px; background:var(--hair);
+  margin:0 auto 14px;
+}
+.action-sheet-options{
+  display:flex; flex-direction:column; gap:10px;
+  padding:0 20px;
+}
+.action-sheet-option{
+  display:flex; align-items:center; gap:12px;
+  width:100%; min-height:44px;
+  padding:12px 14px;
+  border-radius:12px;
+  border:1px solid var(--hair);
+  background:var(--card);
+}
+.action-sheet-option.primary{
+  border-color:var(--navy);
+  box-shadow:0 0 0 1px var(--navy);
+}
+.action-sheet-option .opt-icon{
+  width:36px; height:36px; border-radius:10px;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  background:var(--slate-tint); color:var(--slate);
+}
+.action-sheet-option.primary .opt-icon{
+  background:var(--navy); color:#fff;
+}
+.action-sheet-option .opt-body{ flex:1; min-width:0; }
+.action-sheet-option .opt-title{ font-size:14px; font-weight:600; color:var(--ink); }
+.action-sheet-option .opt-sub{ font-size:11px; color:var(--ink-soft); margin-top:2px; }
+.action-sheet-option .opt-chev{ color:var(--slate); flex-shrink:0; }
+.action-sheet-option.primary .opt-chev{ color:var(--navy); }
+
+/* ---------- toasts ---------- */
+.toast-stage{
+  position:relative; display:flex; flex-direction:column; justify-content:flex-end; gap:9px;
+  padding:14px; flex:1; overflow:hidden;
+}
+.toast{ display:flex; align-items:center; gap:10px; background:var(--card); border-radius:12px; padding:12px 13px; box-shadow:0 12px 26px -10px rgba(0,0,0,.3); }
+.toast-icon{ width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; color:#fff; }
+.toast-icon.success{ background:var(--income); }
+.toast-icon.error{ background:var(--expense); }
+.toast-icon.info{ background:var(--navy); }
+.toast-text{ flex:1; min-width:0; }
+.toast-title{ font-size:12px; font-weight:600; color:var(--ink); }
+.toast-sub{ font-size:10.5px; color:var(--ink-soft); margin-top:1px; }
+.toast-action{ font-size:11.5px; font-weight:700; color:var(--navy); white-space:nowrap; }
+
+/* ---------- category management ---------- */
+.category-row{ display:flex; align-items:center; gap:12px; padding:13px 0; border-bottom:1px solid var(--hair); min-height:44px; }
+.category-row:last-child{ border-bottom:none; }
+.category-icon{ width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; color:#fff; }
+.category-info{ flex:1; min-width:0; }
+.category-name{ font-size:13px; font-weight:600; }
+.category-budget-line{ display:flex; justify-content:space-between; font-size:10.5px; color:var(--ink-soft); margin-top:2px; font-family:var(--font-mono); }
+.category-status{ font-size:10px; font-weight:600; margin-top:5px; }
+.category-actions{ display:flex; gap:6px; flex-shrink:0; }
+.icon-btn{ width:36px; height:36px; border-radius:9px; display:flex; align-items:center; justify-content:center; color:var(--ink-soft); border:1px solid var(--hair); background:var(--card); flex-shrink:0; }
+.color-picker-row{ display:flex; gap:10px; flex-wrap:wrap; }
+.color-swatch-pick{ width:32px; height:32px; border-radius:50%; border:2px solid transparent; position:relative; }
+.color-swatch-pick.selected{ border-color:var(--ink); }
+.color-swatch-pick.selected::after{ content:''; position:absolute; inset:0; border-radius:50%; border:2px solid var(--card); }
+.icon-picker-row{ display:flex; gap:8px; flex-wrap:wrap; }
+.icon-pick{ width:38px; height:38px; border-radius:10px; background:var(--paper); border:1px solid var(--hair); display:flex; align-items:center; justify-content:center; color:var(--ink-soft); flex-shrink:0; }
+.icon-pick.selected{ background:var(--navy); color:#fff; border-color:var(--navy); }
+.nav-add-btn{
+  width:34px; height:34px; border-radius:10px; background:var(--navy); color:#fff;
+  display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:600; flex-shrink:0;
+}
+.nav-form-bar{ display:flex; align-items:center; padding:6px 18px 12px; flex-shrink:0; gap:8px; }
+.nav-form-bar .side{ font-size:15px; font-weight:600; flex:1; min-width:0; }
+.nav-form-bar .side.cancel{ color:var(--ink-soft); }
+.nav-form-bar .side.save{ color:var(--navy); text-align:right; }
+.nav-form-bar .center{ font-size:15px; font-weight:700; flex:2; text-align:center; color:var(--ink); }
+.access-callout{
+  display:flex; align-items:center; gap:8px; background:var(--navy-tint, var(--slate-tint));
+  border:1px solid var(--hair); border-radius:10px; padding:10px 12px; margin-bottom:12px;
+  font-size:11px; color:var(--ink-soft); line-height:1.4;
+}
+.access-callout b{ color:var(--navy); font-weight:700; }
+
+/* ---------- merchant rules ---------- */
+.suggestion-banner{ display:flex; align-items:flex-start; gap:12px; background:var(--gold-tint); border:1px solid var(--gold); border-radius:13px; padding:14px; margin-bottom:14px; }
+.suggestion-icon{ width:32px; height:32px; border-radius:9px; background:var(--gold); color:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.suggestion-text{ flex:1; font-size:12px; line-height:1.45; }
+.suggestion-text b{ font-weight:700; }
+.suggestion-actions{ display:flex; gap:8px; margin-top:10px; }
+.suggestion-btn{ font-size:11.5px; font-weight:600; padding:9px 13px; border-radius:9px; min-height:36px; display:flex; align-items:center; }
+.suggestion-btn.accept{ background:var(--navy); color:#fff; }
+.suggestion-btn.dismiss{ background:var(--card); color:var(--ink-soft); border:1px solid var(--hair); }
+.rule-group-label{ font-family:var(--font-mono); font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); font-weight:600; margin:18px 0 8px; }
+.rule-row{ display:flex; align-items:center; gap:10px; padding:12px 0; border-bottom:1px solid var(--hair); flex-wrap:wrap; min-height:44px; }
+.rule-row:last-child{ border-bottom:none; }
+.rule-merchant{ flex:1; min-width:120px; }
+.rule-merchant-name{ font-size:12.5px; font-weight:600; }
+.rule-merchant-match{ font-size:10px; color:var(--ink-soft); margin-top:2px; font-family:var(--font-mono); }
+.source-badge{ font-size:9px; font-weight:700; padding:3px 7px; border-radius:6px; text-transform:uppercase; letter-spacing:.03em; white-space:nowrap; }
+.source-badge.auto{ background:var(--slate-tint); color:var(--slate); }
+.source-badge.manual{ background:var(--navy); color:#fff; }
+
+/* ---------- review queue (uncategorized transactions) ---------- */
+.review-queue-intro{
+  font-size:12px; color:var(--ink-soft); line-height:1.45; margin-bottom:14px;
+}
+.review-queue-intro b{ color:var(--ink); font-weight:600; }
+.review-progress{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  margin-bottom:14px; font-family:var(--font-mono); font-size:10px; color:var(--ink-soft);
+}
+.review-progress-bar{
+  flex:1; height:5px; border-radius:3px; background:var(--hair); overflow:hidden;
+}
+.review-progress-fill{ height:100%; border-radius:3px; background:var(--income); }
+.review-card{
+  background:var(--card); border:1px solid var(--hair); border-radius:14px;
+  padding:14px; margin-bottom:10px;
+}
+.review-card.focused{ border-color:var(--gold); box-shadow:0 0 0 3px var(--gold-tint); }
+.review-card-head{
+  display:flex; align-items:flex-start; gap:11px; margin-bottom:12px;
+}
+.review-card-head .tx-icon{ margin-top:1px; }
+.review-card-main{ flex:1; min-width:0; }
+.review-card-amt{
+  font-family:var(--font-mono); font-size:13px; font-weight:600; flex-shrink:0; text-align:right;
+}
+.review-card-date{
+  font-family:var(--font-mono); font-size:10px; color:var(--ink-soft); margin-top:2px;
+}
+.review-card-label{
+  font-size:10.5px; font-weight:600; color:var(--ink-soft); margin-bottom:8px;
+}
+.review-stepper{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  margin-bottom:12px; padding:0 2px; flex-shrink:0;
+}
+.review-step-btn{
+  display:flex; align-items:center; gap:4px; font-size:12px; font-weight:600;
+  color:var(--navy); min-height:36px; padding:0 4px; flex-shrink:0;
+}
+.review-step-btn.disabled{ color:var(--ink-soft); opacity:.45; pointer-events:none; }
+.review-step-btn svg{ flex-shrink:0; }
+.review-step-count{
+  font-family:var(--font-mono); font-size:11px; font-weight:600; color:var(--ink-soft);
+  text-align:center; flex:1;
+}
+.review-focus-tx{
+  background:var(--card); border:1px solid var(--hair); border-radius:16px;
+  padding:16px; margin-bottom:14px; flex-shrink:0;
+}
+.review-focus-tx .tx-name{ font-size:17px; font-weight:700; margin-bottom:4px; }
+.review-focus-tx .tx-meta{ margin-bottom:10px; }
+.review-focus-amt{
+  font-family:var(--font-mono); font-size:22px; font-weight:700; line-height:1.1;
+}
+.review-cat-section-label{
+  font-size:10.5px; font-weight:600; color:var(--ink-soft); text-transform:uppercase;
+  letter-spacing:.04em; margin-bottom:8px; flex-shrink:0;
+}
+.review-screen{
+  display:flex; flex-direction:column; overflow:hidden; padding-bottom:0;
+}
+.review-cat-scroll{
+  flex:1; min-height:0; overflow-y:auto; margin-bottom:6px;
+  -webkit-overflow-scrolling:touch;
+  background:var(--card); border:1px solid var(--hair); border-radius:14px;
+}
+.review-cat-scroll::-webkit-scrollbar{ display:none; }
+.review-cat-list{
+  display:flex; flex-direction:column; gap:0;
+  margin-bottom:0;
+}
+.review-cat-list .category-pick-row{
+  padding:12px 14px; border-bottom:1px solid var(--hair);
+}
+.review-cat-list .category-pick-row:last-child{ border-bottom:none; }
+.review-cat-list .category-pick-row.suggested{
+  background:var(--gold-tint);
+}
+.review-cat-list .category-pick-row.suggested .category-pick-name::after{
+  content:"Suggested"; font-size:9px; font-weight:700; color:var(--gold);
+  margin-left:8px; padding:2px 6px; border-radius:4px;
+  background:rgba(212,162,76,.18); vertical-align:middle;
+}
+.review-cat-list .category-pick-row:active,
+.review-cat-list .category-pick-row.tap-hint{
+  background:var(--slate-tint);
+}
+.review-queue-footer{
+  display:flex; align-items:center; justify-content:center; gap:10px;
+  padding:10px 0 6px; flex-shrink:0; border-top:1px solid var(--hair); margin-top:auto;
+}
+.review-card-actions{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+}
+.review-skip{
+  font-size:12px; font-weight:600; color:var(--ink-soft); min-height:36px;
+  display:flex; align-items:center;
+}
+.review-save-btn{
+  width:100%; min-height:48px; border-radius:12px; background:var(--navy); color:#fff;
+  font-size:14px; font-weight:700; display:flex; align-items:center; justify-content:center;
+  margin-top:4px; flex-shrink:0;
+}
+.review-save-btn.disabled{
+  background:var(--hair); color:var(--ink-soft);
+}
+.category-picker-list{ display:flex; flex-direction:column; gap:0; }
+.category-pick-row{
+  display:flex; align-items:center; gap:12px; padding:13px 0; border-bottom:1px solid var(--hair);
+  min-height:48px;
+}
+.category-pick-row:last-child{ border-bottom:none; }
+.category-pick-row.selected .category-pick-name{ color:var(--navy); font-weight:700; }
+.category-pick-dot{ width:12px; height:12px; border-radius:4px; flex-shrink:0; }
+.category-pick-name{ flex:1; font-size:14px; font-weight:600; color:var(--ink); }
+.category-pick-check{
+  width:22px; height:22px; border-radius:50%; border:2px solid var(--hair); flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+}
+.category-pick-row.selected .category-pick-check{
+  background:var(--navy); border-color:var(--navy); color:#fff;
+}
+.category-picker-list .category-pick-row.suggested{
+  background:var(--gold-tint);
+}
+.review-tx-summary{
+  background:var(--card); border:1px solid var(--hair); border-radius:14px;
+  padding:14px; margin-bottom:14px;
+}
+.review-tx-summary .tx-name{ font-size:15px; }
+.review-tx-summary .tx-amt{ font-size:16px; }
+
+/* ---------- insights hub ---------- */
+.insights-sticky{
+  position:sticky; top:0; z-index:5;
+  background:var(--paper); padding:0 0 8px; margin:0 -18px; padding-left:18px; padding-right:18px;
+  border-bottom:1px solid var(--hair); margin-bottom:10px;
+}
+.insights-title{
+  font-size:17px; font-weight:700; margin-bottom:6px; line-height:1.2;
+}
+.insights-cal-btn{
+  flex-shrink:0; display:flex; align-items:center; justify-content:center;
+  width:34px; height:34px; padding:0; border-radius:50%;
+  background:var(--card); border:1px solid var(--hair); color:var(--navy);
+  cursor:pointer;
+}
+.insights-cal-btn--sm{ width:32px; height:32px; }
+.insights-cal-icon{ width:17px; height:17px; }
+.insights-cal-btn--sm .insights-cal-icon{ width:15px; height:15px; }
+.insights-cal-btn.is-active,
+.insights-cal-btn[aria-expanded="true"]{
+  background:var(--navy); color:#fff; border-color:var(--navy);
+}
+.insights-title-row{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:10px; margin-bottom:8px;
+}
+.insights-title-row .insights-title{ margin-bottom:0; flex:1; min-width:0; }
+.insights-range-row{ margin-bottom:8px; }
+.insights-filter-row{ align-items:center; }
+.insights-filter-row .filter-chip{
+  font-size:11px; padding:7px 12px; min-height:32px; border-radius:20px;
+}
+.insights-filter-row .insights-cal-btn{ margin-left:auto; }
+.insights-lens-bar{
+  display:flex; width:100%; margin-bottom:2px;
+  background:var(--card); border:1px solid var(--hair); border-radius:8px;
+  padding:3px; gap:2px;
+}
+.insights-lens-seg{
+  flex:1; text-align:center; padding:8px 10px; min-height:34px;
+  border-radius:6px; font-size:12px; font-weight:600; color:var(--ink-soft);
+  display:flex; align-items:center; justify-content:center;
+}
+.insights-lens-seg.active{
+  background:var(--navy); color:#fff;
+}
+.insights-custom-range{
+  display:none; /* custom range shown in lead/hero sub — not a separate bar */
+}
+.insights-date-range{
+  display:flex; align-items:center; gap:8px; width:100%; margin-top:10px;
+  padding:10px 12px; background:var(--card); border:1px solid var(--hair);
+  border-radius:10px; font-family:var(--font-ui); font-size:12px; font-weight:600;
+  color:var(--navy); min-height:44px; cursor:pointer; text-align:left;
+}
+.insights-date-range--compact{
+  margin-top:0; margin-bottom:10px; padding:5px 10px; min-height:32px;
+  background:var(--card); border:1px solid var(--hair); border-radius:9px;
+}
+.insights-date-range--compact .insights-date-label{ font-size:10.5px; }
+.insights-date-range--compact .insights-date-icon{ width:13px; height:13px; }
+.insights-date-icon{ width:16px; height:16px; flex-shrink:0; color:var(--ink-soft); }
+.insights-date-label{
+  flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  font-family:var(--font-mono); font-size:11.5px; font-weight:600; color:var(--ink);
+}
+.insights-date-chevron{ width:14px; height:14px; flex-shrink:0; color:var(--ink-soft); opacity:.55; }
+.insights-date-sheet{
+  position:absolute; inset:0; z-index:20; display:flex; flex-direction:column; justify-content:flex-end;
+}
+.insights-date-sheet .sheet-scrim{
+  position:absolute; inset:0; background:rgba(20,17,14,.42);
+}
+.insights-date-sheet .sheet-panel{
+  position:relative; background:var(--card); border-radius:20px 20px 0 0;
+  padding:10px 20px 28px; border-top:1px solid var(--hair);
+}
+.insights-date-sheet .sheet-handle{
+  width:36px; height:4px; border-radius:2px; background:var(--hair);
+  margin:0 auto 14px;
+}
+.insights-date-sheet .sheet-title{
+  font-size:15px; font-weight:700; color:var(--ink); margin-bottom:14px; text-align:center;
+}
+.insights-date-fields{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+.insights-date-field{
+  background:var(--paper); border:1px solid var(--hair); border-radius:10px; padding:10px 12px;
+}
+.insights-date-field .lbl{
+  font-family:var(--font-mono); font-size:9px; font-weight:700; letter-spacing:.06em;
+  text-transform:uppercase; color:var(--ink-soft); margin-bottom:4px;
+}
+.insights-date-field .val{ font-size:13px; font-weight:600; color:var(--ink); }
+.insights-date-presets{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px; }
+.insights-date-preset{
+  font-size:11px; font-weight:600; padding:7px 11px; border-radius:999px;
+  border:1px solid var(--hair); background:var(--paper); color:var(--ink-soft);
+}
+.insights-date-preset.active{ background:var(--navy); border-color:var(--navy); color:#fff; }
+.insights-date-apply{
+  width:100%; min-height:48px; border-radius:12px; background:var(--navy); color:#fff;
+  font-size:14px; font-weight:700; border:none;
+}
+.insights-lead{
+  font-size:12.5px; color:var(--ink-soft); line-height:1.45; margin-bottom:14px;
+}
+.rank-card{
+  background:var(--card); border:1px solid var(--hair); border-radius:14px;
+  padding:4px 14px; margin-bottom:14px;
+}
+.rank-row{
+  display:grid; grid-template-columns:18px 1fr auto 14px; grid-template-rows:auto auto;
+  column-gap:10px; row-gap:5px; padding:11px 0;
+  border-bottom:1px solid var(--hair); min-height:44px; align-items:center;
+}
+.rank-row:last-child{ border-bottom:none; }
+.rank-num{
+  grid-column:1; grid-row:1; align-self:center;
+  font-family:var(--font-mono); font-size:10px; font-weight:600; color:var(--ink-soft);
+}
+.rank-name{
+  grid-column:2; grid-row:1; min-width:0; font-size:13px; font-weight:600; color:var(--ink);
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.rank-amt{
+  grid-column:3; grid-row:1; font-family:var(--font-mono); font-size:12.5px; font-weight:600;
+  text-align:right; white-space:nowrap; min-width:72px; color:var(--ink);
+}
+.rank-share-wrap{ grid-column:2 / 4; grid-row:2; width:auto; min-width:0; }
+.rank-share-track{ height:4px; border-radius:2px; background:var(--hair); overflow:hidden; }
+.rank-share-fill{ height:100%; border-radius:2px; }
+.rank-chevron{ grid-column:4; grid-row:1; color:var(--ink-soft); opacity:.55; }
+.surplus-hero-card{
+  background:var(--card); border:1px solid var(--hair); border-radius:16px;
+  padding:18px 16px; margin-bottom:14px; box-shadow:var(--shadow-card);
+}
+.surplus-hero-card .balance-hero{ padding:0 0 10px; }
+.surplus-hero-card .balance-hero .amt.positive{ color:var(--income); }
+.surplus-hero-card .balance-hero .amt.negative{ color:var(--expense); }
+.surplus-note{ font-size:12.5px; color:var(--ink-soft); line-height:1.45; margin-top:2px; }
+.surplus-obs{ font-size:11.5px; color:var(--ink-soft); margin-top:8px; padding-top:8px; border-top:1px solid var(--hair); }
+.insights-footnote{
+  font-size:10.5px; color:var(--ink-soft); line-height:1.45; text-align:center;
+  padding:8px 0 4px;
+}
+.insights-link{
+  display:block; text-align:center; font-size:13px; font-weight:600; color:var(--navy);
+  padding:12px 0; min-height:44px;
+}
+.category-detail-hero{
+  background:var(--card); border:1px solid var(--hair); border-radius:16px;
+  padding:16px; margin-bottom:14px;
+}
+.category-detail-hero .amt{ font-family:var(--font-display); font-weight:600; font-size:28px; color:var(--ink); }
+.category-detail-hero .sub{ font-size:12px; color:var(--ink-soft); margin-top:4px; }
+.sparkline-wrap{ height:36px; display:flex; align-items:flex-end; gap:3px; margin-top:12px; }
+.spark-bar{ flex:1; border-radius:2px 2px 0 0; background:var(--gold); opacity:.75; }
+.dest-bar{
+  display:flex; height:10px; border-radius:5px; overflow:hidden; margin:12px 0 10px;
+}
+.dest-seg{ height:100%; }
+.dest-row{
+  display:flex; align-items:center; gap:10px; padding:10px 0;
+  border-bottom:1px dashed var(--hair); font-size:12px;
+}
+.dest-row:last-child{ border-bottom:none; }
+.dest-dot{ width:8px; height:8px; border-radius:3px; flex-shrink:0; }
+.dest-label{ flex:1; color:var(--ink-soft); }
+.dest-amt{ font-family:var(--font-mono); font-size:12px; font-weight:600; color:var(--ink); }
+.theme-badge{
+  font-family:var(--font-mono); font-size:9px; font-weight:700; letter-spacing:.06em;
+  text-transform:uppercase; color:var(--ink-soft); background:var(--hair);
+  border-radius:5px; padding:2px 7px; margin-left:6px;
+}
+
+/* ---------- launcher card (index only) ---------- */
+.launch-card{
+  background:var(--card); border:1px solid var(--hair); border-radius:16px; padding:22px;
+  text-decoration:none; display:flex; flex-direction:column; gap:10px; transition:border-color .15s ease, transform .15s ease;
+}
+.launch-card:hover{ border-color:var(--navy); transform:translateY(-2px); }
+.launch-card .idx{ font-family:var(--font-mono); font-size:11px; color:var(--ink-soft); font-weight:600; }
+.launch-card h3{ font-family:var(--font-display); font-size:19px; font-weight:600; color:var(--ink); }
+.launch-card p{ font-size:12.5px; color:var(--ink-soft); line-height:1.5; }
+.launch-card .screens{ display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+.launch-card .screens span{
+  font-family:var(--font-mono); font-size:10px; color:var(--ink-soft); background:var(--paper);
+  border:1px solid var(--hair); border-radius:6px; padding:3px 8px;
+}
+
+</style>
+<style>
+  body{ overflow-x:auto; }
+  .iphone-screen[data-theme="dark"]{ background:var(--paper); color:var(--ink); }
+</style>
+</head>
+<body>
+<div class="board-page">
+  <div class="board-wrap">
+
+    <header class="board-header">
+      <div class="board-eyebrow"><span class="dot"></span>Hi-fi · Insights hub</div>
+      <h1>Insights tab</h1>
+      <p>Third tab replaces Reports — <b>Spend</b> and <b>Surplus</b> lenses over Month / 12 mo / All. Ranked lists capped at five rows; tap a category or merchant to drill down. Recurring lives under Settings → Manage, not here. Light + dark for every frame.</p>
+      <nav class="board-nav">
+        <a href="index.html">← All screens</a>
+        <a href="wireframe-insights-flow.html">← Insights wireframe</a>
+        <a href="screens-dashboard-activity.html">← Dashboard &amp; activity</a>
+        <a href="screens-settings-feedback.html">Settings → Manage →</a>
+      </nav>
+    </header>
+
+    <div class="board-row">
+
+      <!-- ============ 01 INSIGHTS SPEND LIGHT ============ -->
+      <div class="phone-column">
+        <div class="phone-caption"><span class="num">1</span><span class="cap-title">Insights — Spend</span><span class="cap-sub">light</span></div>
+        <div class="iphone" data-screen-label="01 Insights — Spend lens (light)">
+          <div class="iphone-screen">
+            <div class="dynamic-island"></div>
+            <div class="status-bar"><span>9:41</span><div class="icons"><svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg><svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg></div></div>
+            <div class="screen-scroll" style="padding-top:4px;">
+              <div class="insights-sticky">
+                <div class="insights-title-row">
+                  <div class="nav-title insights-title">Insights</div>
+                  <button type="button" class="insights-cal-btn" aria-label="Select date range">
+                    <svg class="insights-cal-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </button>
+                </div>
+                <div class="filter-row insights-filter-row insights-range-row">
+                  <div class="filter-chip">Month</div>
+                  <div class="filter-chip active">12 mo</div>
+                  <div class="filter-chip">All</div>
+                </div>
+                <div class="insights-lens-bar">
+                  <div class="insights-lens-seg active">Spend</div>
+                  <div class="insights-lens-seg">Surplus</div>
+                </div>
+              </div>
+              <p class="insights-lead">You spent $28,420 across 247 transactions in the last 12 months.</p>
+              <div class="chart-card" style="margin-bottom:14px;">
+                <div class="chart-title">Spend vs saved</div>
+                <div class="chart-sub">Jul 2025 – Jun 2026 · monthly trend</div>
+                <div class="trend-chart-wrap">
+                  <svg class="trend-chart" viewBox="0 0 280 84" aria-hidden="true">
+                    <g class="trend-grid">
+                      <line x1="0" y1="20" x2="280" y2="20"/><line x1="0" y1="40" x2="280" y2="40"/><line x1="0" y1="60" x2="280" y2="60"/>
+                    </g>
+                    <path class="trend-area-spend" d="M4,53 29,44 54,61 78,29 103,40 128,16 152,53 177,80 202,44 227,16 251,35 276,29 L276,80 L4,80 Z"/>
+                    <path class="trend-area-saved" d="M4,33 29,24 54,56 78,59 103,46 128,16 152,26 177,16 202,31 227,61 251,50 276,33 L276,80 L4,80 Z"/>
+                    <polyline class="trend-line-spend" points="4,53 29,44 54,61 78,29 103,40 128,16 152,53 177,80 202,44 227,16 251,35 276,29"/>
+                    <polyline class="trend-line-saved" points="4,33 29,24 54,56 78,59 103,46 128,16 152,26 177,16 202,31 227,61 251,50 276,33"/>
+                    <circle class="trend-dot-spend" cx="276" cy="29" r="3.5"/><circle class="trend-dot-saved" cx="276" cy="33" r="3.5"/>
+                  </svg>
+                  <div class="trend-x-labels"><span>Jul</span><span>Oct</span><span>Jan</span><span>Apr</span><span>Jun</span></div>
+                </div>
+                <div class="trend-legend">
+                  <div class="trend-legend-item"><span class="trend-swatch trend-swatch--spend"></span>Spent <strong>$2,368 avg</strong></div>
+                  <div class="trend-legend-item"><span class="trend-swatch trend-swatch--saved"></span>Saved <strong>$362 avg</strong></div>
+                </div>
+              </div>
+              <div class="chart-card" style="margin-bottom:14px;">
+                <div class="chart-title">Spending by month</div>
+                <div class="chart-sub">Jul 2025 – Jun 2026 · monthly trend</div>
+                <div class="month-summary">Avg <strong>$2,368/mo</strong> · Peak <strong>Dec $2,520</strong></div>
+                <div class="trend-chart-wrap" style="margin-top:4px;">
+                  <svg class="trend-chart" viewBox="0 0 280 96" aria-hidden="true">
+                    <g class="trend-grid">
+                      <line x1="0" y1="24" x2="280" y2="24"/><line x1="0" y1="48" x2="280" y2="48"/><line x1="0" y1="72" x2="280" y2="72"/>
+                    </g>
+                    <text x="2" y="14" fill="var(--ink-soft)" font-family="IBM Plex Mono, monospace" font-size="8">$2.5k</text>
+                    <text x="2" y="78" fill="var(--ink-soft)" font-family="IBM Plex Mono, monospace" font-size="8">$2.0k</text>
+                    <path class="trend-area-spend" d="M4,50.8 28.7,40.6 53.5,59.6 78.2,24.6 103,36.3 128,10 153,50.8 177,80 202,40.6 227,10 252,30.4 276,24.6 L276,80 L4,80 Z"/>
+                    <polyline class="trend-line-spend" points="4,50.8 28.7,40.6 53.5,59.6 78.2,24.6 103,36.3 128,10 153,50.8 177,80 202,40.6 227,10 252,30.4 276,24.6"/>
+                    <circle class="trend-dot-spend" cx="4" cy="50.8" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="28.7" cy="40.6" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="53.5" cy="59.6" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="78.2" cy="24.6" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="103" cy="36.3" r="2.5"/>
+                    <circle class="trend-dot-spend trend-dot-spend--peak" cx="128" cy="10" r="4"/>
+                    <text class="spend-trend-peak" x="114" y="6" text-anchor="end">$2,520</text>
+                    <circle class="trend-dot-spend" cx="153" cy="50.8" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="177" cy="80" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="202" cy="40.6" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="227" cy="10" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="252" cy="30.4" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="276" cy="24.6" r="2.5"/>
+                  </svg>
+                  <div class="trend-x-labels"><span>Jul '25</span><span>Oct</span><span>Jan '26</span><span>Apr</span><span>Jun</span></div>
+                </div>
+                <div class="trend-legend" style="margin-top:10px;padding-top:10px;">
+                  <div class="trend-legend-item"><span class="trend-swatch trend-swatch--spend"></span>Total spend <strong>$2,368 avg/mo</strong></div>
+                </div>
+              </div>
+              <div class="chart-card" style="margin-bottom:14px;">
+                <div class="chart-title">Where it went</div>
+                <div class="chart-sub">Share of spending, last 12 months</div>
+                <div style="display:flex;align-items:center;gap:18px;">
+                  <div style="width:96px;height:96px;border-radius:50%;flex-shrink:0;position:relative;background:conic-gradient(var(--navy) 0 30%, var(--gold) 30% 48%, var(--slate) 48% 62%, var(--plum) 62% 74%, var(--expense) 74% 88%, var(--income) 88% 100%);"><div style="position:absolute;inset:14px;background:var(--card);border-radius:50%;"></div></div>
+                  <div style="display:grid;gap:6px;font-size:11px;color:var(--ink-soft);"><div class="legend-item"><span class="dot" style="background:var(--navy);"></span>Housing — 30%</div><div class="legend-item"><span class="dot" style="background:var(--gold);"></span>Food — 18%</div><div class="legend-item"><span class="dot" style="background:var(--slate);"></span>Transport — 14%</div><div class="legend-item"><span class="dot" style="background:var(--plum);"></span>Subs — 12%</div></div>
+                </div>
+              </div>
+              <div class="section-head"><span class="t">Top categories</span></div>
+              <div class="rank-card">
+                <div class="rank-row"><span class="rank-num">1</span><span class="rank-name">Housing</span><span class="rank-amt">$8,420</span><span class="rank-share-wrap"><span class="rank-share-track"><span class="rank-share-fill" style="width:82%;background:var(--navy);"></span></span></span><svg class="rank-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+                <div class="rank-row"><span class="rank-num">2</span><span class="rank-name">Food &amp; Dining</span><span class="rank-amt">$3,142</span><span class="rank-share-wrap"><span class="rank-share-track"><span class="rank-share-fill" style="width:48%;background:var(--gold);"></span></span></span><svg class="rank-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+                <div class="rank-row"><span class="rank-num">3</span><span class="rank-name">Transport</span><span class="rank-amt">$1,824</span><span class="rank-share-wrap"><span class="rank-share-track"><span class="rank-share-fill" style="width:32%;background:var(--slate);"></span></span></span><svg class="rank-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+                <div class="rank-row"><span class="rank-num">4</span><span class="rank-name">Subscriptions</span><span class="rank-amt">$892</span><span class="rank-share-wrap"><span class="rank-share-track"><span class="rank-share-fill" style="width:22%;background:var(--plum);"></span></span></span><svg class="rank-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+                <div class="rank-row"><span class="rank-num">5</span><span class="rank-name">Other</span><span class="rank-amt">$642</span><span class="rank-share-wrap"><span class="rank-share-track"><span class="rank-share-fill" style="width:16%;background:var(--expense);"></span></span></span><svg class="rank-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+              </div>
+              <div class="section-head"><span class="t">Top merchants</span></div>
+              <div class="rank-card" style="margin-bottom:10px;">
+                <div class="rank-row"><span class="rank-num">1</span><span class="rank-name">Whole Foods</span><span class="rank-amt">$842</span><span class="rank-share-wrap"><span class="rank-share-track"><span class="rank-share-fill" style="width:70%;background:var(--gold);"></span></span></span><svg class="rank-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+                <div class="rank-row"><span class="rank-num">2</span><span class="rank-name">Netflix</span><span class="rank-amt">$186</span><span class="rank-share-wrap"><span class="rank-share-track"><span class="rank-share-fill" style="width:40%;background:var(--plum);"></span></span></span><svg class="rank-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+                <div class="rank-row"><span class="rank-num">3</span><span class="rank-name">Target</span><span class="rank-amt">$412</span><span class="rank-share-wrap"><span class="rank-share-track"><span class="rank-share-fill" style="width:52%;background:var(--slate);"></span></span></span><svg class="rank-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+                <div class="rank-row"><span class="rank-num">4</span><span class="rank-name">Uber</span><span class="rank-amt">$318</span><span class="rank-share-wrap"><span class="rank-share-track"><span class="rank-share-fill" style="width:38%;background:var(--slate);"></span></span></span><svg class="rank-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+                <div class="rank-row"><span class="rank-num">5</span><span class="rank-name">Amazon</span><span class="rank-amt">$289</span><span class="rank-share-wrap"><span class="rank-share-track"><span class="rank-share-fill" style="width:34%;background:var(--expense);"></span></span></span><svg class="rank-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+              </div>
+              <a class="insights-link" href="#">View all transactions</a>
+              <p class="insights-footnote">Based on your ledger. Open Activity to review or recategorize.</p>
+            </div>
+            <div class="tab-bar">
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 3l9 7.5M5 9.5V20a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Dashboard</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12h4l2-7 4 14 2-7h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Activity</span></div>
+              <div class="tab-item active"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19V11M10 19V7M16 19v-5M22 19H2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Insights</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M9 15l6-6M8.5 12.5l-2 2a2.8 2.8 0 004 4l2-2M15.5 11.5l2-2a2.8 2.8 0 00-4-4l-2 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Connect</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Settings</span></div>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 01b INSIGHTS SPEND DARK ============ -->
+      <div class="phone-column">
+        <div class="phone-caption"><span class="num">1b</span><span class="cap-title">Insights — Spend</span><span class="cap-sub">dark</span></div>
+        <div class="iphone" data-screen-label="01 Insights — Spend lens (dark)">
+          <div class="iphone-screen" data-theme="dark">
+            <div class="dynamic-island"></div>
+            <div class="status-bar"><span>9:41</span><div class="icons"><svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg><svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg></div></div>
+            <div class="screen-scroll" style="padding-top:4px;">
+              <div class="insights-sticky">
+                <div class="insights-title-row">
+                  <div class="nav-title insights-title">Insights</div>
+                  <button type="button" class="insights-cal-btn" aria-label="Select date range">
+                    <svg class="insights-cal-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </button>
+                </div>
+                <div class="filter-row insights-filter-row insights-range-row">
+                  <div class="filter-chip">Month</div>
+                  <div class="filter-chip active">12 mo</div>
+                  <div class="filter-chip">All</div>
+                </div>
+                <div class="insights-lens-bar">
+                  <div class="insights-lens-seg active">Spend</div>
+                  <div class="insights-lens-seg">Surplus</div>
+                </div>
+              </div>
+              <p class="insights-lead">You spent $28,420 across 247 transactions in the last 12 months.</p>
+              <div class="chart-card" style="margin-bottom:14px;">
+                <div class="chart-title">Spend vs saved</div>
+                <div class="chart-sub">Jul 2025 – Jun 2026 · monthly trend</div>
+                <div class="trend-chart-wrap">
+                  <svg class="trend-chart" viewBox="0 0 280 84" aria-hidden="true">
+                    <g class="trend-grid">
+                      <line x1="0" y1="20" x2="280" y2="20"/><line x1="0" y1="40" x2="280" y2="40"/><line x1="0" y1="60" x2="280" y2="60"/>
+                    </g>
+                    <path class="trend-area-spend" d="M4,53 29,44 54,61 78,29 103,40 128,16 152,53 177,80 202,44 227,16 251,35 276,29 L276,80 L4,80 Z"/>
+                    <path class="trend-area-saved" d="M4,33 29,24 54,56 78,59 103,46 128,16 152,26 177,16 202,31 227,61 251,50 276,33 L276,80 L4,80 Z"/>
+                    <polyline class="trend-line-spend" points="4,53 29,44 54,61 78,29 103,40 128,16 152,53 177,80 202,44 227,16 251,35 276,29"/>
+                    <polyline class="trend-line-saved" points="4,33 29,24 54,56 78,59 103,46 128,16 152,26 177,16 202,31 227,61 251,50 276,33"/>
+                    <circle class="trend-dot-spend" cx="276" cy="29" r="3.5"/><circle class="trend-dot-saved" cx="276" cy="33" r="3.5"/>
+                  </svg>
+                  <div class="trend-x-labels"><span>Jul</span><span>Oct</span><span>Jan</span><span>Apr</span><span>Jun</span></div>
+                </div>
+                <div class="trend-legend">
+                  <div class="trend-legend-item"><span class="trend-swatch trend-swatch--spend"></span>Spent <strong>$2,368 avg</strong></div>
+                  <div class="trend-legend-item"><span class="trend-swatch trend-swatch--saved"></span>Saved <strong>$362 avg</strong></div>
+                </div>
+              </div>
+              <div class="chart-card" style="margin-bottom:14px;">
+                <div class="chart-title">Spending by month</div>
+                <div class="chart-sub">Jul 2025 – Jun 2026 · monthly trend</div>
+                <div class="month-summary">Avg <strong>$2,368/mo</strong> · Peak <strong>Dec $2,520</strong></div>
+                <div class="trend-chart-wrap" style="margin-top:4px;">
+                  <svg class="trend-chart" viewBox="0 0 280 96" aria-hidden="true">
+                    <g class="trend-grid">
+                      <line x1="0" y1="24" x2="280" y2="24"/><line x1="0" y1="48" x2="280" y2="48"/><line x1="0" y1="72" x2="280" y2="72"/>
+                    </g>
+                    <text x="2" y="14" fill="var(--ink-soft)" font-family="IBM Plex Mono, monospace" font-size="8">$2.5k</text>
+                    <text x="2" y="78" fill="var(--ink-soft)" font-family="IBM Plex Mono, monospace" font-size="8">$2.0k</text>
+                    <path class="trend-area-spend" d="M4,50.8 28.7,40.6 53.5,59.6 78.2,24.6 103,36.3 128,10 153,50.8 177,80 202,40.6 227,10 252,30.4 276,24.6 L276,80 L4,80 Z"/>
+                    <polyline class="trend-line-spend" points="4,50.8 28.7,40.6 53.5,59.6 78.2,24.6 103,36.3 128,10 153,50.8 177,80 202,40.6 227,10 252,30.4 276,24.6"/>
+                    <circle class="trend-dot-spend" cx="4" cy="50.8" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="28.7" cy="40.6" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="53.5" cy="59.6" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="78.2" cy="24.6" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="103" cy="36.3" r="2.5"/>
+                    <circle class="trend-dot-spend trend-dot-spend--peak" cx="128" cy="10" r="4"/>
+                    <text class="spend-trend-peak" x="114" y="6" text-anchor="end">$2,520</text>
+                    <circle class="trend-dot-spend" cx="153" cy="50.8" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="177" cy="80" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="202" cy="40.6" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="227" cy="10" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="252" cy="30.4" r="2.5"/>
+                    <circle class="trend-dot-spend" cx="276" cy="24.6" r="2.5"/>
+                  </svg>
+                  <div class="trend-x-labels"><span>Jul '25</span><span>Oct</span><span>Jan '26</span><span>Apr</span><span>Jun</span></div>
+                </div>
+                <div class="trend-legend" style="margin-top:10px;padding-top:10px;">
+                  <div class="trend-legend-item"><span class="trend-swatch trend-swatch--spend"></span>Total spend <strong>$2,368 avg/mo</strong></div>
+                </div>
+              </div>
+              <div class="section-head"><span class="t">Top categories</span></div>
+              <div class="rank-card">
+                <div class="rank-row"><span class="rank-num">1</span><span class="rank-name">Housing</span><span class="rank-amt">$8,420</span><span class="rank-share-wrap"><span class="rank-share-track"><span class="rank-share-fill" style="width:82%;background:var(--navy);"></span></span></span><svg class="rank-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+                <div class="rank-row"><span class="rank-num">2</span><span class="rank-name">Food &amp; Dining</span><span class="rank-amt">$3,142</span><span class="rank-share-wrap"><span class="rank-share-track"><span class="rank-share-fill" style="width:48%;background:var(--gold);"></span></span></span><svg class="rank-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+                <div class="rank-row"><span class="rank-num">3</span><span class="rank-name">Transport</span><span class="rank-amt">$1,824</span><span class="rank-share-wrap"><span class="rank-share-track"><span class="rank-share-fill" style="width:32%;background:var(--slate);"></span></span></span><svg class="rank-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+                <div class="rank-row"><span class="rank-num">4</span><span class="rank-name">Subscriptions</span><span class="rank-amt">$892</span><span class="rank-share-wrap"><span class="rank-share-track"><span class="rank-share-fill" style="width:22%;background:var(--plum);"></span></span></span><svg class="rank-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+                <div class="rank-row"><span class="rank-num">5</span><span class="rank-name">Other</span><span class="rank-amt">$642</span><span class="rank-share-wrap"><span class="rank-share-track"><span class="rank-share-fill" style="width:16%;background:var(--expense);"></span></span></span><svg class="rank-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+              </div>
+              <a class="insights-link" href="#">View all transactions</a>
+              <p class="insights-footnote">Based on your ledger. Open Activity to review or recategorize.</p>
+            </div>
+            <div class="tab-bar">
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 3l9 7.5M5 9.5V20a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Dashboard</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12h4l2-7 4 14 2-7h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Activity</span></div>
+              <div class="tab-item active"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19V11M10 19V7M16 19v-5M22 19H2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Insights</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M9 15l6-6M8.5 12.5l-2 2a2.8 2.8 0 004 4l2-2M15.5 11.5l2-2a2.8 2.8 0 00-4-4l-2 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Connect</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Settings</span></div>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 01c DATE RANGE PICKER ============ -->
+      <div class="phone-column">
+        <div class="phone-caption"><span class="num">1c</span><span class="cap-title">Date range</span><span class="cap-sub">picker sheet</span></div>
+        <div class="iphone" data-screen-label="01 Insights — Date range picker">
+          <div class="iphone-screen" style="position:relative;">
+            <div class="dynamic-island"></div>
+            <div class="status-bar"><span>9:41</span><div class="icons"><svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg><svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg></div></div>
+            <div class="screen-scroll" style="padding-top:4px;filter:blur(1px);opacity:.45;pointer-events:none;">
+              <div class="insights-sticky">
+                <div class="insights-title-row">
+                  <div class="nav-title insights-title">Insights</div>
+                  <button type="button" class="insights-cal-btn is-active" aria-label="Select date range" aria-expanded="true">
+                    <svg class="insights-cal-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </button>
+                </div>
+                <div class="filter-row insights-filter-row insights-range-row">
+                  <div class="filter-chip">Month</div>
+                  <div class="filter-chip">12 mo</div>
+                  <div class="filter-chip">All</div>
+                </div>
+                <div class="insights-lens-bar">
+                  <div class="insights-lens-seg active">Spend</div>
+                  <div class="insights-lens-seg">Surplus</div>
+                </div>
+              </div>
+              <p class="insights-lead">You spent $12,840 across 118 transactions · Mar 15, 2025 – Aug 28, 2025.</p>
+            </div>
+            <div class="insights-date-sheet">
+              <div class="sheet-scrim"></div>
+              <div class="sheet-panel">
+                <div class="sheet-handle"></div>
+                <div class="sheet-title">Select date range</div>
+                <div class="insights-date-presets">
+                  <div class="insights-date-preset">This month</div>
+                  <div class="insights-date-preset">Last 12 mo</div>
+                  <div class="insights-date-preset">All time</div>
+                  <div class="insights-date-preset">Last 30 days</div>
+                </div>
+                <div class="insights-date-fields">
+                  <div class="insights-date-field"><div class="lbl">Start</div><div class="val">Mar 15, 2025</div></div>
+                  <div class="insights-date-field"><div class="lbl">End</div><div class="val">Aug 28, 2025</div></div>
+                </div>
+                <button type="button" class="insights-date-apply">Apply range</button>
+              </div>
+            </div>
+            <div class="tab-bar" style="opacity:.45;pointer-events:none;">
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 3l9 7.5M5 9.5V20a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Dashboard</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12h4l2-7 4 14 2-7h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Activity</span></div>
+              <div class="tab-item active"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19V11M10 19V7M16 19v-5M22 19H2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Insights</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M9 15l6-6M8.5 12.5l-2 2a2.8 2.8 0 004 4l2-2M15.5 11.5l2-2a2.8 2.8 0 00-4-4l-2 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Connect</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Settings</span></div>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 02 INSIGHTS SURPLUS LIGHT ============ -->
+      <div class="phone-column">
+        <div class="phone-caption"><span class="num">2</span><span class="cap-title">Insights — Surplus</span><span class="cap-sub">light</span></div>
+        <div class="iphone" data-screen-label="02 Insights — Surplus lens (light)">
+          <div class="iphone-screen">
+            <div class="dynamic-island"></div>
+            <div class="status-bar"><span>9:41</span><div class="icons"><svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg><svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg></div></div>
+            <div class="screen-scroll" style="padding-top:4px;">
+              <div class="insights-sticky">
+                <div class="insights-title-row">
+                  <div class="nav-title insights-title">Insights</div>
+                  <button type="button" class="insights-cal-btn" aria-label="Select date range">
+                    <svg class="insights-cal-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </button>
+                </div>
+                <div class="filter-row insights-filter-row insights-range-row">
+                  <div class="filter-chip active">Month</div>
+                  <div class="filter-chip">12 mo</div>
+                  <div class="filter-chip">All</div>
+                </div>
+                <div class="insights-lens-bar">
+                  <div class="insights-lens-seg">Spend</div>
+                  <div class="insights-lens-seg active">Surplus</div>
+                </div>
+              </div>
+              <div class="surplus-hero-card">
+                <div class="balance-hero">
+                  <div class="lbl">SURPLUS</div>
+                  <div class="amt positive">+$420</div>
+                </div>
+                <p class="surplus-note">You kept 14% of income this month.</p>
+                <p class="surplus-obs">Dining is up $38 vs last month.</p>
+              </div>
+              <div class="pill-row">
+                <div class="pill income"><div class="lbl">Income</div><b>+$3,100</b></div>
+                <div class="pill expense"><div class="lbl">Spent</div><b>−$2,680</b></div>
+              </div>
+              <div class="chart-card" style="margin-bottom:14px;">
+                <div class="chart-title">Spend vs saved</div>
+                <div class="chart-sub">Aug 2025 · weekly trend</div>
+                <div class="trend-chart-wrap">
+                  <svg class="trend-chart" viewBox="0 0 280 84" aria-hidden="true">
+                    <g class="trend-grid">
+                      <line x1="0" y1="20" x2="280" y2="20"/><line x1="0" y1="40" x2="280" y2="40"/><line x1="0" y1="60" x2="280" y2="60"/>
+                    </g>
+                    <path class="trend-area-spend" d="M4,80 94,37 184,16 276,44 L276,80 L4,80 Z"/>
+                    <path class="trend-area-saved" d="M4,16 94,71 184,80 276,80 L276,80 L4,80 Z"/>
+                    <polyline class="trend-line-spend" points="4,80 94,37 184,16 276,44"/>
+                    <polyline class="trend-line-saved" points="4,16 94,71 184,80 276,80"/>
+                    <circle class="trend-dot-spend" cx="276" cy="44" r="3.5"/><circle class="trend-dot-saved" cx="276" cy="80" r="3.5"/>
+                  </svg>
+                  <div class="trend-x-labels"><span>Wk 1</span><span>Wk 2</span><span>Wk 3</span><span>Wk 4</span></div>
+                </div>
+                <div class="trend-legend">
+                  <div class="trend-legend-item"><span class="trend-swatch trend-swatch--spend"></span>Spent <strong>$670 this wk</strong></div>
+                  <div class="trend-legend-item"><span class="trend-swatch trend-swatch--saved"></span>Saved <strong>$85 this wk</strong></div>
+                </div>
+              </div>
+              <p class="insights-footnote" style="margin-top:24px;">247 transactions this month.</p>
+            </div>
+            <div class="tab-bar">
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 3l9 7.5M5 9.5V20a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Dashboard</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12h4l2-7 4 14 2-7h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Activity</span></div>
+              <div class="tab-item active"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19V11M10 19V7M16 19v-5M22 19H2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Insights</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M9 15l6-6M8.5 12.5l-2 2a2.8 2.8 0 004 4l2-2M15.5 11.5l2-2a2.8 2.8 0 00-4-4l-2 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Connect</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Settings</span></div>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 02b INSIGHTS SURPLUS DARK ============ -->
+      <div class="phone-column">
+        <div class="phone-caption"><span class="num">2b</span><span class="cap-title">Insights — Surplus</span><span class="cap-sub">dark</span></div>
+        <div class="iphone" data-screen-label="02 Insights — Surplus lens (dark)">
+          <div class="iphone-screen" data-theme="dark">
+            <div class="dynamic-island"></div>
+            <div class="status-bar"><span>9:41</span><div class="icons"><svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg><svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg></div></div>
+            <div class="screen-scroll" style="padding-top:4px;">
+              <div class="insights-sticky">
+                <div class="insights-title-row">
+                  <div class="nav-title insights-title">Insights</div>
+                  <button type="button" class="insights-cal-btn" aria-label="Select date range">
+                    <svg class="insights-cal-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </button>
+                </div>
+                <div class="filter-row insights-filter-row insights-range-row">
+                  <div class="filter-chip active">Month</div>
+                  <div class="filter-chip">12 mo</div>
+                  <div class="filter-chip">All</div>
+                </div>
+                <div class="insights-lens-bar">
+                  <div class="insights-lens-seg">Spend</div>
+                  <div class="insights-lens-seg active">Surplus</div>
+                </div>
+              </div>
+              <div class="surplus-hero-card">
+                <div class="balance-hero">
+                  <div class="lbl">SURPLUS</div>
+                  <div class="amt positive">+$420</div>
+                </div>
+                <p class="surplus-note">You kept 14% of income this month.</p>
+                <p class="surplus-obs">Dining is up $38 vs last month.</p>
+              </div>
+              <div class="pill-row">
+                <div class="pill income"><div class="lbl">Income</div><b>+$3,100</b></div>
+                <div class="pill expense"><div class="lbl">Spent</div><b>−$2,680</b></div>
+              </div>
+              <div class="chart-card" style="margin-bottom:14px;">
+                <div class="chart-title">Spend vs saved</div>
+                <div class="chart-sub">Aug 2025 · weekly trend</div>
+                <div class="trend-chart-wrap">
+                  <svg class="trend-chart" viewBox="0 0 280 84" aria-hidden="true">
+                    <g class="trend-grid">
+                      <line x1="0" y1="20" x2="280" y2="20"/><line x1="0" y1="40" x2="280" y2="40"/><line x1="0" y1="60" x2="280" y2="60"/>
+                    </g>
+                    <path class="trend-area-spend" d="M4,80 94,37 184,16 276,44 L276,80 L4,80 Z"/>
+                    <path class="trend-area-saved" d="M4,16 94,71 184,80 276,80 L276,80 L4,80 Z"/>
+                    <polyline class="trend-line-spend" points="4,80 94,37 184,16 276,44"/>
+                    <polyline class="trend-line-saved" points="4,16 94,71 184,80 276,80"/>
+                    <circle class="trend-dot-spend" cx="276" cy="44" r="3.5"/><circle class="trend-dot-saved" cx="276" cy="80" r="3.5"/>
+                  </svg>
+                  <div class="trend-x-labels"><span>Wk 1</span><span>Wk 2</span><span>Wk 3</span><span>Wk 4</span></div>
+                </div>
+                <div class="trend-legend">
+                  <div class="trend-legend-item"><span class="trend-swatch trend-swatch--spend"></span>Spent <strong>$670 this wk</strong></div>
+                  <div class="trend-legend-item"><span class="trend-swatch trend-swatch--saved"></span>Saved <strong>$85 this wk</strong></div>
+                </div>
+              </div>
+              <p class="insights-footnote" style="margin-top:24px;">247 transactions this month.</p>
+            </div>
+            <div class="tab-bar">
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 3l9 7.5M5 9.5V20a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Dashboard</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12h4l2-7 4 14 2-7h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Activity</span></div>
+              <div class="tab-item active"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19V11M10 19V7M16 19v-5M22 19H2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Insights</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><path d="M9 15l6-6M8.5 12.5l-2 2a2.8 2.8 0 004 4l2-2M15.5 11.5l2-2a2.8 2.8 0 00-4-4l-2 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Connect</span></div>
+              <div class="tab-item"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Settings</span></div>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 03 CATEGORY DETAIL LIGHT ============ -->
+      <div class="phone-column">
+        <div class="phone-caption"><span class="num">3</span><span class="cap-title">Category detail</span><span class="cap-sub">light · line trend</span></div>
+        <div class="iphone" data-screen-label="03 Category spend detail (light)">
+          <div class="iphone-screen">
+            <div class="dynamic-island"></div>
+            <div class="status-bar"><span>9:41</span><div class="icons"><svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg><svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg></div></div>
+            <div class="nav-bar"><div class="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="title">Food &amp; Dining</span></div>
+            <div class="screen-scroll" style="padding-top:0;">
+              <div class="filter-row insights-filter-row insights-range-row" style="margin:0 0 10px;">
+                <div class="filter-chip">Month</div>
+                <div class="filter-chip active">12 mo</div>
+                <div class="filter-chip">All</div>
+                <button type="button" class="insights-cal-btn insights-cal-btn--sm" aria-label="Select date range">
+                  <svg class="insights-cal-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </button>
+              </div>
+              <div class="category-detail-hero">
+                <div class="amt">$842</div>
+                <div class="sub">18% of spending · Jul 2025 – Jun 2026</div>
+                <div class="category-chart">
+                  <div class="category-chart-sub">Monthly spend · 12 months in selected range</div>
+                  <div class="month-summary">Avg <strong>$70/mo</strong> · Peak <strong>Jun $88</strong></div>
+                  <div class="trend-chart-wrap" style="margin-top:4px;">
+                    <svg class="trend-chart" viewBox="0 0 280 96" aria-hidden="true">
+                      <g class="trend-grid">
+                        <line x1="0" y1="24" x2="280" y2="24"/><line x1="0" y1="48" x2="280" y2="48"/><line x1="0" y1="72" x2="280" y2="72"/>
+                      </g>
+                      <text x="2" y="14" fill="var(--ink-soft)" font-family="IBM Plex Mono, monospace" font-size="8">$88</text>
+                      <text x="2" y="78" fill="var(--ink-soft)" font-family="IBM Plex Mono, monospace" font-size="8">$55</text>
+                      <path class="trend-area-category" d="M4,74 28.7,44 53.5,61 78.2,31 103,50 128,23 153,67 177,80 202,46 227,40 252,52 276,10 L276,80 L4,80 Z"/>
+                      <polyline class="trend-line-category" points="4,74 28.7,44 53.5,61 78.2,31 103,50 128,23 153,67 177,80 202,46 227,40 252,52 276,10"/>
+                      <circle class="trend-dot-category" cx="4" cy="74" r="2.5"/>
+                      <circle class="trend-dot-category" cx="28.7" cy="44" r="2.5"/>
+                      <circle class="trend-dot-category" cx="53.5" cy="61" r="2.5"/>
+                      <circle class="trend-dot-category" cx="78.2" cy="31" r="2.5"/>
+                      <circle class="trend-dot-category" cx="103" cy="50" r="2.5"/>
+                      <circle class="trend-dot-category" cx="128" cy="23" r="2.5"/>
+                      <circle class="trend-dot-category" cx="153" cy="67" r="2.5"/>
+                      <circle class="trend-dot-category" cx="177" cy="80" r="2.5"/>
+                      <circle class="trend-dot-category" cx="202" cy="46" r="2.5"/>
+                      <circle class="trend-dot-category" cx="227" cy="40" r="2.5"/>
+                      <circle class="trend-dot-category" cx="252" cy="52" r="2.5"/>
+                      <circle class="trend-dot-category trend-dot-category--peak" cx="276" cy="10" r="4"/>
+                      <text class="category-trend-peak" x="262" y="6" text-anchor="end">$88</text>
+                    </svg>
+                    <div class="trend-x-labels"><span>Jul '25</span><span>Oct</span><span>Jan '26</span><span>Apr</span><span>Jun</span></div>
+                  </div>
+                  <div class="trend-legend" style="margin-top:10px;padding-top:10px;">
+                    <div class="trend-legend-item"><span class="trend-swatch trend-swatch--category"></span>Food &amp; Dining <strong>$70 avg/mo</strong></div>
+                  </div>
+                </div>
+              </div>
+              <div class="section-head"><span class="t">Transactions</span></div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Whole Foods</div><div class="tx-meta"><span class="tx-cat">Jun 12</span><span class="tx-source">WALLET</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$64.18</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Trader Joe's</div><div class="tx-meta"><span class="tx-cat">Jun 8</span><span class="tx-source">IMPORT</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$47.23</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Starbucks</div><div class="tx-meta"><span class="tx-cat">Jun 5</span><span class="tx-source">WALLET</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$6.45</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Tim Hortons</div><div class="tx-meta"><span class="tx-cat">May 28</span><span class="tx-source">IMPORT</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$5.21</div>
+              </div>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 04 MERCHANT DETAIL LIGHT ============ -->
+      <div class="phone-column">
+        <div class="phone-caption"><span class="num">4</span><span class="cap-title">Merchant detail</span><span class="cap-sub">light · tap Whole Foods</span></div>
+        <div class="iphone" data-screen-label="04 Merchant detail (light)">
+          <div class="iphone-screen">
+            <div class="dynamic-island"></div>
+            <div class="status-bar"><span>9:41</span><div class="icons"><svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg><svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg></div></div>
+            <div class="nav-bar"><div class="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="title">Whole Foods</span></div>
+            <div class="screen-scroll" style="padding-top:0;">
+              <div class="filter-row insights-filter-row insights-range-row" style="margin:0 0 10px;">
+                <div class="filter-chip">Month</div>
+                <div class="filter-chip active">12 mo</div>
+                <div class="filter-chip">All</div>
+                <button type="button" class="insights-cal-btn insights-cal-btn--sm" aria-label="Select date range">
+                  <svg class="insights-cal-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </button>
+              </div>
+              <div class="category-detail-hero">
+                <div class="amt">$842</div>
+                <div class="sub">14 transactions · Jul 2025 – Jun 2026</div>
+                <div class="category-chart">
+                  <div class="category-chart-sub">Monthly spend at this merchant</div>
+                  <div class="month-summary">Avg <strong>$70/mo</strong> · Peak <strong>Oct $91</strong></div>
+                  <div class="trend-chart-wrap" style="margin-top:4px;">
+                    <svg class="trend-chart" viewBox="0 0 280 96" aria-hidden="true">
+                      <g class="trend-grid">
+                        <line x1="0" y1="24" x2="280" y2="24"/><line x1="0" y1="48" x2="280" y2="48"/><line x1="0" y1="72" x2="280" y2="72"/>
+                      </g>
+                      <text x="2" y="14" fill="var(--ink-soft)" font-family="IBM Plex Mono, monospace" font-size="8">$91</text>
+                      <text x="2" y="78" fill="var(--ink-soft)" font-family="IBM Plex Mono, monospace" font-size="8">$47</text>
+                      <path class="trend-area-category" d="M4,68 28.7,58 53.5,72 78.2,28 103,52 128,44 153,60 177,48 202,36 227,32 252,56 276,62 L276,80 L4,80 Z"/>
+                      <polyline class="trend-line-category" points="4,68 28.7,58 53.5,72 78.2,28 103,52 128,44 153,60 177,48 202,36 227,32 252,56 276,62"/>
+                      <circle class="trend-dot-category" cx="4" cy="68" r="2.5"/>
+                      <circle class="trend-dot-category" cx="28.7" cy="58" r="2.5"/>
+                      <circle class="trend-dot-category" cx="53.5" cy="72" r="2.5"/>
+                      <circle class="trend-dot-category trend-dot-category--peak" cx="78.2" cy="28" r="4"/>
+                      <text class="category-trend-peak" x="76" y="24" text-anchor="end">$91</text>
+                      <circle class="trend-dot-category" cx="103" cy="52" r="2.5"/>
+                      <circle class="trend-dot-category" cx="128" cy="44" r="2.5"/>
+                      <circle class="trend-dot-category" cx="153" cy="60" r="2.5"/>
+                      <circle class="trend-dot-category" cx="177" cy="48" r="2.5"/>
+                      <circle class="trend-dot-category" cx="202" cy="36" r="2.5"/>
+                      <circle class="trend-dot-category" cx="227" cy="32" r="2.5"/>
+                      <circle class="trend-dot-category" cx="252" cy="56" r="2.5"/>
+                      <circle class="trend-dot-category" cx="276" cy="62" r="2.5"/>
+                    </svg>
+                    <div class="trend-x-labels"><span>Jul '25</span><span>Oct</span><span>Jan '26</span><span>Apr</span><span>Jun</span></div>
+                  </div>
+                  <div class="trend-legend" style="margin-top:10px;padding-top:10px;">
+                    <div class="trend-legend-item"><span class="trend-swatch trend-swatch--category"></span>Whole Foods <strong>$70 avg/mo</strong></div>
+                  </div>
+                </div>
+              </div>
+              <div class="section-head"><span class="t">Transactions</span><span style="font-size:11px;color:var(--ink-soft);font-weight:600;">14 in range</span></div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Jun 12</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">WALLET</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$64.18</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">May 28</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">IMPORT</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$82.41</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">May 14</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">PLAID</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$71.06</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Apr 22</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">WALLET</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$58.33</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Apr 8</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">WALLET</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$89.12</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Mar 19</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">EMAIL</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$47.23</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Feb 3</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">IMPORT</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$76.55</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Jan 15</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">WALLET</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$63.88</div>
+              </div>
+              <p class="insights-footnote" style="margin-top:8px;">Showing all Whole Foods transactions in the selected range.</p>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 04b MERCHANT DETAIL DARK ============ -->
+      <div class="phone-column">
+        <div class="phone-caption"><span class="num">4b</span><span class="cap-title">Merchant detail</span><span class="cap-sub">dark</span></div>
+        <div class="iphone" data-screen-label="04 Merchant detail (dark)">
+          <div class="iphone-screen" data-theme="dark">
+            <div class="dynamic-island"></div>
+            <div class="status-bar"><span>9:41</span><div class="icons"><svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg><svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg></div></div>
+            <div class="nav-bar"><div class="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="title">Whole Foods</span></div>
+            <div class="screen-scroll" style="padding-top:0;">
+              <div class="filter-row insights-filter-row insights-range-row" style="margin:0 0 10px;">
+                <div class="filter-chip">Month</div>
+                <div class="filter-chip active">12 mo</div>
+                <div class="filter-chip">All</div>
+                <button type="button" class="insights-cal-btn insights-cal-btn--sm" aria-label="Select date range">
+                  <svg class="insights-cal-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </button>
+              </div>
+              <div class="category-detail-hero">
+                <div class="amt">$842</div>
+                <div class="sub">14 transactions · Jul 2025 – Jun 2026</div>
+                <div class="category-chart">
+                  <div class="category-chart-sub">Monthly spend at this merchant</div>
+                  <div class="month-summary">Avg <strong>$70/mo</strong> · Peak <strong>Oct $91</strong></div>
+                  <div class="trend-chart-wrap" style="margin-top:4px;">
+                    <svg class="trend-chart" viewBox="0 0 280 96" aria-hidden="true">
+                      <g class="trend-grid">
+                        <line x1="0" y1="24" x2="280" y2="24"/><line x1="0" y1="48" x2="280" y2="48"/><line x1="0" y1="72" x2="280" y2="72"/>
+                      </g>
+                      <text x="2" y="14" fill="var(--ink-soft)" font-family="IBM Plex Mono, monospace" font-size="8">$91</text>
+                      <text x="2" y="78" fill="var(--ink-soft)" font-family="IBM Plex Mono, monospace" font-size="8">$47</text>
+                      <path class="trend-area-category" d="M4,68 28.7,58 53.5,72 78.2,28 103,52 128,44 153,60 177,48 202,36 227,32 252,56 276,62 L276,80 L4,80 Z"/>
+                      <polyline class="trend-line-category" points="4,68 28.7,58 53.5,72 78.2,28 103,52 128,44 153,60 177,48 202,36 227,32 252,56 276,62"/>
+                      <circle class="trend-dot-category trend-dot-category--peak" cx="78.2" cy="28" r="4"/>
+                      <text class="category-trend-peak" x="76" y="24" text-anchor="end">$91</text>
+                    </svg>
+                    <div class="trend-x-labels"><span>Jul '25</span><span>Oct</span><span>Jan '26</span><span>Apr</span><span>Jun</span></div>
+                  </div>
+                  <div class="trend-legend" style="margin-top:10px;padding-top:10px;">
+                    <div class="trend-legend-item"><span class="trend-swatch trend-swatch--category"></span>Whole Foods <strong>$70 avg/mo</strong></div>
+                  </div>
+                </div>
+              </div>
+              <div class="section-head"><span class="t">Transactions</span><span style="font-size:11px;color:var(--ink-soft);font-weight:600;">14 in range</span></div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Jun 12</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">WALLET</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$64.18</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">May 28</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">IMPORT</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$82.41</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">May 14</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">PLAID</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$71.06</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Apr 22</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">WALLET</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$58.33</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Oct 12</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">WALLET</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$91.07</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Nov 5</div><div class="tx-meta"><span class="tx-cat">Food &amp; Dining</span><span class="tx-source">IMPORT</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$72.19</div>
+              </div>
+              <p class="insights-footnote" style="margin-top:8px;">Showing all Whole Foods transactions in the selected range.</p>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 03b CATEGORY DETAIL DARK ============ -->
+      <div class="phone-column">
+        <div class="phone-caption"><span class="num">3b</span><span class="cap-title">Category detail</span><span class="cap-sub">dark · line trend</span></div>
+        <div class="iphone" data-screen-label="03 Category spend detail (dark)">
+          <div class="iphone-screen" data-theme="dark">
+            <div class="dynamic-island"></div>
+            <div class="status-bar"><span>9:41</span><div class="icons"><svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="6" width="3" height="5" rx="0.5" fill="currentColor"/><rect x="4.5" y="4" width="3" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="2" width="3" height="9" rx="0.5" fill="currentColor"/><rect x="13" y="0" width="3" height="11" rx="0.5" fill="currentColor"/></svg><svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.3" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg></div></div>
+            <div class="nav-bar"><div class="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="title">Food &amp; Dining</span></div>
+            <div class="screen-scroll" style="padding-top:0;">
+              <div class="filter-row insights-filter-row insights-range-row" style="margin:0 0 10px;">
+                <div class="filter-chip">Month</div>
+                <div class="filter-chip">12 mo</div>
+                <div class="filter-chip">All</div>
+                <button type="button" class="insights-cal-btn insights-cal-btn--sm is-active" aria-label="Select date range" aria-expanded="true">
+                  <svg class="insights-cal-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </button>
+              </div>
+              <div class="category-detail-hero">
+                <div class="amt">$412</div>
+                <div class="sub">18% of spending · Mar 15, 2025 – Aug 28, 2025</div>
+                <div class="category-chart">
+                  <div class="category-chart-sub">Monthly spend · 12 months in selected range</div>
+                  <div class="month-summary">Avg <strong>$70/mo</strong> · Peak <strong>Jun $88</strong></div>
+                  <div class="trend-chart-wrap" style="margin-top:4px;">
+                    <svg class="trend-chart" viewBox="0 0 280 96" aria-hidden="true">
+                      <g class="trend-grid">
+                        <line x1="0" y1="24" x2="280" y2="24"/><line x1="0" y1="48" x2="280" y2="48"/><line x1="0" y1="72" x2="280" y2="72"/>
+                      </g>
+                      <text x="2" y="14" fill="var(--ink-soft)" font-family="IBM Plex Mono, monospace" font-size="8">$88</text>
+                      <text x="2" y="78" fill="var(--ink-soft)" font-family="IBM Plex Mono, monospace" font-size="8">$55</text>
+                      <path class="trend-area-category" d="M4,74 28.7,44 53.5,61 78.2,31 103,50 128,23 153,67 177,80 202,46 227,40 252,52 276,10 L276,80 L4,80 Z"/>
+                      <polyline class="trend-line-category" points="4,74 28.7,44 53.5,61 78.2,31 103,50 128,23 153,67 177,80 202,46 227,40 252,52 276,10"/>
+                      <circle class="trend-dot-category" cx="4" cy="74" r="2.5"/>
+                      <circle class="trend-dot-category" cx="28.7" cy="44" r="2.5"/>
+                      <circle class="trend-dot-category" cx="53.5" cy="61" r="2.5"/>
+                      <circle class="trend-dot-category" cx="78.2" cy="31" r="2.5"/>
+                      <circle class="trend-dot-category" cx="103" cy="50" r="2.5"/>
+                      <circle class="trend-dot-category" cx="128" cy="23" r="2.5"/>
+                      <circle class="trend-dot-category" cx="153" cy="67" r="2.5"/>
+                      <circle class="trend-dot-category" cx="177" cy="80" r="2.5"/>
+                      <circle class="trend-dot-category" cx="202" cy="46" r="2.5"/>
+                      <circle class="trend-dot-category" cx="227" cy="40" r="2.5"/>
+                      <circle class="trend-dot-category" cx="252" cy="52" r="2.5"/>
+                      <circle class="trend-dot-category trend-dot-category--peak" cx="276" cy="10" r="4"/>
+                      <text class="category-trend-peak" x="262" y="6" text-anchor="end">$88</text>
+                    </svg>
+                    <div class="trend-x-labels"><span>Jul '25</span><span>Oct</span><span>Jan '26</span><span>Apr</span><span>Jun</span></div>
+                  </div>
+                  <div class="trend-legend" style="margin-top:10px;padding-top:10px;">
+                    <div class="trend-legend-item"><span class="trend-swatch trend-swatch--category"></span>Food &amp; Dining <strong>$70 avg/mo</strong></div>
+                  </div>
+                </div>
+              </div>
+              <div class="section-head"><span class="t">Transactions</span></div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Whole Foods</div><div class="tx-meta"><span class="tx-cat">Jun 12</span><span class="tx-source">WALLET</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$64.18</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Trader Joe's</div><div class="tx-meta"><span class="tx-cat">Jun 8</span><span class="tx-source">IMPORT</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$47.23</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-icon" style="background:var(--gold-tint);color:var(--gold);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 10h16l-1.5 9a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 10zM8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="tx-info"><div class="tx-name">Starbucks</div><div class="tx-meta"><span class="tx-cat">Jun 5</span><span class="tx-source">WALLET</span></div></div>
+                <div class="tx-amt" style="color:var(--expense);">−$6.45</div>
+              </div>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <footer class="board-footer">
+      <span>Sprout Budget · hi-fi · Insights hub</span>
+      <span>Five tabs · no Recurring here · income teal / expense rust</span>
+    </footer>
+  </div>
+</div>
+</body>
+</html>

@@ -2,6 +2,7 @@ package com.sprout.budget.security;
 
 import com.sprout.budget.domain.auth.User;
 import com.sprout.budget.domain.auth.UserId;
+import com.sprout.budget.domain.auth.UserStatus;
 import com.sprout.budget.domain.port.UserRepository;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -36,9 +37,14 @@ public class SproutJwtValidator implements OAuth2TokenValidator<Jwt> {
                         new OAuth2Error("invalid_token", "Token revoked", null)
                 );
             }
-            if (user.status().name().equals("DISABLED")) {
+            if (user.status() == UserStatus.DISABLED) {
                 return OAuth2TokenValidatorResult.failure(
                         new OAuth2Error("invalid_token", "User disabled", null)
+                );
+            }
+            if (user.status() != UserStatus.ACTIVE) {
+                return OAuth2TokenValidatorResult.failure(
+                        new OAuth2Error("invalid_token", "Account not verified", null)
                 );
             }
             return OAuth2TokenValidatorResult.success();

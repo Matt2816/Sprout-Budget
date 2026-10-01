@@ -50,15 +50,30 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
                     auth.requestMatchers(
-                            "/api/v1/auth/**",
+                            "/api/v1/auth/config",
+                            "/api/v1/auth/register",
+                            "/api/v1/auth/login",
+                            "/api/v1/auth/refresh",
+                            "/api/v1/auth/logout",
+                            "/api/v1/auth/password/forgot",
+                            "/api/v1/auth/password/reset",
+                            "/api/v1/auth/auth0/**",
+                            "/api/v1/auth/exchange",
                             "/actuator/health",
                             "/actuator/health/**"
                     ).permitAll();
                     if (authProperties.isEnforce()) {
+                        auth.requestMatchers(
+                                "/api/v1/auth/me",
+                                "/api/v1/auth/logout-all",
+                                "/api/v1/auth/sessions",
+                                "/api/v1/auth/sessions/**"
+                        ).authenticated();
                         auth.requestMatchers("/actuator/prometheus", "/swagger-ui/**", "/api/v1/openapi/**")
                                 .authenticated();
                         auth.anyRequest().authenticated();
                     } else {
+                        auth.requestMatchers("/actuator/prometheus", "/actuator/info").denyAll();
                         auth.anyRequest().permitAll();
                     }
                 })

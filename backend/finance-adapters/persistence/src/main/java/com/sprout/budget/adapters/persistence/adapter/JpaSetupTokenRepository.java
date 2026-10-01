@@ -46,14 +46,8 @@ public class JpaSetupTokenRepository implements SetupTokenRepository {
     @Override
     @Transactional
     public boolean consumeIfValid(String rawToken) {
-        return jpaRepository.findByTokenHashAndUsedAtIsNull(sha256(rawToken))
-                .filter(entity -> entity.getExpiresAt().isAfter(Instant.now()))
-                .map(entity -> {
-                    entity.setUsedAt(Instant.now());
-                    jpaRepository.save(entity);
-                    return true;
-                })
-                .orElse(false);
+        int updated = jpaRepository.consumeUnusedToken(sha256(rawToken), Instant.now());
+        return updated == 1;
     }
 
     private static String sha256(String value) {

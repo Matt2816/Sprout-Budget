@@ -1,60 +1,128 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/sprout_colors.dart';
+import '../../../core/utils/money_amount.dart';
+import '../../../core/utils/sprout_dates.dart';
 import '../../../shared/widgets/recurring_card.dart';
 
 /// Broad category used to pick a recurring item's icon glyph + accent color
 /// family — mirrors the per-item icon coloring in
-/// `screens-dashboard-activity.html` (income teal, housing navy-solid, plum
-/// for subscriptions, slate for everything else).
+/// `Sprout Budget — Dashboard & Activity.htm` (income teal, housing navy-solid,
+/// plum for subscriptions, slate for everything else).
 enum RecurringCategory { income, housing, subscription, health, other }
 
-/// A single recurring income/expense rule.
-///
-/// Mock/fixture-backed model for the UI layer until the ingest + budgets API
-/// is wired (Phase 1 sprint 1.4 — see `RecurringFixtures`). Recurring
-/// *detection* is a Phase 2 feature; Phase 1 only manages user-declared rules.
+/// A single recurring income/expense rule from `/api/v1/recurring`.
 @immutable
 class RecurringItem {
   const RecurringItem({
     required this.id,
     required this.name,
-    required this.category,
-    required this.frequencyLabel,
-    required this.metaText,
+    required this.type,
     required this.amount,
-    required this.nextLabel,
+    required this.frequency,
+    required this.nextDate,
     required this.isActive,
+    this.currency,
+    this.categoryId,
+    this.categoryName,
+    this.categorySlug,
   });
 
   final String id;
   final String name;
-  final RecurringCategory category;
 
-  /// e.g. `MONTHLY`, `WEEKLY`.
-  final String frequencyLabel;
+  /// `INCOME` or `EXPENSE`.
+  final String type;
 
-  /// e.g. `Direct deposit`, `Housing`, `Subscriptions`.
-  final String metaText;
-
-  /// Signed amount — positive for income, negative for expense.
+  /// Absolute amount from the API (always positive).
   final double amount;
 
-  /// e.g. `Next: Jul 1`, or `Paused` when [isActive] is false.
-  final String nextLabel;
+  /// `WEEKLY`, `BI_WEEKLY`, `MONTHLY`, or `YEARLY`.
+  final String frequency;
 
+  final DateTime nextDate;
   final bool isActive;
+  final String? currency;
+  final String? categoryId;
+  final String? categoryName;
+  final String? categorySlug;
 
-  RecurringItem copyWith({bool? isActive}) {
+  bool get isIncome => type.toUpperCase() == 'INCOME';
+
+  /// Signed amount for list display — positive income, negative expense.
+  double get signedAmount => isIncome ? amount : -amount;
+
+  String get frequencyLabel => switch (frequency.toUpperCase()) {
+        'BI_WEEKLY' => 'BI-WEEKLY',
+        final value => value,
+      };
+
+  String get metaText {
+    final named = categoryName?.trim();
+    if (named != null && named.isNotEmpty) return named;
+    final slug = categorySlug?.trim();
+    if (slug != null && slug.isNotEmpty) {
+      return slug[0].toUpperCase() + slug.substring(1);
+    }
+    return isIncome ? 'Direct deposit' : 'Expense';
+  }
+
+  String get nextLabel =>
+      isActive ? SproutDates.formatRecurringNextLabel(nextDate) : 'Paused';
+
+  RecurringCategory get category {
+    final haystack =
+        '${name.toLowerCase()} ${(categorySlug ?? '').toLowerCase()} ${(categoryName ?? '').toLowerCase()}';
+    if (isIncome) return RecurringCategory.income;
+    if (haystack.contains('rent') || haystack.contains('housing')) {
+      return RecurringCategory.housing;
+    }
+    if (haystack.contains('netflix') || haystack.contains('subscription')) {
+      return RecurringCategory.subscription;
+    }
+    if (haystack.contains('gym') || haystack.contains('health')) {
+      return RecurringCategory.health;
+    }
+    return RecurringCategory.other;
+  }
+
+  factory RecurringItem.fromJson(Map<String, dynamic> json) {
+    final type = (json['type'] as String? ?? 'EXPENSE').toUpperCase();
+    final nextRaw =
+        json['nextDueDate'] as String? ?? json['anchorDate'] as String?;
+    return RecurringItem(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      type: type,
+      amount: parseMoneyAmount(json['amount']).abs(),
+      frequency: (json['frequency'] as String? ?? 'MONTHLY').toUpperCase(),
+      nextDate: nextRaw != null
+          ? SproutDates.parseApiDate(nextRaw) ?? DateTime.now()
+          : DateTime.now(),
+      isActive: json['active'] as bool? ?? true,
+      currency: json['currency'] as String?,
+      categoryId: json['categoryId'] as String?,
+      categoryName: json['categoryName'] as String?,
+      categorySlug: json['categorySlug'] as String?,
+    );
+  }
+
+  RecurringItem copyWith({
+    bool? isActive,
+    DateTime? nextDate,
+  }) {
     return RecurringItem(
       id: id,
       name: name,
-      category: category,
-      frequencyLabel: frequencyLabel,
-      metaText: metaText,
+      type: type,
       amount: amount,
-      nextLabel: nextLabel,
+      frequency: frequency,
+      nextDate: nextDate ?? this.nextDate,
       isActive: isActive ?? this.isActive,
+      currency: currency,
+      categoryId: categoryId,
+      categoryName: categoryName,
+      categorySlug: categorySlug,
     );
   }
 
@@ -87,9 +155,6 @@ class RecurringItem {
     }
   }
 
-  /// Maps this domain entity to the presentation contract the shared
-  /// [RecurringCard] widget renders — keeps the shared widget free of any
-  /// feature-specific model dependency.
   RecurringListItemData toListItemData(SproutColors colors) {
     final (background, foreground) = _iconColors(colors);
     return RecurringListItemData(
@@ -100,9 +165,36 @@ class RecurringItem {
       iconForeground: foreground,
       frequencyLabel: frequencyLabel,
       metaText: metaText,
-      amount: amount,
+      amount: signedAmount,
       nextLabel: nextLabel,
       isActive: isActive,
+    );
+  }
+}
+
+/// List payload from `GET /api/v1/recurring`.
+@immutable
+class RecurringSummary {
+  const RecurringSummary({
+    required this.monthlyRecurringIn,
+    required this.monthlyRecurringOut,
+    required this.items,
+  });
+
+  final double monthlyRecurringIn;
+  final double monthlyRecurringOut;
+  final List<RecurringItem> items;
+
+  factory RecurringSummary.fromJson(Map<String, dynamic> json) {
+    final items = (json['items'] as List<dynamic>? ?? [])
+        .cast<Map<String, dynamic>>()
+        .map(RecurringItem.fromJson)
+        .toList();
+    return RecurringSummary(
+      monthlyRecurringIn: (json['monthlyRecurringIn'] as num?)?.toDouble() ?? 0,
+      monthlyRecurringOut:
+          (json['monthlyRecurringOut'] as num?)?.toDouble() ?? 0,
+      items: items,
     );
   }
 }

@@ -18,6 +18,7 @@ class CategoryItem {
     this.overAmount,
     this.system = false,
     this.slug,
+    this.sortOrder = 0,
   });
 
   final String id;
@@ -30,6 +31,7 @@ class CategoryItem {
   final double? overAmount;
   final bool system;
   final String? slug;
+  final int sortOrder;
 
   factory CategoryItem.fromJson(Map<String, dynamic> json) {
     final palette = paletteFromApiColor(json['color'] as String?);
@@ -44,12 +46,13 @@ class CategoryItem {
       budgetLimit: monthlyBudget,
       status: BudgetFillStatus.ok,
       system: json['system'] as bool? ?? false,
+      sortOrder: json['sortOrder'] as int? ?? 0,
     );
   }
 
   factory CategoryItem.fromSummaryJson(Map<String, dynamic> json) {
     final palette = paletteFromApiColor(json['color'] as String?);
-    final spent = (json['spentThisMonth'] as num?)?.toDouble() ?? 0;
+    final spent = ((json['spentThisMonth'] as num?)?.toDouble() ?? 0).abs();
     final budget = (json['monthlyBudget'] as num?)?.toDouble() ?? 0;
     return CategoryItem(
       id: json['id'] as String,
@@ -62,6 +65,7 @@ class CategoryItem {
       status: _statusFromApi(json['budgetStatus'] as String?),
       overAmount: (json['overAmount'] as num?)?.toDouble(),
       system: json['system'] as bool? ?? false,
+      sortOrder: json['sortOrder'] as int? ?? 0,
     );
   }
 
@@ -107,6 +111,19 @@ class CategoryItem {
     if (ratio > 1) return BudgetFillStatus.over;
     if (ratio >= 0.9) return BudgetFillStatus.warn;
     return BudgetFillStatus.ok;
+  }
+
+  /// Placeholder for the uncategorized spending bucket in Insights drill-down.
+  factory CategoryItem.uncategorized() {
+    return const CategoryItem(
+      id: 'uncategorized',
+      name: 'Uncategorized',
+      paletteColor: SproutPaletteColor.slate,
+      icon: Icons.label_off_outlined,
+      spent: 0,
+      budgetLimit: 0,
+      status: BudgetFillStatus.ok,
+    );
   }
 
   static double? overAmountFor(double spent, double limit) {

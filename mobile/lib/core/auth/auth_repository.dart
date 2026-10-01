@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../api/api_config.dart';
+import '../api/api_errors.dart';
 import 'auth_config.dart';
 import 'token_storage.dart';
 
@@ -37,6 +38,10 @@ class AuthTokenResponse {
 }
 
 /// HTTP client for `/api/v1/auth/*` endpoints.
+///
+/// Login, register, and password-reset calls are rate-limited on the server
+/// (20 requests per 15 minutes per client IP). The app surfaces HTTP 429 via
+/// [apiLoadErrorMessage] — there is no separate client-side throttle.
 class AuthRepository {
   AuthRepository() {
     _dio = Dio(
@@ -116,10 +121,56 @@ class AuthRepository {
     );
   }
 
+  /// Always succeeds from the caller's perspective (no email enumeration).
+  Future<String> requestPasswordReset(String email) async {
+    refreshBaseUrl();
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/api/v1/auth/password/forgot',
+        data: {'email': email.trim()},
+      );
+      return response.data?['message'] as String? ??
+          'If this email can be used, check your inbox for next steps';
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 429) {
+        throw AuthException(apiLoadErrorMessage(error));
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> resetPassword({
+    required String token,
+    required String password,
+  }) async {
+    refreshBaseUrl();
+    try {
+      await _dio.post<void>(
+        '/api/v1/auth/password/reset',
+        data: {'token': token.trim(), 'password': password},
+      );
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 429) {
+        throw AuthException(apiLoadErrorMessage(error));
+      }
+      rethrow;
+    }
+  }
+
   Future<void> persistTokens(AuthTokenResponse tokens) {
     return TokenStorage.instance.saveTokens(
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken,
     );
   }
+}
+
+/// Auth flow failure with a user-safe message.
+class AuthException implements Exception {
+  AuthException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
 }

@@ -1,7 +1,10 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/api/api_errors.dart';
 import '../../core/api/transaction_repository.dart';
+import '../../core/routing/shell_tab_refresh_mixin.dart';
 import '../../core/theme/sprout_colors.dart';
 import '../../core/theme/sprout_fonts.dart';
 import '../import/widgets/activity_add_sheet.dart';
@@ -20,46 +23,113 @@ class TransactionsScreen extends StatefulWidget {
   State<TransactionsScreen> createState() => _TransactionsScreenState();
 }
 
-class _TransactionsScreenState extends State<TransactionsScreen> {
+class _TransactionsScreenState extends State<TransactionsScreen>
+    with ShellTabRefreshMixin {
   final _repository = TransactionRepository();
   final _searchController = TextEditingController();
+  final _scrollController = ScrollController();
 
   var _selectedFilter = 0;
   var _query = '';
   var _loading = true;
-  var _error = false;
+  var _loadingMore = false;
+  var _errorMessage = '';
   List<TransactionItem> _items = const [];
+  String? _nextCursor;
+  var _loadGeneration = 0;
+
+  static const _pageSize = 50;
+
+  @override
+  int get shellTabIndex => 1;
+
+  @override
+  void onShellTabVisible() => _load(showLoading: false);
 
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     _load();
   }
 
   @override
   void dispose() {
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
     _searchController.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
+  void _onScroll() {
+    if (_loadingMore || _nextCursor == null || _loading) return;
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 240) {
+      _loadMore();
+    }
+  }
+
+  String? get _monthParam {
+    if (_selectedFilter != 4) return null;
+    final now = DateTime.now();
+    return '${now.year}-${now.month.toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _load({bool showLoading = true}) async {
+    final generation = ++_loadGeneration;
     setState(() {
-      _loading = true;
-      _error = false;
+      if (showLoading) _loading = true;
+      _errorMessage = '';
+      _nextCursor = null;
     });
     try {
-      final items = await _repository.list(limit: 100);
-      if (!mounted) return;
+      final page = await _repository.listPage(
+        limit: _pageSize,
+        month: _monthParam,
+      );
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
-        _items = items;
+        _items = page.items;
+        _nextCursor = page.nextCursor;
         _loading = false;
+      });
+    } on DioException catch (error) {
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _loading = false;
+        _errorMessage = apiLoadErrorMessage(error);
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _loading = false;
-        _error = true;
+        _errorMessage = 'Could not load transactions. Pull to refresh.';
       });
+    }
+  }
+
+  Future<void> _loadMore() async {
+    final cursor = _nextCursor;
+    if (cursor == null || _loadingMore || _loading) return;
+    final generation = _loadGeneration;
+    setState(() => _loadingMore = true);
+    try {
+      final page = await _repository.listPage(
+        limit: _pageSize,
+        cursor: cursor,
+        month: _monthParam,
+      );
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _items = [..._items, ...page.items];
+        _nextCursor = page.nextCursor;
+        _loadingMore = false;
+      });
+    } catch (_) {
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() => _loadingMore = false);
     }
   }
 
@@ -165,6 +235,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       child: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
+          controller: _scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
           children: [
@@ -206,7 +277,18 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             FilterChipRow(
               labels: transactionFilterLabels,
               selectedIndex: _selectedFilter,
-              onSelected: (index) => setState(() => _selectedFilter = index),
+              onSelected: (index) {
+                if (index == 3) {
+                  context.push('/activity/review').then((_) {
+                    if (mounted) _load();
+                  });
+                  return;
+                }
+                setState(() => _selectedFilter = index);
+                if (index != 3) {
+                  _load();
+                }
+              },
             ),
             const SizedBox(height: 10),
             if (_loading)
@@ -214,11 +296,11 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 padding: EdgeInsets.all(32),
                 child: Center(child: CircularProgressIndicator()),
               )
-            else if (_error)
+            else if (_errorMessage.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 24),
                 child: Text(
-                  'Could not load transactions. Pull to refresh.',
+                  _errorMessage,
                   style: SproutFonts.body(fontSize: 13, color: colors.expense),
                 ),
               )
@@ -251,6 +333,28 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 ),
                 const SizedBox(height: 14),
               ],
+              if (_loadingMore)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (_nextCursor != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Center(
+                    child: TextButton(
+                      onPressed: _loadMore,
+                      child: Text(
+                        'Load more',
+                        style: SproutFonts.body(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: colors.navy,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
           ],
         ),
       ),

@@ -8,17 +8,27 @@ import com.sprout.budget.application.usecase.BulkImportTransactionsUseCase;
 import com.sprout.budget.application.usecase.CreateTransactionUseCase;
 import com.sprout.budget.application.usecase.DeleteTransactionUseCase;
 import com.sprout.budget.application.usecase.GetCategorySummariesUseCase;
+import com.sprout.budget.application.usecase.GetCategoryInsightUseCase;
+import com.sprout.budget.application.usecase.GetInsightsUseCase;
+import com.sprout.budget.application.usecase.GetMerchantInsightUseCase;
 import com.sprout.budget.application.usecase.GetTransactionUseCase;
 import com.sprout.budget.application.usecase.IngestTransactionsUseCase;
 import com.sprout.budget.application.usecase.ListCategoriesUseCase;
+import com.sprout.budget.application.usecase.ListRecurringSummaryUseCase;
 import com.sprout.budget.application.usecase.ListTransactionsUseCase;
 import com.sprout.budget.application.usecase.ManageCategoriesUseCase;
+import com.sprout.budget.application.usecase.LearnMerchantRuleUseCase;
 import com.sprout.budget.application.usecase.ManageMerchantRulesUseCase;
+import com.sprout.budget.application.usecase.ManageRecurringUseCase;
+import com.sprout.budget.application.usecase.ProcessDueRecurringUseCase;
 import com.sprout.budget.application.usecase.UpdateTransactionCategoryUseCase;
 import com.sprout.budget.application.usecase.UpdateTransactionUseCase;
 import com.sprout.budget.application.port.TenantContextPort;
+import com.sprout.budget.application.port.ClockPort;
 import com.sprout.budget.domain.port.CategoryRepository;
 import com.sprout.budget.domain.port.MerchantRuleRepository;
+import com.sprout.budget.domain.port.RecurringOccurrenceRepository;
+import com.sprout.budget.domain.port.RecurringTransactionRepository;
 import com.sprout.budget.domain.port.TransactionRepository;
 import com.sprout.budget.domain.service.DedupeService;
 import com.sprout.budget.domain.service.MerchantCategorizationService;
@@ -91,12 +101,33 @@ public class ApplicationUseCaseConfig {
     }
 
     @Bean
+    LearnMerchantRuleUseCase learnMerchantRuleUseCase(
+            MerchantRuleRepository merchantRuleRepository,
+            TransactionRepository transactionRepository,
+            MerchantNormalizer merchantNormalizer,
+            MerchantCategorizationService categorizationService
+    ) {
+        return new LearnMerchantRuleUseCase(
+                merchantRuleRepository,
+                transactionRepository,
+                merchantNormalizer,
+                categorizationService
+        );
+    }
+
+    @Bean
     UpdateTransactionCategoryUseCase updateTransactionCategoryUseCase(
             TenantContextPort tenantContext,
             TransactionRepository transactionRepository,
-            CategoryRepository categoryRepository
+            CategoryRepository categoryRepository,
+            LearnMerchantRuleUseCase learnMerchantRuleUseCase
     ) {
-        return new UpdateTransactionCategoryUseCase(tenantContext, transactionRepository, categoryRepository);
+        return new UpdateTransactionCategoryUseCase(
+                tenantContext,
+                transactionRepository,
+                categoryRepository,
+                learnMerchantRuleUseCase
+        );
     }
 
     @Bean
@@ -132,8 +163,11 @@ public class ApplicationUseCaseConfig {
     }
 
     @Bean
-    CreateTransactionUseCase createTransactionUseCase(IngestTransactionsUseCase ingestTransactionsUseCase) {
-        return new CreateTransactionUseCase(ingestTransactionsUseCase);
+    CreateTransactionUseCase createTransactionUseCase(
+            IngestTransactionsUseCase ingestTransactionsUseCase,
+            CurrencyResolver currencyResolver
+    ) {
+        return new CreateTransactionUseCase(ingestTransactionsUseCase, currencyResolver);
     }
 
     @Bean
@@ -145,7 +179,8 @@ public class ApplicationUseCaseConfig {
             MerchantNormalizer merchantNormalizer,
             DedupeService dedupeService,
             MerchantCategorizationService categorizationService,
-            CurrencyResolver currencyResolver
+            CurrencyResolver currencyResolver,
+            LearnMerchantRuleUseCase learnMerchantRuleUseCase
     ) {
         return new UpdateTransactionUseCase(
                 tenantContext,
@@ -155,7 +190,8 @@ public class ApplicationUseCaseConfig {
                 merchantNormalizer,
                 dedupeService,
                 categorizationService,
-                currencyResolver
+                currencyResolver,
+                learnMerchantRuleUseCase
         );
     }
 
@@ -183,5 +219,97 @@ public class ApplicationUseCaseConfig {
             TransactionRepository transactionRepository
     ) {
         return new GetCategorySummariesUseCase(tenantContext, categoryRepository, transactionRepository);
+    }
+
+    @Bean
+    ProcessDueRecurringUseCase processDueRecurringUseCase(
+            RecurringTransactionRepository recurringTransactionRepository,
+            RecurringOccurrenceRepository recurringOccurrenceRepository,
+            IngestTransactionsUseCase ingestTransactionsUseCase,
+            ClockPort clockPort
+    ) {
+        return new ProcessDueRecurringUseCase(
+                recurringTransactionRepository,
+                recurringOccurrenceRepository,
+                ingestTransactionsUseCase,
+                clockPort
+        );
+    }
+
+    @Bean
+    ManageRecurringUseCase manageRecurringUseCase(
+            TenantContextPort tenantContext,
+            RecurringTransactionRepository recurringTransactionRepository,
+            CategoryRepository categoryRepository,
+            CurrencyResolver currencyResolver,
+            ClockPort clockPort,
+            ProcessDueRecurringUseCase processDueRecurringUseCase
+    ) {
+        return new ManageRecurringUseCase(
+                tenantContext,
+                recurringTransactionRepository,
+                categoryRepository,
+                currencyResolver,
+                clockPort,
+                processDueRecurringUseCase
+        );
+    }
+
+    @Bean
+    ListRecurringSummaryUseCase listRecurringSummaryUseCase(
+            TenantContextPort tenantContext,
+            RecurringTransactionRepository recurringTransactionRepository,
+            CategoryRepository categoryRepository
+    ) {
+        return new ListRecurringSummaryUseCase(
+                tenantContext,
+                recurringTransactionRepository,
+                categoryRepository
+        );
+    }
+
+    @Bean
+    GetInsightsUseCase getInsightsUseCase(
+            TenantContextPort tenantContext,
+            CategoryRepository categoryRepository,
+            TransactionRepository transactionRepository,
+            ClockPort clockPort
+    ) {
+        return new GetInsightsUseCase(
+                tenantContext,
+                categoryRepository,
+                transactionRepository,
+                clockPort
+        );
+    }
+
+    @Bean
+    GetCategoryInsightUseCase getCategoryInsightUseCase(
+            TenantContextPort tenantContext,
+            CategoryRepository categoryRepository,
+            TransactionRepository transactionRepository,
+            GetInsightsUseCase getInsightsUseCase,
+            ClockPort clockPort
+    ) {
+        return new GetCategoryInsightUseCase(
+                tenantContext,
+                categoryRepository,
+                transactionRepository,
+                getInsightsUseCase,
+                clockPort
+        );
+    }
+
+    @Bean
+    GetMerchantInsightUseCase getMerchantInsightUseCase(
+            TenantContextPort tenantContext,
+            TransactionRepository transactionRepository,
+            ClockPort clockPort
+    ) {
+        return new GetMerchantInsightUseCase(
+                tenantContext,
+                transactionRepository,
+                clockPort
+        );
     }
 }

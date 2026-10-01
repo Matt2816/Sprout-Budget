@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/auth/auth_controller.dart';
@@ -9,6 +10,7 @@ import '../../shared/widgets/sprout_button.dart';
 import '../../shared/widgets/sprout_form_field.dart';
 import '../../shared/widgets/sprout_toast.dart';
 import '../../shared/widgets/sprout_wordmark.dart';
+import 'password_reset_screen.dart';
 
 /// Cloud signup / sign-in — DESIGN.md §10 screen 1a + auth.
 class CloudAuthScreen extends StatefulWidget {
@@ -64,9 +66,12 @@ class _CloudAuthScreenState extends State<CloudAuthScreen> {
     setState(() => _busy = false);
 
     if (ok) {
+      TextInput.finishAutofillContext(shouldSave: true);
       context.go('/');
       return;
     }
+
+    TextInput.finishAutofillContext(shouldSave: false);
 
     showSproutToast(
       context,
@@ -121,31 +126,54 @@ class _CloudAuthScreenState extends State<CloudAuthScreen> {
               title: 'Sprout Cloud',
               subtitle: 'managed hosting, always-on connectivity.',
             ),
-            if (!_isSignIn)
-              SproutFormField(
-                label: 'Name',
-                child: SproutTextInput(
-                  controller: _nameController,
-                  hintText: 'Alex Chen',
-                  keyboardType: TextInputType.name,
-                ),
-              ),
-            SproutFormField(
-              label: 'Email',
-              child: SproutTextInput(
-                controller: _emailController,
-                hintText: 'you@example.com',
-                keyboardType: TextInputType.emailAddress,
-              ),
-            ),
-            SproutFormField(
-              label: 'Password',
-              hint: _isSignIn ? null : 'At least ${AuthController.instance.authConfig?.minPasswordLength ?? 10} characters',
-              child: SproutTextInput(
-                controller: _passwordController,
-                hintText: '••••••••',
-                keyboardType: TextInputType.visiblePassword,
-                onChanged: (_) {},
+            AutofillGroup(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!_isSignIn)
+                    SproutFormField(
+                      label: 'Name',
+                      child: SproutTextInput(
+                        controller: _nameController,
+                        hintText: 'Alex Chen',
+                        keyboardType: TextInputType.name,
+                        autofillHints: const [AutofillHints.name],
+                        textInputAction: TextInputAction.next,
+                      ),
+                    ),
+                  SproutFormField(
+                    label: 'Email',
+                    child: SproutTextInput(
+                      controller: _emailController,
+                      hintText: 'you@example.com',
+                      keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
+                      textInputAction: TextInputAction.next,
+                    ),
+                  ),
+                  SproutFormField(
+                    label: 'Password',
+                    hint: _isSignIn
+                        ? null
+                        : 'At least ${AuthController.instance.authConfig?.minPasswordLength ?? 10} characters',
+                    child: SproutTextInput(
+                      controller: _passwordController,
+                      hintText: '••••••••',
+                      obscureText: true,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      autofillHints: [
+                        _isSignIn
+                            ? AutofillHints.password
+                            : AutofillHints.newPassword,
+                      ],
+                      textInputAction: TextInputAction.done,
+                      onFieldSubmitted: (_) {
+                        if (!_busy) _submit();
+                      },
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 8),
@@ -160,7 +188,28 @@ class _CloudAuthScreenState extends State<CloudAuthScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
+            if (_isSignIn) ...[
+              Center(
+                child: GestureDetector(
+                  onTap: _busy
+                      ? null
+                      : () => showForgotPasswordDialog(
+                            context,
+                            initialEmail: _emailController.text,
+                          ),
+                  child: Text(
+                    'Forgot password?',
+                    style: SproutFonts.body(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: colors.navy,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
             Center(
               child: GestureDetector(
                 onTap: () => setState(() => _isSignIn = !_isSignIn),

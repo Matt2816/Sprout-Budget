@@ -33,6 +33,11 @@ public class JpaRefreshTokenRepository implements RefreshTokenRepository {
     }
 
     @Override
+    public Optional<RefreshToken> findByTokenHashForUpdate(String tokenHash) {
+        return jpaRepository.findByTokenHashForUpdate(tokenHash).map(AuthPersistenceMapper::toDomain);
+    }
+
+    @Override
     public List<RefreshToken> findActiveByUserId(UserId userId) {
         return jpaRepository.findActiveByUserId(userId.value(), Instant.now()).stream()
                 .map(AuthPersistenceMapper::toDomain)

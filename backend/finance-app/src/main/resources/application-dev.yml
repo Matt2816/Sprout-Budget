@@ -1,0 +1,9 @@
+# Local development profile — auth enforcement disabled for frictionless iteration.
+sprout:
+  auth:
+    enforce: true
+    allow-db-keys: false
+
+logging:
+  level:
+    com.sprout.budget: DEBUG

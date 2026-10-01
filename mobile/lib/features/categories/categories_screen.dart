@@ -140,7 +140,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
             children: [
               Text(
-                'Progress recolors by status — teal under budget, gold approaching, rust once exceeded.',
+                'Progress bars use your category color to show spend against budget.',
                 style: SproutFonts.body(
                   fontSize: 12.5,
                   color: colors.inkSoft,
@@ -183,7 +183,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                             iconColor: _items[i].paletteColor.resolve(colors),
                             spent: _items[i].spent,
                             limit: _items[i].budgetLimit,
-                            status: _items[i].status,
+                            fillColor: _items[i].paletteColor.resolve(colors),
                             overAmount: _items[i].overAmount,
                             onEdit: () => _openEdit(_items[i]),
                             onDelete: _items[i].system

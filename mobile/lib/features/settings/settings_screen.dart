@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/auth/auth_controller.dart';
+import '../../core/api/recurring_repository.dart';
+import '../../core/routing/shell_tab_refresh_mixin.dart';
 import '../../core/theme/sprout_colors.dart';
 import '../../core/theme/sprout_fonts.dart';
 import '../../core/theme/theme_mode_controller.dart';
+import '../../core/utils/money_format.dart';
 import '../../shared/widgets/settings_group.dart';
 import '../../shared/widgets/sprout_toggle.dart';
 import 'widgets/currency_settings_row.dart';
@@ -17,11 +20,40 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends State<SettingsScreen>
+    with ShellTabRefreshMixin {
+  final _recurring = RecurringRepository();
+
   var _notifications = true;
   var _budgetAlerts = true;
-  var _faceId = true;
-  var _twoFactor = true;
+  String _recurringSubtitle = 'Loading…';
+
+  @override
+  int get shellTabIndex => 4;
+
+  @override
+  void onShellTabVisible() => _loadRecurringSummary();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRecurringSummary();
+  }
+
+  Future<void> _loadRecurringSummary() async {
+    try {
+      final summary = await _recurring.list();
+      if (!mounted) return;
+      final active = summary.items.where((item) => item.isActive).length;
+      setState(() {
+        _recurringSubtitle =
+            '${formatCurrencyCompact(summary.monthlyRecurringOut)}/mo out · $active active';
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _recurringSubtitle = 'Manage schedules');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -134,14 +166,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SettingsCard(
             label: 'Security — never paywalled',
             children: [
-              SettingsToggleRow(
+              SettingsRow(
                 icon: Icons.lock_outline_rounded,
                 iconBackground: colors.paper,
                 iconForeground: colors.inkSoft,
                 iconBorder: colors.hair,
                 label: 'Face ID & passcode',
-                value: _faceId,
-                onChanged: (v) => setState(() => _faceId = v),
+                value: 'Coming soon',
               ),
               SettingsRow(
                 icon: Icons.devices_outlined,
@@ -151,13 +182,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 value: '2 devices',
                 showChevron: true,
               ),
-              SettingsToggleRow(
+              SettingsRow(
                 icon: Icons.verified_user_outlined,
                 iconBackground: colors.incomeTint,
                 iconForeground: colors.income,
                 label: 'Two-factor authentication',
-                value: _twoFactor,
-                onChanged: (v) => setState(() => _twoFactor = v),
+                value: 'Coming soon',
               ),
             ],
           ),
@@ -181,6 +211,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 value: 'Auto-categorize',
                 showChevron: true,
                 onTap: () => context.push('/settings/merchant-rules'),
+              ),
+              SettingsRow(
+                icon: Icons.event_repeat_rounded,
+                iconBackground: colors.goldTint,
+                iconForeground: colors.gold,
+                label: 'Recurring income & expenses',
+                value: _recurringSubtitle,
+                showChevron: true,
+                onTap: () => context.push('/settings/recurring'),
               ),
             ],
           ),

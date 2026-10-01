@@ -16,7 +16,7 @@ class CategoryRow extends StatelessWidget {
     required this.iconColor,
     required this.spent,
     required this.limit,
-    required this.status,
+    required this.fillColor,
     this.overAmount,
     this.onEdit,
     this.onDelete,
@@ -27,7 +27,7 @@ class CategoryRow extends StatelessWidget {
   final Color iconColor;
   final double spent;
   final double limit;
-  final BudgetFillStatus status;
+  final Color fillColor;
   final double? overAmount;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
@@ -35,12 +35,9 @@ class CategoryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.sproutColors;
-    final fraction = limit > 0 ? (spent / limit).clamp(0.0, 1.0) : 0.0;
-    final fillColor = switch (status) {
-      BudgetFillStatus.ok => colors.income,
-      BudgetFillStatus.warn => colors.gold,
-      BudgetFillStatus.over => colors.expense,
-    };
+    final spentAmount = spent.abs();
+    final fraction =
+        limit > 0 ? (spentAmount / limit).clamp(0.0, 1.0) : 0.0;
 
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 44),
@@ -77,7 +74,7 @@ class CategoryRow extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '${formatCurrencyCompact(spent)} spent',
+                        '${formatCurrencyCompact(spentAmount)} spent',
                         style: SproutFonts.mono(
                           fontSize: 10.5,
                           color: colors.inkSoft,
@@ -93,21 +90,10 @@ class CategoryRow extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: SizedBox(
-                      height: 7,
-                      child: ColoredBox(
-                        color: colors.hair,
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: FractionallySizedBox(
-                            widthFactor: fraction,
-                            child: ColoredBox(color: fillColor),
-                          ),
-                        ),
-                      ),
-                    ),
+                  BudgetProgressTrack(
+                    fraction: fraction,
+                    trackColor: colors.hair,
+                    fillColor: fillColor,
                   ),
                   if (overAmount != null) ...[
                     const SizedBox(height: 5),

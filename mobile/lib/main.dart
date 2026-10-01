@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'core/auth/auth_controller.dart';
 import 'core/preferences/app_preferences_controller.dart';
@@ -13,6 +14,11 @@ import 'shared/widgets/sprout_toast.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await GoogleFonts.pendingFonts([
+    GoogleFonts.fraunces(),
+    GoogleFonts.inter(),
+    GoogleFonts.ibmPlexMono(),
+  ]);
   await AuthController.instance.initialize();
   await AppPreferencesController.instance.initialize();
   runApp(const ProviderScope(child: SproutApp()));
@@ -90,6 +96,8 @@ class _SproutAppState extends State<SproutApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      // Adopt native tokens and drain the wallet queue. Do not rotate refresh
+      // tokens here — that raced with native reconnect sync and signed users out.
       unawaited(AuthController.instance.reconcileWalletCaptureSession());
     }
   }

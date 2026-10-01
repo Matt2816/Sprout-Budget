@@ -6,7 +6,6 @@ import com.sprout.budget.application.result.BulkImportDuplicateItem;
 import com.sprout.budget.application.result.BulkImportErrorItem;
 import com.sprout.budget.application.result.BulkImportResult;
 import com.sprout.budget.application.result.IngestTransactionResult;
-import com.sprout.budget.domain.transaction.Transaction;
 import com.sprout.budget.domain.transaction.TransactionSource;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -22,6 +21,18 @@ public class BulkImportTransactionsUseCase {
     }
 
     public BulkImportResult importBatch(List<IngestTransactionCommand> commands) {
+        validateBatchSize(commands);
+
+        List<BulkImportErrorItem> validationErrors = validateCommands(commands);
+        if (!validationErrors.isEmpty()) {
+            throw new BulkImportValidationException(validationErrors);
+        }
+
+        Set<String> batchFingerprints = new HashSet<>();
+        return importChunk(commands, batchFingerprints);
+    }
+
+    public void validateBatchSize(List<IngestTransactionCommand> commands) {
         if (commands.size() > IngestTransactionsUseCase.MAX_BULK_IMPORT_ROWS) {
             throw new BulkImportValidationException(List.of(
                     new BulkImportErrorItem(
@@ -30,7 +41,9 @@ public class BulkImportTransactionsUseCase {
                     )
             ));
         }
+    }
 
+    public BulkImportResult importChunk(List<IngestTransactionCommand> commands, Set<String> batchFingerprints) {
         List<BulkImportErrorItem> validationErrors = validateCommands(commands);
         if (!validationErrors.isEmpty()) {
             throw new BulkImportValidationException(validationErrors);
@@ -39,7 +52,6 @@ public class BulkImportTransactionsUseCase {
         int inserted = 0;
         int duplicates = 0;
         List<BulkImportDuplicateItem> duplicateItems = new ArrayList<>();
-        Set<String> batchFingerprints = new HashSet<>();
 
         for (int index = 0; index < commands.size(); index++) {
             IngestTransactionCommand command = withImportSource(commands.get(index));

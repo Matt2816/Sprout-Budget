@@ -9,7 +9,6 @@ import '../../core/theme/sprout_fonts.dart';
 import '../../shared/widgets/chip_select_row.dart';
 import '../../shared/widgets/delete_confirm_dialog.dart';
 import '../../shared/widgets/form_nav_bar.dart';
-import '../../shared/widgets/source_chip.dart';
 import '../../shared/widgets/sprout_date_field.dart';
 import '../../shared/widgets/sprout_form_field.dart';
 import '../../shared/widgets/sprout_toast.dart';
@@ -226,23 +225,13 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                 onChanged: (date) => setState(() => _selectedDate = date),
               ),
             ),
-            if (source != null)
+            if (source != null && source.isNotEmpty)
               SproutFormField(
                 label: 'Source',
-                child: Container(
-                  width: double.infinity,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: colors.paper,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: colors.hair),
-                  ),
-                  child: SourceChip(
-                    label: source,
-                    foreground: colors.slate,
-                    borderColor: colors.slate,
-                  ),
+                hint: 'Where this transaction was captured. Not editable.',
+                child: SproutTextInput(
+                  initialValue: _prettySource(source),
+                  readOnly: true,
                 ),
               ),
             Material(
@@ -279,6 +268,13 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       ),
     );
   }
+}
+
+String _prettySource(String raw) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) return raw;
+  final lower = trimmed.toLowerCase();
+  return '${lower[0].toUpperCase()}${lower.substring(1)}';
 }
 
 /// Loads a transaction by id when the edit route has no navigation extra.

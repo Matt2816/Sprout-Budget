@@ -18,15 +18,18 @@ public class UpdateTransactionCategoryUseCase {
     private final TenantContextPort tenantContext;
     private final TransactionRepository transactionRepository;
     private final CategoryRepository categoryRepository;
+    private final LearnMerchantRuleUseCase learnMerchantRuleUseCase;
 
     public UpdateTransactionCategoryUseCase(
             TenantContextPort tenantContext,
             TransactionRepository transactionRepository,
-            CategoryRepository categoryRepository
+            CategoryRepository categoryRepository,
+            LearnMerchantRuleUseCase learnMerchantRuleUseCase
     ) {
         this.tenantContext = tenantContext;
         this.transactionRepository = transactionRepository;
         this.categoryRepository = categoryRepository;
+        this.learnMerchantRuleUseCase = learnMerchantRuleUseCase;
     }
 
     public Optional<Transaction> updateCategory(String transactionId, String categoryId) {
@@ -44,8 +47,19 @@ public class UpdateTransactionCategoryUseCase {
             throw new IllegalArgumentException("Category not found");
         }
 
-        Transaction updated = existing.get().withCategory(newCategoryId);
+        Transaction transaction = existing.get();
+        boolean wasUncategorized = transaction.categoryId().isEmpty();
+
+        Transaction updated = transaction.withCategory(newCategoryId);
         Transaction saved = transactionRepository.save(updated);
+
+        learnMerchantRuleUseCase.learnFromCategorization(
+                tenantId,
+                transaction.merchant(),
+                newCategoryId,
+                wasUncategorized
+        );
+
         log.info(
                 "Transaction category updated tenant={} transactionId={} categoryId={}",
                 tenantId,

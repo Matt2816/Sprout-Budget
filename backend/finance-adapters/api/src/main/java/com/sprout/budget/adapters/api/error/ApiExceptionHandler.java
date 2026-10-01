@@ -2,6 +2,8 @@ package com.sprout.budget.adapters.api.error;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import com.sprout.budget.application.exception.ConflictException;
+import com.sprout.budget.application.exception.UnauthorizedTenantException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -14,6 +16,27 @@ import java.util.stream.Collectors;
 public class ApiExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    @ExceptionHandler(UnauthorizedTenantException.class)
+    public ProblemDetail handleUnauthorizedTenant(UnauthorizedTenantException ex) {
+        log.warn("Unauthorized tenant context");
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.UNAUTHORIZED,
+                "Authentication required"
+        );
+        problem.setTitle("Unauthorized");
+        problem.setType(URI.create("about:blank#unauthorized"));
+        return problem;
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    public ProblemDetail handleConflict(ConflictException ex) {
+        log.warn("Conflict: {}", ex.getMessage());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setTitle("Conflict");
+        problem.setType(URI.create("about:blank#conflict"));
+        return problem;
+    }
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ProblemDetail handleIllegalArgument(IllegalArgumentException ex) {

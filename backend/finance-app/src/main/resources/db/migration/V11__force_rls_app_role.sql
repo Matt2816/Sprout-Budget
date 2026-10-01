@@ -1,0 +1,25 @@
+-- Force RLS (table owners bypass RLS unless forced) and create non-owner runtime role.
+
+ALTER TABLE categories FORCE ROW LEVEL SECURITY;
+ALTER TABLE transactions FORCE ROW LEVEL SECURITY;
+ALTER TABLE merchant_rules FORCE ROW LEVEL SECURITY;
+ALTER TABLE idempotency_keys FORCE ROW LEVEL SECURITY;
+ALTER TABLE recurring_transactions FORCE ROW LEVEL SECURITY;
+ALTER TABLE recurring_occurrences FORCE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'sprout_app') THEN
+        CREATE ROLE sprout_app LOGIN PASSWORD 'sprout';
+    END IF;
+END
+$$;
+
+GRANT CONNECT ON DATABASE sprout TO sprout_app;
+GRANT USAGE ON SCHEMA public TO sprout_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO sprout_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO sprout_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE sprout IN SCHEMA public
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO sprout_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE sprout IN SCHEMA public
+    GRANT USAGE, SELECT ON SEQUENCES TO sprout_app;

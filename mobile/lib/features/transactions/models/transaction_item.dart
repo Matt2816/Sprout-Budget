@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/sprout_colors.dart';
+import '../../../core/utils/money_amount.dart';
+import '../../../core/utils/sprout_dates.dart';
 import '../../../shared/widgets/tx_row.dart';
 
 /// Category used to pick icon + accent colors for a transaction row.
@@ -11,6 +13,13 @@ enum TransactionCategory {
   subscriptions,
   transport,
   review,
+}
+
+/// Row layout for [TransactionItem.toTxRowData] on Insights drill-down screens.
+enum TxRowLayout {
+  default_,
+  categoryDetail,
+  merchantDetail,
 }
 
 /// Transaction displayed in activity, dashboard, and forms.
@@ -44,24 +53,26 @@ class TransactionItem {
     Map<String, dynamic> json, {
     Map<String, String>? categoryNames,
   }) {
-    final amount = (json['amount'] as num?)?.toDouble() ?? 0;
+    final amount = parseMoneyAmount(json['amount']);
     final categoryId = json['categoryId'] as String?;
     final needsReview = json['needsCategoryRule'] as bool? ?? categoryId == null;
+    final normalizedMerchant = (json['normalizedMerchant'] as String?)?.trim();
     final rawMerchant = (json['rawMerchant'] as String?)?.trim();
     final description = (json['description'] as String?)?.trim();
-    final name = (description != null && description.isNotEmpty)
-        ? description
-        : (rawMerchant ?? 'Transaction');
-    final merchant = rawMerchant ?? name;
+    final name = displayName(
+      normalizedMerchant: normalizedMerchant,
+      rawMerchant: rawMerchant,
+      description: description,
+    );
     final dateRaw = json['transactionDate'] as String?;
-    final transactionDate = dateRaw != null ? DateTime.tryParse(dateRaw) : null;
+    final transactionDate = SproutDates.parseApiDate(dateRaw);
     final categoryLabel = categoryId != null && categoryNames != null
         ? categoryNames[categoryId]
         : null;
 
     return TransactionItem(
       id: json['id'] as String,
-      name: merchant,
+      name: name,
       amount: amount,
       category: _categoryFor(amount, needsReview, categoryLabel),
       source: json['source'] as String?,
@@ -75,14 +86,50 @@ class TransactionItem {
     );
   }
 
+  /// Prefer cleaned [normalizedMerchant] over raw bank strings / descriptions.
+  @visibleForTesting
+  static String displayName({
+    String? normalizedMerchant,
+    String? rawMerchant,
+    String? description,
+  }) {
+    final preferred = _firstNonEmpty(normalizedMerchant) ??
+        _firstNonEmpty(rawMerchant) ??
+        _firstNonEmpty(description) ??
+        'Transaction';
+    return _toDisplayCase(preferred);
+  }
+
+  static String? _firstNonEmpty(String? value) {
+    if (value == null || value.isEmpty) return null;
+    return value;
+  }
+
+  /// Title-case ALL CAPS / lowercase normalizer output; leave mixed case alone.
+  static String _toDisplayCase(String value) {
+    if (value != value.toUpperCase() && value != value.toLowerCase()) {
+      return value;
+    }
+    return value
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .map((word) {
+          if (word.isEmpty) return word;
+          return '${word[0].toUpperCase()}${word.substring(1)}';
+        })
+        .join(' ');
+  }
+
   static TransactionCategory _categoryFor(
     double amount,
     bool needsReview,
     String? categoryLabel,
   ) {
     if (needsReview) return TransactionCategory.review;
-    if (amount >= 0) return TransactionCategory.income;
     final label = categoryLabel?.toLowerCase() ?? '';
+    if (amount >= 0 && (categoryLabel == null || label == 'income')) {
+      return TransactionCategory.income;
+    }
     if (label.contains('grocer')) return TransactionCategory.groceries;
     if (label.contains('subscri')) return TransactionCategory.subscriptions;
     if (label.contains('transit') || label.contains('transport')) {
@@ -116,8 +163,50 @@ class TransactionItem {
   TxRowData toTxRowData(
     SproutColors colors, {
     bool showCategoryTag = false,
+    TxRowLayout layout = TxRowLayout.default_,
   }) {
     final (icon, bg, fg) = _iconSpec(category, colors);
+
+    switch (layout) {
+      case TxRowLayout.categoryDetail:
+        final shortDate = transactionDate != null
+            ? DateFormat('MMM d').format(transactionDate!)
+            : dateLabel;
+        return TxRowData(
+          name: name,
+          amount: amount,
+          icon: icon,
+          iconBackground: bg,
+          iconForeground: fg,
+          category: shortDate,
+          categoryBackground: colors.goldTint,
+          categoryForeground: colors.gold,
+          source: needsReview ? null : source,
+          needsReview: needsReview,
+          dashedReviewIcon: needsReview,
+        );
+      case TxRowLayout.merchantDetail:
+        final primaryDate = transactionDate != null
+            ? DateFormat('MMM d').format(transactionDate!)
+            : (dateLabel ?? name);
+        final catLabel = categoryLabel ?? _defaultCategoryLabel(category);
+        return TxRowData(
+          name: primaryDate,
+          amount: amount,
+          icon: icon,
+          iconBackground: bg,
+          iconForeground: fg,
+          category: catLabel,
+          categoryBackground: colors.goldTint,
+          categoryForeground: colors.gold,
+          source: needsReview ? null : source,
+          needsReview: needsReview,
+          dashedReviewIcon: needsReview,
+        );
+      case TxRowLayout.default_:
+        break;
+    }
+
     final catLabel = categoryLabel ?? _defaultCategoryLabel(category);
 
     return TxRowData(

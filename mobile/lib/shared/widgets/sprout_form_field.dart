@@ -67,6 +67,12 @@ class SproutTextInput extends StatelessWidget {
     this.keyboardType,
     this.inputFormatters,
     this.amountStyle = false,
+    this.obscureText = false,
+    this.autofillHints,
+    this.textInputAction,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
+    this.onFieldSubmitted,
   });
 
   final TextEditingController? controller;
@@ -78,6 +84,12 @@ class SproutTextInput extends StatelessWidget {
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
   final bool amountStyle;
+  final bool obscureText;
+  final Iterable<String>? autofillHints;
+  final TextInputAction? textInputAction;
+  final bool autocorrect;
+  final bool enableSuggestions;
+  final ValueChanged<String>? onFieldSubmitted;
 
   @override
   Widget build(BuildContext context) {
@@ -91,6 +103,12 @@ class SproutTextInput extends StatelessWidget {
       onTap: onTap,
       keyboardType: keyboardType,
       inputFormatters: inputFormatters,
+      obscureText: obscureText,
+      autofillHints: autofillHints,
+      textInputAction: textInputAction,
+      autocorrect: autocorrect,
+      enableSuggestions: enableSuggestions,
+      onFieldSubmitted: onFieldSubmitted,
       style: amountStyle
           ? SproutFonts.mono(
               fontSize: 19,

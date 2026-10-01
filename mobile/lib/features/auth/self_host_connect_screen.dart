@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/auth/auth_controller.dart';
@@ -10,8 +11,9 @@ import '../../shared/widgets/sprout_button.dart';
 import '../../shared/widgets/sprout_form_field.dart';
 import '../../shared/widgets/sprout_toast.dart';
 import '../../shared/widgets/sprout_wordmark.dart';
+import 'password_reset_screen.dart';
 
-/// Self-host onboarding — server URL, cert trust, register/login (DESIGN.md §10 1b).
+/// Self-host onboarding — server URL, transport safety, register/login.
 class SelfHostConnectScreen extends StatefulWidget {
   const SelfHostConnectScreen({super.key});
 
@@ -29,8 +31,9 @@ class _SelfHostConnectScreenState extends State<SelfHostConnectScreen> {
 
   var _step = _SelfHostStep.url;
   var _busy = false;
-  var _certTrusted = false;
+  var _cleartextAcknowledged = false;
   var _showSelfHostInfo = false;
+  var _usesCleartextHttp = false;
 
   @override
   void dispose() {
@@ -41,6 +44,9 @@ class _SelfHostConnectScreenState extends State<SelfHostConnectScreen> {
     super.dispose();
   }
 
+  bool get _canProceedFromTransportStep =>
+      !_usesCleartextHttp || _cleartextAcknowledged;
+
   Future<void> _testConnection() async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -49,9 +55,20 @@ class _SelfHostConnectScreenState extends State<SelfHostConnectScreen> {
         .testSelfHostConnection(_urlController.text);
 
     if (!mounted) return;
+
+    final serverUrl = AuthController.instance.serverUrl ?? _urlController.text;
+    final uri = Uri.tryParse(
+      serverUrl.startsWith('http') ? serverUrl : 'https://$serverUrl',
+    );
+    final isHttp = uri?.scheme == 'http';
+
     setState(() {
       _busy = false;
-      if (ok) _step = _SelfHostStep.cert;
+      if (ok) {
+        _usesCleartextHttp = isHttp;
+        _cleartextAcknowledged = false;
+        _step = isHttp ? _SelfHostStep.transport : _SelfHostStep.auth;
+      }
     });
 
     if (!ok) {
@@ -67,7 +84,10 @@ class _SelfHostConnectScreenState extends State<SelfHostConnectScreen> {
   }
 
   Future<void> _signIn() async {
-    if (_busy || !_certTrusted) return;
+    if (_busy) return;
+    if (_step == _SelfHostStep.transport && !_canProceedFromTransportStep) {
+      return;
+    }
     setState(() => _busy = true);
 
     final ok = await AuthController.instance.authenticateSelfHost(
@@ -82,9 +102,12 @@ class _SelfHostConnectScreenState extends State<SelfHostConnectScreen> {
     setState(() => _busy = false);
 
     if (ok) {
+      TextInput.finishAutofillContext(shouldSave: true);
       context.go('/');
       return;
     }
+
+    TextInput.finishAutofillContext(shouldSave: false);
 
     showSproutToast(
       context,
@@ -111,10 +134,14 @@ class _SelfHostConnectScreenState extends State<SelfHostConnectScreen> {
           onPressed: () {
             if (_step == _SelfHostStep.url) {
               context.canPop() ? context.pop() : context.go('/welcome');
-            } else if (_step == _SelfHostStep.cert) {
+            } else if (_step == _SelfHostStep.transport) {
               setState(() => _step = _SelfHostStep.url);
             } else {
-              setState(() => _step = _SelfHostStep.cert);
+              setState(() {
+                _step = _usesCleartextHttp
+                    ? _SelfHostStep.transport
+                    : _SelfHostStep.url;
+              });
             }
           },
         ),
@@ -128,7 +155,7 @@ class _SelfHostConnectScreenState extends State<SelfHostConnectScreen> {
             Text(
               switch (_step) {
                 _SelfHostStep.url => 'Connect your server',
-                _SelfHostStep.cert => 'Trust this certificate',
+                _SelfHostStep.transport => 'Unencrypted connection',
                 _SelfHostStep.auth => 'Sign in to your server',
               },
               style: SproutFonts.display(
@@ -142,8 +169,8 @@ class _SelfHostConnectScreenState extends State<SelfHostConnectScreen> {
               switch (_step) {
                 _SelfHostStep.url =>
                   'Point Sprout at your self-hosted instance — NAS, VM, or Docker Compose.',
-                _SelfHostStep.cert =>
-                  'Self-hosted Sprout uses your own TLS certificate. Review the fingerprint before continuing.',
+                _SelfHostStep.transport =>
+                  'This server uses HTTP without TLS. Credentials and data travel in cleartext on your network.',
                 _SelfHostStep.auth =>
                   'Create an account on first launch, or sign in if you already registered on this server.',
               },
@@ -161,7 +188,7 @@ class _SelfHostConnectScreenState extends State<SelfHostConnectScreen> {
             ),
             switch (_step) {
               _SelfHostStep.url => _buildUrlStep(colors),
-              _SelfHostStep.cert => _buildCertStep(colors),
+              _SelfHostStep.transport => _buildTransportStep(colors),
               _SelfHostStep.auth => _buildAuthStep(colors),
             },
           ],
@@ -176,7 +203,7 @@ class _SelfHostConnectScreenState extends State<SelfHostConnectScreen> {
       children: [
         SproutFormField(
           label: 'Server URL',
-          hint: 'Include https:// — e.g. https://sprout.home:8443',
+          hint: 'Use https:// in production — http:// only for local dev',
           child: SproutTextInput(
             controller: _urlController,
             hintText: 'https://sprout.home',
@@ -230,7 +257,9 @@ class _SelfHostConnectScreenState extends State<SelfHostConnectScreen> {
     );
   }
 
-  Widget _buildCertStep(SproutColors colors) {
+  Widget _buildTransportStep(SproutColors colors) {
+    final serverUrl = AuthController.instance.serverUrl ?? _urlController.text;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -238,38 +267,44 @@ class _SelfHostConnectScreenState extends State<SelfHostConnectScreen> {
           width: double.infinity,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: colors.card,
+            color: colors.expenseTint,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: colors.hair),
+            border: Border.all(color: colors.expense.withValues(alpha: 0.35)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                AuthController.instance.serverUrl ?? _urlController.text,
-                style: SproutFonts.body(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: colors.ink,
-                ),
+              Row(
+                children: [
+                  Icon(Icons.warning_amber_rounded, size: 18, color: colors.expense),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Not using HTTPS',
+                    style: SproutFonts.body(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: colors.expense,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               Text(
-                'SHA-256 fingerprint',
-                style: SproutFonts.mono(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.5,
-                  color: colors.inkSoft,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'A1:B2:C3:D4:E5:F6:07:18:29:3A:4B:5C:6D:7E:8F:90',
+                serverUrl,
                 style: SproutFonts.mono(
                   fontSize: 11,
                   color: colors.ink,
-                  height: 1.5,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Prefer HTTPS with a trusted certificate on your server. '
+                'Only continue with HTTP on a trusted local network.',
+                style: SproutFonts.body(
+                  fontSize: 12,
+                  color: colors.inkSoft,
+                  height: 1.45,
                 ),
               ),
             ],
@@ -277,15 +312,15 @@ class _SelfHostConnectScreenState extends State<SelfHostConnectScreen> {
         ),
         const SizedBox(height: 16),
         SettingsRow(
-          icon: Icons.verified_user_outlined,
-          iconBackground: colors.incomeTint,
-          iconForeground: colors.income,
-          label: 'I trust this certificate',
+          icon: Icons.lock_open_rounded,
+          iconBackground: colors.expenseTint,
+          iconForeground: colors.expense,
+          label: 'I understand — use cleartext for local dev',
           trailing: Switch.adaptive(
-            value: _certTrusted,
+            value: _cleartextAcknowledged,
             activeTrackColor: colors.navy.withValues(alpha: 0.45),
             activeThumbColor: colors.navy,
-            onChanged: (v) => setState(() => _certTrusted = v),
+            onChanged: (value) => setState(() => _cleartextAcknowledged = value),
           ),
         ),
         const SizedBox(height: 16),
@@ -294,7 +329,7 @@ class _SelfHostConnectScreenState extends State<SelfHostConnectScreen> {
             SproutButton(
               label: 'Continue',
               variant: SproutButtonVariant.primary,
-              onPressed: _certTrusted
+              onPressed: _canProceedFromTransportStep
                   ? () => setState(() => _step = _SelfHostStep.auth)
                   : null,
             ),
@@ -308,29 +343,46 @@ class _SelfHostConnectScreenState extends State<SelfHostConnectScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SproutFormField(
-          label: 'Email',
-          child: SproutTextInput(
-            controller: _emailController,
-            hintText: 'you@example.com',
-            keyboardType: TextInputType.emailAddress,
-          ),
-        ),
-        if (AuthController.instance.authConfig?.setupRequired == true)
-          SproutFormField(
-            label: 'Setup token',
-            hint: 'From server logs on first boot',
-            child: SproutTextInput(
-              controller: _setupTokenController,
-              hintText: 'Paste setup token',
-            ),
-          ),
-        SproutFormField(
-          label: 'Password',
-          child: SproutTextInput(
-            controller: _passwordController,
-            hintText: '••••••••',
-            keyboardType: TextInputType.visiblePassword,
+        AutofillGroup(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SproutFormField(
+                label: 'Email',
+                child: SproutTextInput(
+                  controller: _emailController,
+                  hintText: 'you@example.com',
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  textInputAction: TextInputAction.next,
+                ),
+              ),
+              if (AuthController.instance.authConfig?.setupRequired == true)
+                SproutFormField(
+                  label: 'Setup token',
+                  hint: 'From server logs on first boot',
+                  child: SproutTextInput(
+                    controller: _setupTokenController,
+                    hintText: 'Paste setup token',
+                    textInputAction: TextInputAction.next,
+                  ),
+                ),
+              SproutFormField(
+                label: 'Password',
+                child: SproutTextInput(
+                  controller: _passwordController,
+                  hintText: '••••••••',
+                  obscureText: true,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  autofillHints: const [AutofillHints.password],
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) {
+                    if (!_busy) _signIn();
+                  },
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 8),
@@ -343,9 +395,43 @@ class _SelfHostConnectScreenState extends State<SelfHostConnectScreen> {
             ),
           ],
         ),
+        const SizedBox(height: 16),
+        Center(
+          child: GestureDetector(
+            onTap: _busy
+                ? null
+                : () => showForgotPasswordDialog(
+                      context,
+                      initialEmail: _emailController.text,
+                      selfHost: true,
+                    ),
+            child: Text(
+              'Forgot password?',
+              style: SproutFonts.body(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: colors.navy,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Center(
+          child: GestureDetector(
+            onTap: () => context.push('/auth/reset-password?selfHost=1'),
+            child: Text(
+              'Enter reset token',
+              style: SproutFonts.body(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: colors.slate,
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
 }
 
-enum _SelfHostStep { url, cert, auth }
+enum _SelfHostStep { url, transport, auth }

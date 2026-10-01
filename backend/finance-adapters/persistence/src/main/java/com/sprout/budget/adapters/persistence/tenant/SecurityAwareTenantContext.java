@@ -1,5 +1,9 @@
 package com.sprout.budget.adapters.persistence.tenant;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import com.sprout.budget.application.exception.UnauthorizedTenantException;
+import com.sprout.budget.application.port.AuthEnforcementPort;
 import com.sprout.budget.application.port.TenantContextPort;
 import com.sprout.budget.application.port.UserContextPort;
 import com.sprout.budget.domain.auth.RoleName;
@@ -16,14 +20,31 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.stereotype.Component;
 
 /**
- * Resolves tenant and user from the JWT when authenticated; falls back to bootstrap tenant.
+ * Resolves tenant and user from the JWT when authenticated.
+ * Falls back to bootstrap tenant only when auth is not enforced (self-host dev mode).
  */
 @Component
 public class SecurityAwareTenantContext implements TenantContextPort, UserContextPort {
 
+    private static final Logger log = LoggerFactory.getLogger(SecurityAwareTenantContext.class);
+
+    private final AuthEnforcementPort authEnforcement;
+
+    public SecurityAwareTenantContext(AuthEnforcementPort authEnforcement) {
+        this.authEnforcement = authEnforcement;
+    }
+
     @Override
     public TenantId currentTenantId() {
-        return currentTenantIdOpt().orElse(TenantId.BOOTSTRAP);
+        Optional<TenantId> tenantId = currentTenantIdOpt();
+        if (tenantId.isPresent()) {
+            return tenantId.get();
+        }
+        if (authEnforcement.isEnforced()) {
+            throw new UnauthorizedTenantException();
+        }
+        log.warn("Using BOOTSTRAP tenant fallback — auth enforcement is disabled (local dev only)");
+        return TenantId.BOOTSTRAP;
     }
 
     @Override
@@ -33,6 +54,10 @@ public class SecurityAwareTenantContext implements TenantContextPort, UserContex
 
     @Override
     public Optional<TenantId> currentTenantIdOpt() {
+        Optional<TenantId> scoped = TenantScope.current();
+        if (scoped.isPresent()) {
+            return scoped;
+        }
         return jwt().flatMap(token -> {
             String tenantId = token.getClaimAsString("tenant_id");
             if (tenantId == null || tenantId.isBlank()) {

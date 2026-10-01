@@ -14,6 +14,8 @@ public interface RefreshTokenRepository {
 
     Optional<RefreshToken> findByTokenHash(String tokenHash);
 
+    Optional<RefreshToken> findByTokenHashForUpdate(String tokenHash);
+
     List<RefreshToken> findActiveByUserId(UserId userId);
 
     void revokeFamily(UUID familyId);

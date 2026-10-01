@@ -5,6 +5,7 @@ import com.sprout.budget.application.wallet.WalletNoteBatchParseResult;
 import com.sprout.budget.domain.transaction.DedupeFingerprint;
 import com.sprout.budget.domain.transaction.Money;
 import com.sprout.budget.domain.transaction.TransactionDateParser;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -82,7 +83,7 @@ public final class WalletNotesParser {
 
         String resolvedLocation = location == null ? "" : location.trim();
         String cardType = inferCardType(resolvedName);
-        Money money = Money.cad(amountStr);
+        Money money = toWalletExpenseMoney(amountStr);
 
         DedupeFingerprint walletLegacy = DedupeFingerprint.walletLegacy(
                 resolvedName,
@@ -154,6 +155,17 @@ public final class WalletNotesParser {
 
     private static String normalizeLine(String line) {
         return line.replace('\u202f', ' ').trim();
+    }
+
+    /**
+     * Apple Wallet reports purchase amounts as positive values. Sprout stores expenses as negative.
+     */
+    private static Money toWalletExpenseMoney(String amountStr) {
+        BigDecimal value = new BigDecimal(amountStr);
+        if (value.signum() > 0) {
+            value = value.negate();
+        }
+        return Money.cad(value);
     }
 
     private static String inferCardType(String name) {

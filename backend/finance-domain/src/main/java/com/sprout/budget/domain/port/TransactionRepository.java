@@ -3,7 +3,11 @@ package com.sprout.budget.domain.port;
 import com.sprout.budget.domain.category.CategoryId;
 import com.sprout.budget.domain.tenant.TenantId;
 import com.sprout.budget.domain.transaction.DedupeFingerprint;
+import com.sprout.budget.domain.transaction.MerchantSpendAggregate;
+import com.sprout.budget.domain.transaction.MonthlyCategorySpendAggregate;
+import com.sprout.budget.domain.transaction.MonthlyTotalAggregate;
 import com.sprout.budget.domain.transaction.Transaction;
+import com.sprout.budget.domain.transaction.WeeklyCategorySpendAggregate;
 import com.sprout.budget.domain.transaction.TransactionId;
 
 import java.math.BigDecimal;
@@ -29,6 +33,32 @@ public interface TransactionRepository {
             int limit
     );
 
+    List<Transaction> findPageInPeriod(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive,
+            LocalDate cursorDate,
+            TransactionId cursorId,
+            int limit
+    );
+
+    List<Transaction> findNeedsReviewPage(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive,
+            LocalDate cursorDate,
+            TransactionId cursorId,
+            int limit
+    );
+
+    long countNeedsReview(TenantId tenantId);
+
+    long countNeedsReview(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    );
+
     long countByTenant(TenantId tenantId);
 
     long countByCategory(TenantId tenantId, CategoryId categoryId);
@@ -37,6 +67,94 @@ public interface TransactionRepository {
             TenantId tenantId,
             LocalDate startInclusive,
             LocalDate endExclusive
+    );
+
+    BigDecimal sumUncategorizedAmount(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    );
+
+    long countInPeriod(TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive);
+
+    List<MerchantSpendAggregate> sumByMerchant(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive,
+            int limit
+    );
+
+    List<MonthlyCategorySpendAggregate> sumByMonthAndCategory(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    );
+
+    List<MonthlyTotalAggregate> sumByMonthForCategory(
+            TenantId tenantId,
+            CategoryId categoryId,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    );
+
+    List<MonthlyTotalAggregate> sumByMonthForUncategorized(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    );
+
+    List<MonthlyTotalAggregate> sumExpensesByMonth(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive,
+            CategoryId incomeCategoryId
+    );
+
+    List<MonthlyTotalAggregate> sumIncomeByMonth(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive,
+            CategoryId incomeCategoryId
+    );
+
+    List<WeeklyCategorySpendAggregate> sumByWeekAndCategory(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    );
+
+    List<MonthlyTotalAggregate> sumByMonthForMerchant(
+            TenantId tenantId,
+            String normalizedMerchant,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    );
+
+    long countByMerchant(
+            TenantId tenantId,
+            String normalizedMerchant,
+            LocalDate startInclusive,
+            LocalDate endExclusive
+    );
+
+    List<Transaction> findPageFilteredByMerchant(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive,
+            String normalizedMerchant,
+            LocalDate cursorDate,
+            TransactionId cursorId,
+            int limit
+    );
+
+    List<Transaction> findPageFiltered(
+            TenantId tenantId,
+            LocalDate startInclusive,
+            LocalDate endExclusive,
+            CategoryId categoryId,
+            LocalDate cursorDate,
+            TransactionId cursorId,
+            int limit
     );
 
     boolean delete(TenantId tenantId, TransactionId id);

@@ -3,6 +3,8 @@ services:
     image: postgres:16-alpine
     container_name: sprout-postgres
     environment:
+      TZ: ${TZ:-America/Toronto}
+      PGTZ: ${TZ:-America/Toronto}
       POSTGRES_DB: sprout
       POSTGRES_USER: sprout
       POSTGRES_PASSWORD: ${SPROUT_DB_PASSWORD:-sprout}
@@ -25,16 +27,41 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      TZ: ${TZ:-America/Toronto}
       SPRING_DATASOURCE_HOST: postgres
       SPRING_DATASOURCE_PORT: 5432
       SPRING_DATASOURCE_DB: sprout
-      SPRING_DATASOURCE_USERNAME: sprout
+      SPRING_DATASOURCE_USERNAME: sprout_app
+      SPRING_FLYWAY_USERNAME: sprout
       SPROUT_DB_PASSWORD: ${SPROUT_DB_PASSWORD:-sprout}
+      SPROUT_AUTH_ALLOW_DB_KEYS: ${SPROUT_AUTH_ALLOW_DB_KEYS:-true}
       SPROUT_DEPLOYMENT_MODE: selfhost
-      SPROUT_AUTH_ENFORCE: "false"
+      # Defaults to true. Set SPROUT_AUTH_ENFORCE=false in backend/.env for open local API access.
+      SPROUT_AUTH_ENFORCE: ${SPROUT_AUTH_ENFORCE:-true}
       SERVER_PORT: 8080
     ports:
       - "8080:8080"
+
+
+  pgadmin:
+    image: dpage/pgadmin4:9
+    container_name: sprout-pgadmin
+    profiles: ["pgadmin"]
+    user: "0:0"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PUID: "5050"
+      PGID: "0"
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-admin}
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    volumes:
+      - sprout_pgadmin_data:/var/lib/pgadmin
+      - ./pgadmin/servers.json:/pgadmin4/servers.json:ro
 
   # Same-origin gateway for production-like local testing (no CORS).
   # flutter build web && copy to deploy/web, then: docker compose --profile gateway up -d
@@ -52,3 +79,5 @@ services:
 
 volumes:
   sprout_pg_data:
+    name: backend_sprout_pg_data
+  sprout_pgadmin_data:

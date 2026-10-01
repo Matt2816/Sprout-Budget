@@ -21,6 +21,7 @@ import com.sprout.budget.application.exception.BulkImportValidationException;
 import com.sprout.budget.application.result.BulkImportResult;
 import com.sprout.budget.application.result.IngestTransactionResult;
 import com.sprout.budget.application.result.TransactionPageResult;
+import com.sprout.budget.application.result.TransactionReviewPageResult;
 import com.sprout.budget.application.usecase.CreateTransactionUseCase;
 import com.sprout.budget.application.usecase.DeleteTransactionUseCase;
 import com.sprout.budget.application.usecase.GetTransactionUseCase;
@@ -28,6 +29,7 @@ import com.sprout.budget.application.usecase.IngestTransactionsUseCase;
 import com.sprout.budget.application.usecase.ListTransactionsUseCase;
 import com.sprout.budget.application.usecase.UpdateTransactionCategoryUseCase;
 import com.sprout.budget.application.usecase.UpdateTransactionUseCase;
+import com.sprout.budget.application.insights.TransactionListPeriod;
 import com.sprout.budget.domain.category.CategoryId;
 import com.sprout.budget.domain.port.IdempotencyKeyRepository;
 import com.sprout.budget.domain.tenant.TenantId;
@@ -108,10 +110,36 @@ public class TransactionController {
     @GetMapping
     public Map<String, Object> list(
             @RequestParam(required = false) String cursor,
-            @RequestParam(defaultValue = "50") int limit
+            @RequestParam(defaultValue = "50") int limit,
+            @RequestParam(required = false) Boolean needsReview,
+            @RequestParam(required = false) String month,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to
     ) {
-        log.debug("Listing transactions cursor={} limit={}", cursor, limit);
-        TransactionPageResult page = listTransactionsUseCase.list(cursor, limit);
+        log.debug(
+                "Listing transactions cursor={} limit={} needsReview={} month={} from={} to={}",
+                cursor,
+                limit,
+                needsReview,
+                month,
+                from,
+                to
+        );
+        if (Boolean.TRUE.equals(needsReview)) {
+            TransactionListPeriod period = TransactionListPeriod.resolve(month, from, to);
+            TransactionReviewPageResult page = listTransactionsUseCase.listNeedsReview(cursor, limit, period);
+            List<TransactionResponse> items = page.transactions().stream()
+                    .map(TransactionResponse::from)
+                    .toList();
+            return Map.of(
+                    "items", items,
+                    "nextCursor", page.nextCursor() == null ? "" : page.nextCursor(),
+                    "totalCount", page.totalCount()
+            );
+        }
+
+        TransactionListPeriod period = TransactionListPeriod.resolve(month, from, to);
+        TransactionPageResult page = listTransactionsUseCase.list(cursor, limit, period);
         List<TransactionResponse> items = page.transactions().stream()
                 .map(TransactionResponse::from)
                 .toList();

@@ -118,8 +118,12 @@ public class AuthUseCaseConfig {
     }
 
     @Bean
-    LogoutAllUseCase logoutAllUseCase(UserContextPort userContext, RefreshTokenServicePort refreshTokenService) {
-        return new LogoutAllUseCase(userContext, refreshTokenService);
+    LogoutAllUseCase logoutAllUseCase(
+            UserContextPort userContext,
+            UserRepository userRepository,
+            RefreshTokenServicePort refreshTokenService
+    ) {
+        return new LogoutAllUseCase(userContext, userRepository, refreshTokenService);
     }
 
     @Bean
@@ -149,13 +153,15 @@ public class AuthUseCaseConfig {
             PasswordResetTokenRepository passwordResetTokenRepository,
             UserRepository userRepository,
             IdentityRepository identityRepository,
-            PasswordHasherPort passwordHasher
+            PasswordHasherPort passwordHasher,
+            RefreshTokenServicePort refreshTokenService
     ) {
         return new ResetPasswordUseCase(
                 passwordResetTokenRepository,
                 userRepository,
                 identityRepository,
-                passwordHasher
+                passwordHasher,
+                refreshTokenService
         );
     }
 

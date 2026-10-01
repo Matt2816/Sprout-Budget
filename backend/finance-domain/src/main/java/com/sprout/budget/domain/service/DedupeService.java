@@ -45,7 +45,7 @@ public final class DedupeService {
         return Optional.of(DedupeFingerprint.walletLegacy(
                 name,
                 merchant,
-                amount.amount().stripTrailingZeros().toPlainString(),
+                amount.abs().amount().stripTrailingZeros().toPlainString(),
                 transactionDate,
                 location == null ? "" : location
         ));
