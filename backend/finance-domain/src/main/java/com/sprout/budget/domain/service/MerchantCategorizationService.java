@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 public final class MerchantCategorizationService {
 
@@ -48,17 +49,18 @@ public final class MerchantCategorizationService {
 
             case STARTS_WITH -> merchant.normalized().toLowerCase().startsWith(rule.normalizedPattern().toLowerCase());
 
-            case REGEX -> Pattern.compile(rule.pattern()).matcher(searchText).find();
+            case REGEX -> matchesRegex(rule, searchText);
 
         };
 
     }
 
-
-
+    /**
+     * Learned merchant names often contain parentheses (store locations). Those are not
+     * regex. Only treat a pattern as regex when it compiles and looks intentional.
+     */
     public MatchType suggestMatchType(String pattern) {
-
-        if (pattern.contains("(") || pattern.contains("|") || pattern.startsWith("(?i)")) {
+        if (looksLikeIntentionalRegex(pattern) && isValidRegex(pattern)) {
             return MatchType.REGEX;
         }
 
@@ -68,6 +70,27 @@ public final class MerchantCategorizationService {
             return MatchType.EXACT;
         }
         return MatchType.CONTAINS;
+    }
+
+    private boolean matchesRegex(MerchantRule rule, String searchText) {
+        try {
+            return Pattern.compile(rule.pattern()).matcher(searchText).find();
+        } catch (PatternSyntaxException ignored) {
+            return searchText.toLowerCase().contains(rule.normalizedPattern().toLowerCase());
+        }
+    }
+
+    private static boolean looksLikeIntentionalRegex(String pattern) {
+        return pattern.startsWith("(?i)") || pattern.contains("|");
+    }
+
+    private static boolean isValidRegex(String pattern) {
+        try {
+            Pattern.compile(pattern);
+            return true;
+        } catch (PatternSyntaxException ignored) {
+            return false;
+        }
     }
 }
 

@@ -79,6 +79,24 @@ class LearnMerchantRuleUseCaseTest {
     }
 
     @Test
+    void learnsContainsRuleForMerchantNameWithUnclosedParenthesis() {
+        MerchantName merchant = MerchantName.of(
+                "ZEHRS - (NIAGARA FOOD PLU",
+                merchantNormalizer.normalize("ZEHRS - (NIAGARA FOOD PLU")
+        );
+
+        Optional<MerchantRule> created = useCase.learnFromCategorization(
+                TENANT,
+                merchant,
+                DINING,
+                true
+        );
+
+        assertTrue(created.isPresent());
+        assertEquals(MatchType.CONTAINS, created.get().matchType());
+    }
+
+    @Test
     void doesNotCreateRuleWhenTransactionAlreadyHadCategory() {
         MerchantName merchant = MerchantName.of("Starbucks", "STARBUCKS");
 

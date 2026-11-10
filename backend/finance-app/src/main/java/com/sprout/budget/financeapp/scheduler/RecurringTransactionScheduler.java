@@ -39,7 +39,11 @@ public class RecurringTransactionScheduler {
     @EventListener(ApplicationReadyEvent.class)
     public void processDueOnStartup() {
         log.info("Recurring scheduler running startup catch-up");
-        processDueRecurringTransactions();
+        try {
+            processDueRecurringTransactions();
+        } catch (RuntimeException ex) {
+            log.error("Recurring scheduler startup catch-up failed; API will stay up", ex);
+        }
     }
 
     @Scheduled(cron = "${sprout.recurring.scheduler-cron:0 */15 * * * *}")
