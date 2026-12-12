@@ -22,30 +22,20 @@ Sprout Budget is a personal budget app you can self-host. It includes a Flutter 
 
 ## Screenshots
 
-Phone screens from connect through review:
-
-<table align="center">
-  <tr>
-    <td align="center" width="50%">
-      <img src="docs/images/readme-connect.png" alt="Self-host connect" width="260" /><br/>
-      <em>Connect</em>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/images/readme-dashboard.png" alt="Dashboard" width="260" /><br/>
-      <em>Dashboard</em>
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <img src="docs/images/readme-transactions.png" alt="Transactions" width="260" /><br/>
-      <em>Transactions</em>
-    </td>
-    <td align="center">
-      <img src="docs/images/readme-review.png" alt="Need review" width="260" /><br/>
-      <em>Review</em>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/images/readme-connect.png" alt="Self-host connect" width="260" />
+  <img src="docs/images/readme-dashboard.png" alt="Dashboard" width="260" />
+</p>
+<p align="center">
+  <em>Connect</em>&nbsp;&nbsp;&nbsp;&nbsp;<em>Dashboard</em>
+</p>
+<p align="center">
+  <img src="docs/images/readme-transactions.png" alt="Transactions" width="260" />
+  <img src="docs/images/readme-review.png" alt="Need review" width="260" />
+</p>
+<p align="center">
+  <em>Transactions</em>&nbsp;&nbsp;&nbsp;&nbsp;<em>Review</em>
+</p>
 
 ## License
 
