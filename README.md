@@ -23,18 +23,15 @@ Sprout Budget is a personal budget app you can self-host. It includes a Flutter 
 ## Screenshots
 
 <p align="center">
+  <strong>Connect</strong>&nbsp;&nbsp;·&nbsp;&nbsp;<strong>Dashboard</strong><br/>
   <img src="docs/images/readme-connect.png" alt="Self-host connect" width="260" />
   <img src="docs/images/readme-dashboard.png" alt="Dashboard" width="260" />
 </p>
+
 <p align="center">
-  <em>Connect</em>&nbsp;&nbsp;&nbsp;&nbsp;<em>Dashboard</em>
-</p>
-<p align="center">
+  <strong>Transactions</strong>&nbsp;&nbsp;·&nbsp;&nbsp;<strong>Review</strong><br/>
   <img src="docs/images/readme-transactions.png" alt="Transactions" width="260" />
   <img src="docs/images/readme-review.png" alt="Need review" width="260" />
-</p>
-<p align="center">
-  <em>Transactions</em>&nbsp;&nbsp;&nbsp;&nbsp;<em>Review</em>
 </p>
 
 ## License
