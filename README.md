@@ -24,19 +24,19 @@ Sprout Budget is a personal budget app you can self-host. It includes a Flutter 
 
 Self-host connect (server URL → sign-in with email, password, and first-boot setup token):
 
-![Self-host connect](docs/images/readme-connect.png)
+<img src="docs/images/readme-connect.png" alt="Self-host connect" width="280" />
 
 Dashboard after signing in (budgets, recent activity, review count):
 
-![Dashboard](docs/images/readme-dashboard.png)
+<img src="docs/images/readme-dashboard.png" alt="Dashboard" width="280" />
 
 Transactions after signing in:
 
-![Transactions](docs/images/readme-transactions.png)
+<img src="docs/images/readme-transactions.png" alt="Transactions" width="280" />
 
 Review queue for items that need a category:
 
-![Need review](docs/images/readme-review.png)
+<img src="docs/images/readme-review.png" alt="Need review" width="280" />
 
 ## License
 
