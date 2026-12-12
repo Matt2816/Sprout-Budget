@@ -22,21 +22,30 @@ Sprout Budget is a personal budget app you can self-host. It includes a Flutter 
 
 ## Screenshots
 
-Self-host connect (server URL → sign-in with email, password, and first-boot setup token):
+Phone screens from connect through review:
 
-<img src="docs/images/readme-connect.png" alt="Self-host connect" width="280" />
-
-Dashboard after signing in (budgets, recent activity, review count):
-
-<img src="docs/images/readme-dashboard.png" alt="Dashboard" width="280" />
-
-Transactions after signing in:
-
-<img src="docs/images/readme-transactions.png" alt="Transactions" width="280" />
-
-Review queue for items that need a category:
-
-<img src="docs/images/readme-review.png" alt="Need review" width="280" />
+<table align="center">
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/images/readme-connect.png" alt="Self-host connect" width="260" /><br/>
+      <em>Connect</em>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/images/readme-dashboard.png" alt="Dashboard" width="260" /><br/>
+      <em>Dashboard</em>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="docs/images/readme-transactions.png" alt="Transactions" width="260" /><br/>
+      <em>Transactions</em>
+    </td>
+    <td align="center">
+      <img src="docs/images/readme-review.png" alt="Need review" width="260" /><br/>
+      <em>Review</em>
+    </td>
+  </tr>
+</table>
 
 ## License
 
