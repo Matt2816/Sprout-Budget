@@ -70,6 +70,25 @@ void main() {
     expect(segments.first.amount, 10);
   });
 
+  test('maps compare payload from insights response', () async {
+    final repository = InsightsRepository(
+      client: _CompareFakeClient(),
+      categories: _FakeCategoryRepository(),
+    );
+
+    final snapshot = await repository.fetchInsights(
+      const InsightsUiState(preset: InsightsPreset.thisMonth),
+    );
+
+    expect(snapshot.compare.available, isTrue);
+    expect(snapshot.compare.label, 'Compared to last month');
+    expect(snapshot.compare.spendDelta, 214);
+    expect(snapshot.compare.categoryDeltas, isNotEmpty);
+    expect(snapshot.compare.categoryDeltas.first.label, 'Gifts');
+    expect(snapshot.compare.categoryDeltas.first.delta, 40);
+    expect(snapshot.topIncomeSources.first.label, 'Paycheck');
+  });
+
   test('maps monthly trends from insights response', () async {
     final repository = InsightsRepository(
       client: _TrendsFakeClient(),
@@ -206,6 +225,111 @@ class _InsightsBarFakeClient implements SproutApiClient {
         },
         'surplus': <String, dynamic>{},
         'trends': <String, dynamic>{},
+      } as T,
+    );
+  }
+
+  @override
+  Future<Response<T>> post<T>(
+    String path, {
+    Object? data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<Response<T>> put<T>(String path, {Object? data}) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<Response<T>> patch<T>(String path, {Object? data}) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<Response<T>> delete<T>(String path) {
+    throw UnimplementedError();
+  }
+}
+
+class _CompareFakeClient implements SproutApiClient {
+  final Dio _dio = Dio();
+
+  @override
+  Dio get dio => _dio;
+
+  @override
+  void refreshBaseUrl() {}
+
+  @override
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      data: {
+        'summary': {
+          'transactionCount': 12,
+          'income': '2300',
+          'expenses': '1878',
+          'surplus': '422',
+          'savingsRate': 18,
+        },
+        'spend': {
+          'monthlyBars': <Map<String, dynamic>>[],
+          'categoryShares': <Map<String, dynamic>>[],
+          'topCategories': <Map<String, dynamic>>[],
+          'topMerchants': <Map<String, dynamic>>[],
+        },
+        'surplus': {
+          'topIncomeSources': [
+            {
+              'rank': 1,
+              'merchant': 'Paycheck',
+              'amount': '2200',
+              'share': 1,
+            },
+          ],
+        },
+        'trends': <String, dynamic>{},
+        'compare': {
+          'available': true,
+          'label': 'Compared to last month',
+          'current': {
+            'from': '2026-12-01',
+            'to': '2026-12-31',
+            'label': 'Dec',
+            'income': '2300',
+            'expenses': '1878',
+            'surplus': '422',
+          },
+          'prior': {
+            'from': '2026-11-01',
+            'to': '2026-11-30',
+            'label': 'Nov',
+            'income': '2200',
+            'expenses': '1664',
+            'surplus': '536',
+          },
+          'spendDelta': '214',
+          'surplusDelta': '-114',
+          'categoryDeltas': [
+            {
+              'rank': 1,
+              'categoryId': 'cat-gifts',
+              'name': 'Gifts',
+              'amount': '169',
+              'priorAmount': '129',
+              'delta': '40',
+              'color': 'plum',
+            },
+          ],
+          'incomeSourceDeltas': <Map<String, dynamic>>[],
+        },
       } as T,
     );
   }

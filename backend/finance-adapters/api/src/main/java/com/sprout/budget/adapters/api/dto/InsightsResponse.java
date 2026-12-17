@@ -3,8 +3,7 @@ package com.sprout.budget.adapters.api.dto;
 import com.sprout.budget.application.insights.InsightsPeriod;
 import com.sprout.budget.application.result.InsightsResult;
 
-import java.math.BigDecimal;
-import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
 
 public record InsightsResponse(
@@ -12,7 +11,8 @@ public record InsightsResponse(
         Map<String, Object> summary,
         Map<String, Object> spend,
         Map<String, Object> surplus,
-        Map<String, Object> trends
+        Map<String, Object> trends,
+        Map<String, Object> compare
 ) {
     public static InsightsResponse from(InsightsResult result) {
         InsightsPeriod period = result.period();
@@ -26,12 +26,13 @@ public record InsightsResponse(
                 summaryMap(result.summary()),
                 spendMap(result.spend()),
                 surplusMap(result.surplus()),
-                trendsMap(result.trends())
+                trendsMap(result.trends()),
+                compareMap(result.compare())
         );
     }
 
     private static Map<String, Object> summaryMap(InsightsResult.Summary summary) {
-        java.util.HashMap<String, Object> map = new java.util.HashMap<>();
+        HashMap<String, Object> map = new HashMap<>();
         map.put("transactionCount", summary.transactionCount());
         map.put("income", summary.income().toPlainString());
         map.put("expenses", summary.expenses().toPlainString());
@@ -79,16 +80,24 @@ public record InsightsResponse(
     }
 
     private static Map<String, Object> surplusMap(InsightsResult.SurplusSection surplus) {
-        if (surplus.observation() == null) {
-            return Map.of();
+        HashMap<String, Object> map = new HashMap<>();
+        if (surplus.observation() != null) {
+            map.put("observation", surplus.observation());
+            map.put("priorPeriodComparison", Map.of(
+                    "name", surplus.categoryName(),
+                    "delta", surplus.delta().toPlainString()
+            ));
         }
-        return Map.of(
-                "observation", surplus.observation(),
-                "priorPeriodComparison", Map.of(
-                        "name", surplus.categoryName(),
-                        "delta", surplus.delta().toPlainString()
-                )
+        map.put(
+                "topIncomeSources",
+                surplus.topIncomeSources().stream().map(source -> Map.of(
+                        "rank", source.rank(),
+                        "merchant", source.merchant(),
+                        "amount", source.amount().toPlainString(),
+                        "share", source.share()
+                )).toList()
         );
+        return map;
     }
 
     private static Map<String, Object> trendsMap(InsightsResult.TrendsSection trends) {
@@ -107,5 +116,50 @@ public record InsightsResponse(
                         ))
                         .toList()
         );
+    }
+
+    private static Map<String, Object> compareMap(InsightsResult.CompareSection compare) {
+        if (compare == null || !compare.available()) {
+            return Map.of("available", false);
+        }
+        HashMap<String, Object> map = new HashMap<>();
+        map.put("available", true);
+        map.put("label", compare.label());
+        map.put("current", sideMap(compare.current()));
+        map.put("prior", sideMap(compare.prior()));
+        map.put("spendDelta", compare.spendDelta().toPlainString());
+        map.put("surplusDelta", compare.surplusDelta().toPlainString());
+        map.put("categoryDeltas", compare.categoryDeltas().stream().map(delta -> {
+            HashMap<String, Object> row = new HashMap<>();
+            row.put("rank", delta.rank());
+            row.put("categoryId", delta.categoryId());
+            row.put("name", delta.name());
+            row.put("amount", delta.amount().toPlainString());
+            row.put("priorAmount", delta.priorAmount().toPlainString());
+            row.put("delta", delta.delta().toPlainString());
+            row.put("color", delta.color());
+            return row;
+        }).toList());
+        map.put("incomeSourceDeltas", compare.incomeSourceDeltas().stream().map(delta -> {
+            HashMap<String, Object> row = new HashMap<>();
+            row.put("rank", delta.rank());
+            row.put("merchant", delta.merchant());
+            row.put("amount", delta.amount().toPlainString());
+            row.put("priorAmount", delta.priorAmount().toPlainString());
+            row.put("delta", delta.delta().toPlainString());
+            return row;
+        }).toList());
+        return map;
+    }
+
+    private static Map<String, Object> sideMap(InsightsResult.CompareSide side) {
+        HashMap<String, Object> map = new HashMap<>();
+        map.put("from", side.from());
+        map.put("to", side.to());
+        map.put("label", side.label());
+        map.put("income", side.income().toPlainString());
+        map.put("expenses", side.expenses().toPlainString());
+        map.put("surplus", side.surplus().toPlainString());
+        return map;
     }
 }

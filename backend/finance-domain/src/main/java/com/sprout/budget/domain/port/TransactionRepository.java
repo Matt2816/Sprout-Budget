@@ -84,6 +84,18 @@ public interface TransactionRepository {
             int limit
     );
 
+    /**
+     * Top merchants for a single category (e.g. income sources), ordered by absolute
+     * signed total descending so positive income ranks first.
+     */
+    List<MerchantSpendAggregate> sumByMerchantForCategory(
+            TenantId tenantId,
+            CategoryId categoryId,
+            LocalDate startInclusive,
+            LocalDate endExclusive,
+            int limit
+    );
+
     List<MonthlyCategorySpendAggregate> sumByMonthAndCategory(
             TenantId tenantId,
             LocalDate startInclusive,

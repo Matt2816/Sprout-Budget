@@ -1,7 +1,6 @@
 package com.sprout.budget.application.result;
 
 import com.sprout.budget.application.insights.InsightsPeriod;
-import com.sprout.budget.domain.transaction.Transaction;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -11,7 +10,8 @@ public record InsightsResult(
         Summary summary,
         SpendSection spend,
         SurplusSection surplus,
-        TrendsSection trends
+        TrendsSection trends,
+        CompareSection compare
 ) {
     public record Summary(
             long transactionCount,
@@ -33,6 +33,49 @@ public record InsightsResult(
     public record SurplusSection(
             String observation,
             String categoryName,
+            BigDecimal delta,
+            List<RankedMerchant> topIncomeSources
+    ) {}
+
+    public record CompareSection(
+            boolean available,
+            String label,
+            CompareSide current,
+            CompareSide prior,
+            BigDecimal spendDelta,
+            BigDecimal surplusDelta,
+            List<CategoryDelta> categoryDeltas,
+            List<IncomeSourceDelta> incomeSourceDeltas
+    ) {
+        public static CompareSection unavailable() {
+            return new CompareSection(false, null, null, null, null, null, List.of(), List.of());
+        }
+    }
+
+    public record CompareSide(
+            String from,
+            String to,
+            String label,
+            BigDecimal income,
+            BigDecimal expenses,
+            BigDecimal surplus
+    ) {}
+
+    public record CategoryDelta(
+            int rank,
+            String categoryId,
+            String name,
+            BigDecimal amount,
+            BigDecimal priorAmount,
+            BigDecimal delta,
+            String color
+    ) {}
+
+    public record IncomeSourceDelta(
+            int rank,
+            String merchant,
+            BigDecimal amount,
+            BigDecimal priorAmount,
             BigDecimal delta
     ) {}
 

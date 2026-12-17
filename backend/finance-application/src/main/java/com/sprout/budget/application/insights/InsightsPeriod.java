@@ -59,4 +59,33 @@ public record InsightsPeriod(
         String label = LABEL_FORMAT.format(from) + " – " + LABEL_FORMAT.format(toInclusive);
         return new InsightsPeriod(from, toInclusive, toExclusive, preset, label);
     }
+
+    /**
+     * Prior window for Direction C compare. {@code ALL_TIME} has no prior.
+     * {@code THIS_MONTH} uses the previous calendar month; all other presets use an
+     * equal-length window immediately before {@link #from()}.
+     */
+    public InsightsPeriod priorPeriod() {
+        if (preset == InsightsPreset.ALL_TIME) {
+            return null;
+        }
+        if (preset == InsightsPreset.THIS_MONTH) {
+            LocalDate priorStart = from.minusMonths(1).with(TemporalAdjusters.firstDayOfMonth());
+            LocalDate priorEndExclusive = from;
+            return of(priorStart, priorEndExclusive.minusDays(1), priorEndExclusive, InsightsPreset.CUSTOM);
+        }
+        long days = toExclusive.toEpochDay() - from.toEpochDay();
+        if (days <= 0) {
+            return null;
+        }
+        LocalDate priorStart = from.minusDays(days);
+        LocalDate priorEndExclusive = from;
+        return of(priorStart, priorEndExclusive.minusDays(1), priorEndExclusive, InsightsPreset.CUSTOM);
+    }
+
+    public String compareLabel() {
+        return preset == InsightsPreset.THIS_MONTH
+                ? "Compared to last month"
+                : "Compared to prior period";
+    }
 }

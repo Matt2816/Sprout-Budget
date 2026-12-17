@@ -40,8 +40,6 @@ class _MerchantInsightScreenState extends State<MerchantInsightScreen> {
   var _errorMessage = '';
   double _totalSpent = 0;
   var _transactionCount = 0;
-  List<double> _trendValues = const [];
-  List<String> _trendLabels = const [];
   List<TransactionItem> _txs = const [];
   var _loadGeneration = 0;
 
@@ -67,8 +65,6 @@ class _MerchantInsightScreenState extends State<MerchantInsightScreen> {
       setState(() {
         _totalSpent = detail.totalSpent;
         _transactionCount = detail.transactionCount;
-        _trendValues = detail.trendValues;
-        _trendLabels = detail.trendLabels;
         _txs = detail.transactions;
         _loading = false;
       });
@@ -157,13 +153,9 @@ class _MerchantInsightScreenState extends State<MerchantInsightScreen> {
               else ...[
                 InsightDetailHero(
                   total: _totalSpent,
-                  subtitle:
-                      '$_transactionCount transactions · ${_rangeState.formatDateRangeLabel()}',
-                  chartSubtitle: 'Monthly spend at this merchant',
-                  trendValues: _trendValues,
-                  trendLabels: _trendLabels,
-                  legendLabel: widget.merchantName,
-                  trendColor: colors.gold,
+                  eyebrow: _rangeState.formatDateRangeLabel(),
+                  subtitle: '$_transactionCount transactions in this range',
+                  amountColor: colors.gold,
                 ),
                 const SizedBox(height: 14),
                 SectionHead(

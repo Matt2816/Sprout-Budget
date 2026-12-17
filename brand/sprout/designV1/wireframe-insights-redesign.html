@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sprout Budget — Insights redesign directions</title>
+<style data-od-inline-asset="css/tokens.css">
+/* Sprout Budget — product token set
+   Source of truth: assets/Sprout-Budget.html ("Ledger" color system).
+   Paper-and-ink base; income/expense told apart by temperature (teal vs rust),
+   never red/green stoplight. Light + dark parity. */
+
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root{
+  --paper:#FAF7F1;
+  --card:#FFFFFF;
+  --ink:#211F1D;
+  --ink-soft:#6B6560;
+  --hair:#E5DFD5;
+  --navy:#2B3A55;
+  --navy-deep:#1C2740;
+  --income:#1E8A6E;
+  --income-tint:#E4F3EE;
+  --expense:#C1502E;
+  --expense-tint:#FBEAE3;
+  --gold:#D4A24C;
+  --gold-tint:#F3EEE0;
+  --plum:#6B4B6E;
+  --plum-tint:#EDEAF0;
+  --slate:#5C7285;
+  --slate-tint:#EAEEF1;
+  --shadow-phone:0 30px 60px -22px rgba(28,39,64,.38);
+  --shadow-card:0 12px 28px -18px rgba(33,31,29,.22);
+
+  --font-display:'Fraunces',serif;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+
+html[data-theme="dark"],
+[data-theme="dark"]{
+  --paper:#14161B;
+  --card:#1D2027;
+  --ink:#EDEAE3;
+  --ink-soft:#96908A;
+  --hair:#2B2E36;
+  --navy:#7C93C4;
+  --navy-deep:#0E1420;
+  --income:#3FC59A;
+  --income-tint:#12332A;
+  --expense:#E48064;
+  --expense-tint:#3B2019;
+  --gold:#E8B860;
+  --gold-tint:#39301A;
+  --plum:#B48CBB;
+  --plum-tint:#2E2534;
+  --slate:#94ACC4;
+  --slate-tint:#20262E;
+  --shadow-phone:0 30px 60px -22px rgba(0,0,0,.55);
+  --shadow-card:0 12px 28px -18px rgba(0,0,0,.4);
+  color:var(--ink);
+  background-color:var(--paper);
+}
+
+*{ box-sizing:border-box; margin:0; padding:0; }
+html{ transition:background .2s ease; }
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--font-body);
+  transition:background .2s ease, color .2s ease;
+}
+
+</style>
+<style data-od-inline-asset="css/phone-shell.css">
+/* Sprout Budget — shared iPhone frame + navigation chrome
+   Real device chrome: Dynamic Island, status bar, home indicator, 5-tab bar.
+   44px minimum hit targets on every interactive row. */
+
+.iphone{
+  width:320px; flex-shrink:0;
+  background:var(--navy-deep);
+  border-radius:54px;
+  padding:14px;
+  box-shadow:var(--shadow-phone);
+}
+.iphone-screen{
+  position:relative;
+  width:100%; height:676px;
+  background:var(--paper);
+  border-radius:40px;
+  overflow:hidden;
+  display:flex; flex-direction:column;
+}
+.dynamic-island{
+  position:absolute; top:12px; left:50%; transform:translateX(-50%);
+  width:96px; height:26px; background:#000; border-radius:16px; z-index:20;
+}
+.status-bar{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:16px 26px 2px; flex-shrink:0; position:relative; z-index:10;
+  font-family:var(--font-mono); font-size:13px; font-weight:600; color:var(--ink);
+}
+.status-bar .icons{ display:flex; align-items:center; gap:5px; }
+.status-bar.on-navy{ color:#fff; }
+
+.nav-bar{
+  display:flex; align-items:center; gap:10px; padding:6px 18px 12px; flex-shrink:0;
+}
+.nav-bar .back{
+  width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+  color:var(--ink); flex-shrink:0;
+}
+.nav-bar .title{ font-size:15px; font-weight:700; flex:1; color:var(--ink); }
+.nav-bar.on-navy .back,
+.nav-bar.on-navy .title{ color:#fff; }
+
+.screen-scroll{
+  flex:1; overflow-y:auto; padding:0 18px 10px;
+}
+.screen-scroll::-webkit-scrollbar{ display:none; }
+
+.home-indicator{
+  width:118px; height:5px; border-radius:3px; background:var(--ink); opacity:.28;
+  margin:8px auto 6px; flex-shrink:0;
+}
+
+.tab-bar{
+  display:flex; border-top:1px solid var(--hair); background:var(--card);
+  padding:8px 6px 6px; flex-shrink:0;
+}
+.tab-item{
+  flex:1; min-height:44px; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:3px; color:var(--ink-soft);
+}
+.tab-item svg{ width:21px; height:21px; }
+.tab-item span{ font-size:9.5px; font-weight:600; letter-spacing:.01em; }
+.tab-item.active{ color:var(--navy); }
+
+.phone-column{ display:flex; flex-direction:column; align-items:flex-start; }
+.phone-caption{
+  display:flex; align-items:center; gap:9px; margin-bottom:14px; height:24px;
+}
+.phone-caption .num{
+  width:24px; height:24px; border-radius:50%; background:var(--navy); color:#fff;
+  font-family:var(--font-mono); font-size:11px; font-weight:700;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.phone-caption .cap-title{ font-size:14px; font-weight:700; color:var(--ink); }
+.phone-caption .cap-sub{
+  font-family:var(--font-mono); font-size:9.5px; font-weight:600; letter-spacing:.04em;
+  text-transform:uppercase; color:var(--ink-soft); background:var(--hair); border-radius:5px;
+  padding:2px 7px;
+}
+
+</style>
+<style>
+  body{
+    background:radial-gradient(circle, var(--hair) 1px, transparent 1px) 0 0/22px 22px, var(--paper);
+    padding:48px 36px 120px; overflow-x:auto;
+    font-family:var(--font-body); color:var(--ink);
+  }
+  .page{ max-width:1180px; margin:0 auto; }
+  header{ max-width:920px; margin-bottom:36px; }
+  .eyebrow{
+    font-family:var(--font-mono); font-size:12px; font-weight:600;
+    letter-spacing:.12em; text-transform:uppercase; color:var(--ink-soft);
+    margin-bottom:12px; display:flex; align-items:center; gap:10px;
+  }
+  .eyebrow .dot{ width:6px; height:6px; border-radius:50%; background:var(--expense); }
+  h1{ font-family:var(--font-display); font-size:34px; line-height:1.1; margin-bottom:12px; }
+  header p{ color:var(--ink-soft); font-size:15px; line-height:1.6; max-width:760px; }
+  header p b{ color:var(--ink); }
+
+  .problems{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:12px;
+    margin-top:22px; max-width:920px;
+  }
+  .problem{
+    background:var(--card); border:1px solid var(--hair); border-radius:12px;
+    padding:14px 16px; font-size:13px; line-height:1.45; color:var(--ink-soft);
+  }
+  .problem strong{
+    display:block; color:var(--ink); font-size:12px; margin-bottom:4px;
+    font-family:var(--font-mono); text-transform:uppercase; letter-spacing:.06em;
+  }
+
+  .row-label{
+    display:flex; align-items:baseline; gap:14px; margin:48px 0 18px;
+    padding-bottom:10px; border-bottom:1px solid var(--hair);
+  }
+  .row-label h2{
+    font-family:var(--font-display); font-size:20px; font-weight:600; margin:0;
+  }
+  .row-label p{ font-size:13px; color:var(--ink-soft); margin:0; line-height:1.4; }
+  .row-label .lens-chip{
+    font-family:var(--font-mono); font-size:10px; font-weight:600;
+    letter-spacing:.06em; text-transform:uppercase;
+    padding:4px 10px; border-radius:6px; flex-shrink:0;
+  }
+  .row-label .lens-chip.spend{ background:var(--expense-tint); color:var(--expense); }
+  .row-label .lens-chip.surplus{ background:var(--income-tint); color:var(--income); }
+
+  .dir-row{
+    display:flex; gap:32px; align-items:flex-start;
+  }
+  .dir-col{
+    width:340px; flex-shrink:0;
+    display:flex; flex-direction:column;
+  }
+  .dir-head{
+    background:var(--card); border:1px solid var(--hair); border-radius:14px;
+    padding:16px 18px; margin-bottom:16px; min-height:148px;
+  }
+  .dir-head .tag{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:var(--font-mono); font-size:10px; font-weight:600;
+    text-transform:uppercase; letter-spacing:.08em; color:var(--navy);
+    background:var(--slate-tint); border-radius:6px; padding:3px 8px; margin-bottom:10px;
+  }
+  .dir-head h3{ font-family:var(--font-display); font-size:20px; margin:0 0 8px; }
+  .dir-head p{ font-size:13px; color:var(--ink-soft); line-height:1.5; margin:0; }
+  .dir-head ul{ margin:10px 0 0; padding-left:16px; font-size:12px; color:var(--ink-soft); line-height:1.5; }
+  .dir-head li{ margin-bottom:3px; }
+  .dir-head .keep{ color:var(--income); }
+  .dir-head .cut{ color:var(--expense); }
+
+  .phone-label{ display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .step-badge{
+    width:22px; height:22px; border-radius:50%; background:var(--navy); color:#fff;
+    font-family:var(--font-mono); font-size:11px; font-weight:600;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .step-badge.b{ background:var(--plum); }
+  .step-badge.c{ background:var(--slate); }
+  .step-badge.surplus{ background:var(--income); }
+  .phone-label .name{ font-size:13px; font-weight:600; }
+  .phone-label .sub{
+    font-family:var(--font-mono); font-size:9.5px; color:var(--ink-soft);
+    text-transform:uppercase; letter-spacing:.04em;
+  }
+
+  /* Contain phone + annotation so stickies never collide with tab chrome */
+  .phone-block{
+    display:flex; flex-direction:column; align-items:center;
+    margin-bottom:8px;
+  }
+  .iphone{ margin:0 auto; }
+  .iphone-screen{
+    height:676px;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+  }
+  .screen-scroll{
+    flex:1;
+    min-height:0;
+    overflow-y:auto;
+    padding:0 14px 10px;
+    -webkit-overflow-scrolling:touch;
+  }
+  .screen-scroll::-webkit-scrollbar{ display:none; }
+  .tab-bar{ flex-shrink:0; }
+  .home-indicator{ flex-shrink:0; }
+
+  .ins-title-row{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .ins-title{ font-family:var(--font-display); font-size:22px; font-weight:600; }
+  .cal-btn{
+    width:32px; height:32px; border-radius:50%; border:1px solid var(--hair);
+    background:var(--card); display:flex; align-items:center; justify-content:center;
+    color:var(--ink); flex-shrink:0;
+  }
+  .cal-btn svg{ width:16px; height:16px; display:block; }
+  .chips{ display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap; }
+  .chip{
+    font-size:11px; font-weight:600; padding:6px 11px; border-radius:999px;
+    border:1px solid var(--hair); background:var(--card); color:var(--ink-soft);
+  }
+  .chip.on{ background:var(--navy); color:#fff; border-color:var(--navy); }
+  .lens-bar{
+    display:flex; border:1px solid var(--hair); border-radius:8px;
+    overflow:hidden; margin-bottom:10px; background:var(--card);
+  }
+  .lens-bar span{
+    flex:1; text-align:center; font-size:11px; font-weight:600;
+    padding:7px 4px; color:var(--ink-soft);
+  }
+  .lens-bar span.on{ background:var(--navy); color:#fff; }
+  .lens-bar span.on.surplus-on{ background:var(--income); }
+
+  .hero{
+    background:var(--card); border:1px solid var(--hair); border-radius:14px;
+    padding:14px 14px 12px; margin-bottom:10px;
+  }
+  .hero .ey{
+    font-family:var(--font-mono); font-size:9px; letter-spacing:.06em;
+    text-transform:uppercase; color:var(--ink-soft);
+  }
+  .hero .amt{
+    font-family:var(--font-display); font-size:28px; font-weight:600;
+    color:var(--expense); margin:2px 0 4px;
+  }
+  .hero .amt.teal{ color:var(--income); }
+  .hero .meta{ font-size:11px; color:var(--ink-soft); line-height:1.4; }
+  .hero .rate{
+    font-family:var(--font-mono); font-size:12px; font-weight:600;
+    color:var(--income); margin-top:2px;
+  }
+  .hero .delta{
+    display:inline-flex; align-items:center; gap:4px; margin-top:6px;
+    font-family:var(--font-mono); font-size:10px; font-weight:600;
+    padding:3px 8px; border-radius:6px; background:var(--expense-tint); color:var(--expense);
+  }
+  .hero .delta.good{ background:var(--income-tint); color:var(--income); }
+
+  .pills{ display:flex; gap:6px; margin-bottom:10px; }
+  .pill{
+    flex:1; border-radius:10px; padding:8px 10px; font-size:10px; font-weight:600;
+  }
+  .pill.in{ background:var(--income-tint); color:var(--income); }
+  .pill.out{ background:var(--expense-tint); color:var(--expense); }
+  .pill b{ display:block; font-family:var(--font-mono); font-size:12px; margin-top:2px; }
+
+  .sec-head{
+    display:flex; align-items:baseline; justify-content:space-between;
+    margin:4px 0 6px;
+  }
+  .sec-head h4{ font-size:13px; font-weight:700; margin:0; }
+  .sec-head .hint{ font-size:10px; color:var(--ink-soft); font-family:var(--font-mono); }
+
+  .rank{
+    background:var(--card); border:1px solid var(--hair); border-radius:12px;
+    overflow:hidden; margin-bottom:10px;
+  }
+  .rank-row{
+    display:grid; grid-template-columns:18px 1fr auto 12px; gap:6px 8px;
+    align-items:center; padding:9px 12px; border-bottom:1px solid var(--hair);
+    min-height:44px;
+  }
+  .rank-row:last-child{ border-bottom:none; }
+  .rank-row.delta-row{ grid-template-columns:18px 1fr auto auto 12px; }
+  .rank-row .n{ font-family:var(--font-mono); font-size:10px; color:var(--ink-soft); }
+  .rank-row .nm{ font-size:12px; font-weight:600; }
+  .rank-row .am{ font-family:var(--font-mono); font-size:11px; font-weight:600; text-align:right; }
+  .rank-row .ch{ color:var(--ink-soft); font-size:12px; }
+  .rank-row .bar{
+    grid-column:2 / 4; height:3px; background:var(--hair); border-radius:2px;
+    overflow:hidden; margin-top:-2px;
+  }
+  .rank-row.delta-row .bar{ display:none; }
+  .rank-row .bar i{ display:block; height:100%; border-radius:2px; }
+
+  .spark-card{
+    background:var(--card); border:1px solid var(--hair); border-radius:12px;
+    padding:10px 12px; margin-bottom:10px;
+  }
+  .spark-card .lbl{ font-size:11px; font-weight:700; margin-bottom:2px; }
+  .spark-card .sub{ font-size:9.5px; color:var(--ink-soft); margin-bottom:8px; font-family:var(--font-mono); }
+  .spark-svg{ width:100%; height:56px; display:block; }
+  .spark-months{
+    display:flex; justify-content:space-between; margin-top:4px;
+    font-family:var(--font-mono); font-size:8px; color:var(--ink-soft);
+  }
+  .spark-tap{ font-size:9.5px; color:var(--navy); font-weight:600; margin-top:6px; text-align:center; }
+
+  /* Direction C — unified period compare + breakdown (one card, no charts) */
+  .compare-card{
+    background:var(--card); border:1px solid var(--hair); border-radius:12px;
+    padding:12px; margin-bottom:10px;
+  }
+  .compare-card .lbl{
+    font-size:10px; font-weight:700; letter-spacing:.04em; text-transform:uppercase;
+    color:var(--ink-soft); font-family:var(--font-mono); margin-bottom:10px;
+  }
+  .compare-pair{
+    display:grid; grid-template-columns:1fr 1px 1fr; gap:0 12px; align-items:stretch;
+  }
+  .compare-pair .col{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .compare-pair .col .when{
+    font-size:10px; color:var(--ink-soft); font-weight:600;
+  }
+  .compare-pair .col .when.now{ color:var(--navy); }
+  .compare-pair .col .when.kept{ color:var(--income); }
+  .compare-pair .col .num{
+    font-family:var(--font-display); font-size:22px; font-weight:600;
+    letter-spacing:-.02em; line-height:1.1; color:var(--ink);
+  }
+  .compare-pair .col .num.teal{ color:var(--income); }
+  .compare-pair .col .num.muted{ color:var(--ink-soft); font-size:20px; }
+  .compare-pair .divider{ background:var(--hair); width:1px; align-self:stretch; }
+  .compare-sentence{
+    margin-top:10px; padding-top:10px; border-top:1px solid var(--hair);
+    font-size:11.5px; line-height:1.35; color:var(--ink); font-weight:500;
+  }
+  .compare-sentence .emph{ font-family:var(--font-mono); font-weight:700; color:var(--expense); }
+  .compare-sentence .emph.good{ color:var(--income); }
+  .compare-sentence .soft{ color:var(--ink-soft); font-weight:400; }
+
+  /* Breakdown lives inside the same compare card — explains the total delta */
+  .compare-breakdown{
+    margin-top:10px; padding-top:10px; border-top:1px solid var(--hair);
+  }
+  .compare-breakdown-head{
+    display:flex; align-items:baseline; justify-content:space-between;
+    gap:8px; margin-bottom:6px;
+  }
+  .compare-breakdown-head .why{
+    font-size:11px; font-weight:600; color:var(--ink); margin:0;
+  }
+  .compare-breakdown-head .hint{
+    font-size:9.5px; color:var(--ink-soft); font-family:var(--font-mono); white-space:nowrap;
+  }
+  .compare-card .rank{
+    border:none; border-radius:0; background:transparent; margin:0; padding:0;
+  }
+  .compare-card .rank-row{
+    padding:8px 0; min-height:40px;
+  }
+  .compare-card .rank-row:first-child{ padding-top:4px; }
+  .compare-card .rank-row:last-child{ padding-bottom:0; border-bottom:none; }
+
+  /* Clearer delta chips on category / income rows */
+  .rank-row .chg{
+    font-family:var(--font-mono); font-size:9px; font-weight:600;
+    text-align:right; color:var(--expense); white-space:nowrap;
+  }
+  .rank-row .chg.down{ color:var(--income); }
+  .rank-row .chg.flat{ color:var(--ink-soft); }
+
+  .foot{ font-size:9.5px; color:var(--ink-soft); text-align:center; line-height:1.4; margin-top:4px; }
+
+  /* Annotations sit clearly below the phone bezel — never under tab labels */
+  .ann{
+    width:320px; margin:16px auto 0; box-sizing:border-box;
+    padding:10px 12px; border-radius:10px;
+    background:var(--gold-tint); border:1px solid var(--gold);
+    font-family:var(--font-mono); font-size:10px; font-weight:600; line-height:1.45;
+    color:var(--ink);
+  }
+  .ann.surplus-ann{
+    background:var(--income-tint); border-color:var(--income);
+  }
+  .ann .ann-title{
+    display:block; font-size:9px; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--ink-soft); margin-bottom:4px;
+  }
+
+  .change-callout{
+    margin-top:28px; padding:16px 18px;
+    background:var(--card); border:1px solid var(--hair); border-radius:14px;
+    max-width:1080px;
+  }
+  .change-callout h3{
+    font-family:var(--font-display); font-size:18px; margin:0 0 10px;
+  }
+  .change-grid{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:12px;
+  }
+  .change-card{
+    background:var(--paper); border:1px solid var(--hair); border-radius:12px;
+    padding:12px 14px; font-size:12px; line-height:1.45; color:var(--ink-soft);
+  }
+  .change-card strong{
+    display:block; font-size:12px; color:var(--ink); margin-bottom:6px;
+  }
+  .change-card .swap{
+    font-family:var(--font-mono); font-size:10px; color:var(--income); font-weight:600;
+    margin-bottom:4px;
+  }
+
+  .drill-note{
+    margin-top:28px; padding:14px 16px; background:var(--card);
+    border:1px dashed var(--navy); border-radius:12px; font-size:12px; line-height:1.5;
+    color:var(--ink-soft); max-width:1080px;
+  }
+  .drill-note strong{ color:var(--ink); }
+
+  .board-footer{
+    margin-top:48px; padding-top:18px; border-top:1px solid var(--hair);
+    display:flex; justify-content:space-between;
+    font-family:var(--font-mono); font-size:11px; color:var(--ink-soft);
+    max-width:1080px;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="eyebrow"><span class="dot"></span>Insights redesign · mid-fi directions</div>
+    <h1>Three ways to fix Insights</h1>
+    <p>
+      Prod today stacks <b>two line charts + a donut + ranked lists</b>. The charts fight for space,
+      repeat the same story, and break down on a phone (especially Month / All). These three
+      revisions keep date range + drill-down, cut the visual noise, and show what <b>Surplus</b>
+      actually changes when tapped.
+    </p>
+    <div class="problems">
+      <div class="problem"><strong>Cut</strong> Dual “Spend vs saved” + “Spending by month” line charts — same story twice, hard to read on mobile.</div>
+      <div class="problem"><strong>Cut</strong> Donut / pie — large, low information when one category dominates (Rent 85%).</div>
+      <div class="problem"><strong>Keep</strong> Date presets + custom calendar · Top categories / merchants · tap → all txs in range · Spend/Surplus lens.</div>
+    </div>
+  </header>
+
+  <!-- ========== SPEND ROW ========== -->
+  <div class="row-label">
+    <span class="lens-chip spend">Spend lens</span>
+    <h2>What the hub looks like on Spend</h2>
+    <p>Default landing. Rust amounts · categories &amp; merchants ranked by spend.</p>
+  </div>
+
+  <div class="dir-row">
+
+    <!-- A Spend -->
+    <div class="dir-col">
+      <div class="dir-head">
+        <div class="tag">Direction A</div>
+        <h3>Lists first</h3>
+        <p>No charts on the hub. Hero total + date chips, then ranked categories and merchants. Charts only after you drill in.</p>
+        <ul>
+          <li class="keep">Best for: fast answers, thumb reach</li>
+          <li class="cut">Drops: all hub charts &amp; donut</li>
+        </ul>
+      </div>
+
+      <div class="phone-label">
+        <span class="step-badge">A</span>
+        <span class="name">Spend hub</span>
+        <span class="sub">no chart</span>
+      </div>
+      <div class="phone-block">
+        <div class="iphone" data-screen-label="A1 Spend lists-first">
+          <div class="iphone-screen">
+            <div class="dynamic-island"></div>
+            <div class="status-bar"><span>9:41</span><span class="icons">▮▮▮</span></div>
+            <div class="screen-scroll">
+              <div class="ins-title-row">
+                <div class="ins-title">Insights</div>
+                <div class="cal-btn" title="Custom range" aria-label="Select custom date range"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              </div>
+              <div class="chips">
+                <span class="chip on">Month</span>
+                <span class="chip">12 mo</span>
+                <span class="chip">All</span>
+              </div>
+              <div class="lens-bar"><span class="on">Spend</span><span>Surplus</span></div>
+
+              <div class="hero">
+                <div class="ey">Dec 2026 · 12 transactions</div>
+                <div class="amt">$1,878</div>
+                <div class="meta">Total spent this month</div>
+              </div>
+
+              <div class="sec-head"><h4>Top categories</h4><span class="hint">tap for txs</span></div>
+              <div class="rank">
+                <div class="rank-row">
+                  <span class="n">1</span><span class="nm">Rent</span><span class="am">$1,600</span><span class="ch">›</span>
+                  <div class="bar"><i style="width:85%;background:var(--income)"></i></div>
+                </div>
+                <div class="rank-row">
+                  <span class="n">2</span><span class="nm">Gifts</span><span class="am">$169</span><span class="ch">›</span>
+                  <div class="bar"><i style="width:18%;background:var(--plum)"></i></div>
+                </div>
+                <div class="rank-row">
+                  <span class="n">3</span><span class="nm">Coffee</span><span class="am">$28</span><span class="ch">›</span>
+                  <div class="bar"><i style="width:8%;background:var(--gold)"></i></div>
+                </div>
+                <div class="rank-row">
+                  <span class="n">4</span><span class="nm">Dining</span><span class="am">$25</span><span class="ch">›</span>
+                  <div class="bar"><i style="width:6%;background:var(--slate)"></i></div>
+                </div>
+                <div class="rank-row">
+                  <span class="n">5</span><span class="nm">Groceries</span><span class="am">$20</span><span class="ch">›</span>
+                  <div class="bar"><i style="width:5%;background:var(--navy)"></i></div>
+                </div>
+              </div>
+
+              <div class="sec-head"><h4>Top merchants</h4><span class="hint">tap for txs</span></div>
+              <div class="rank">
+                <div class="rank-row">
+                  <span class="n">1</span><span class="nm">RENT</span><span class="am">$1,600</span><span class="ch">›</span>
+                  <div class="bar"><i style="width:85%;background:var(--navy)"></i></div>
+                </div>
+                <div class="rank-row">
+                  <span class="n">2</span><span class="nm">KROWN</span><span class="am">$169</span><span class="ch">›</span>
+                  <div class="bar"><i style="width:18%;background:var(--navy)"></i></div>
+                </div>
+                <div class="rank-row">
+                  <span class="n">3</span><span class="nm">FRESHCO</span><span class="am">$20</span><span class="ch">›</span>
+                  <div class="bar"><i style="width:6%;background:var(--navy)"></i></div>
+                </div>
+              </div>
+              <div class="foot">Based on your ledger · open Activity to recategorize</div>
+            </div>
+            <div class="tab-bar">
+              <div class="tab-item"><span>⌂</span><span>Home</span></div>
+              <div class="tab-item"><span>≋</span><span>Activity</span></div>
+              <div class="tab-item active"><span>▣</span><span>Insights</span></div>
+              <div class="tab-item"><span>◎</span><span>Connect</span></div>
+              <div class="tab-item"><span>⚙</span><span>Settings</span></div>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+        <div class="ann"><span class="ann-title">Spend · A</span>Lists only. Drill: category / merchant → txs in range. No hub charts.</div>
+      </div>
+    </div>
+
+    <!-- B Spend -->
+    <div class="dir-col">
+      <div class="dir-head">
+        <div class="tag">Direction B</div>
+        <h3>One spark + lists</h3>
+        <p>Keep a single compact trend (tap a month to filter), then the same ranked lists. One chart max — never two overlapping lines.</p>
+        <ul>
+          <li class="keep">Best for: “how did spend move?”</li>
+          <li class="cut">Drops: dual-line, donut, second chart</li>
+        </ul>
+      </div>
+
+      <div class="phone-label">
+        <span class="step-badge b">B</span>
+        <span class="name">Spend hub</span>
+        <span class="sub">1 spark</span>
+      </div>
+      <div class="phone-block">
+        <div class="iphone" data-screen-label="B1 Spend spark">
+          <div class="iphone-screen">
+            <div class="dynamic-island"></div>
+            <div class="status-bar"><span>9:41</span><span class="icons">▮▮▮</span></div>
+            <div class="screen-scroll">
+              <div class="ins-title-row">
+                <div class="ins-title">Insights</div>
+                <div class="cal-btn" aria-label="Select custom date range"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              </div>
+              <div class="chips">
+                <span class="chip">Month</span>
+                <span class="chip on">12 mo</span>
+                <span class="chip">All</span>
+              </div>
+              <div class="lens-bar"><span class="on">Spend</span><span>Surplus</span></div>
+
+              <div class="hero">
+                <div class="ey">Last 12 months · 780 transactions</div>
+                <div class="amt">$38,130</div>
+                <div class="meta">Avg $3,177/mo · peak Mar $5,255</div>
+              </div>
+
+              <div class="spark-card">
+                <div class="lbl">Spending trend</div>
+                <div class="sub">Tap a month to focus · rust = spend</div>
+                <svg class="spark-svg" viewBox="0 0 260 56" aria-hidden="true">
+                  <polyline fill="none" stroke="#C1502E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+                    points="8,40 30,36 52,28 74,42 96,18 118,32 140,30 162,34 184,26 206,22 228,28 250,24"/>
+                  <circle cx="96" cy="18" r="3.5" fill="#C1502E"/>
+                  <text x="96" y="12" text-anchor="middle" font-size="8" fill="#C1502E" font-family="IBM Plex Mono,monospace">$5.3k</text>
+                </svg>
+                <div class="spark-months"><span>Jan</span><span>Apr</span><span>Jul</span><span>Oct</span><span>Dec</span></div>
+                <div class="spark-tap">Tap month → filters lists below</div>
+              </div>
+
+              <div class="sec-head"><h4>Top categories</h4><span class="hint">5 max</span></div>
+              <div class="rank">
+                <div class="rank-row">
+                  <span class="n">1</span><span class="nm">Rent</span><span class="am">$19,200</span><span class="ch">›</span>
+                  <div class="bar"><i style="width:50%;background:var(--income)"></i></div>
+                </div>
+                <div class="rank-row">
+                  <span class="n">2</span><span class="nm">Shopping</span><span class="am">$5,720</span><span class="ch">›</span>
+                  <div class="bar"><i style="width:22%;background:var(--plum)"></i></div>
+                </div>
+                <div class="rank-row">
+                  <span class="n">3</span><span class="nm">Dining</span><span class="am">$4,190</span><span class="ch">›</span>
+                  <div class="bar"><i style="width:16%;background:var(--gold)"></i></div>
+                </div>
+              </div>
+              <div class="foot">Same merchant list + drill-down as A</div>
+            </div>
+            <div class="tab-bar">
+              <div class="tab-item"><span>⌂</span><span>Home</span></div>
+              <div class="tab-item"><span>≋</span><span>Activity</span></div>
+              <div class="tab-item active"><span>▣</span><span>Insights</span></div>
+              <div class="tab-item"><span>◎</span><span>Connect</span></div>
+              <div class="tab-item"><span>⚙</span><span>Settings</span></div>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+        <div class="ann"><span class="ann-title">Spend · B</span>One rust spark only. Tap a month to filter the lists below.</div>
+      </div>
+    </div>
+
+    <!-- C Spend -->
+    <div class="dir-col">
+      <div class="dir-head">
+        <div class="tag">Direction C</div>
+        <h3>Compare periods</h3>
+        <p>One compare card: totals vs last month, then the category breakdown that explains the change — no second “vs last month” box.</p>
+        <ul>
+          <li class="keep">Best for: “am I overspending?”</li>
+          <li class="cut">Drops: line charts, donut, duplicate compare sections</li>
+        </ul>
+      </div>
+
+      <div class="phone-label">
+        <span class="step-badge c">C</span>
+        <span class="name">Spend hub</span>
+        <span class="sub">unified compare</span>
+      </div>
+      <div class="phone-block">
+        <div class="iphone" data-screen-label="C1 Spend compare">
+          <div class="iphone-screen">
+            <div class="dynamic-island"></div>
+            <div class="status-bar"><span>9:41</span><span class="icons">▮▮▮</span></div>
+            <div class="screen-scroll">
+              <div class="ins-title-row">
+                <div class="ins-title">Insights</div>
+                <div class="cal-btn" aria-label="Select custom date range"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              </div>
+              <div class="chips">
+                <span class="chip on">Month</span>
+                <span class="chip">12 mo</span>
+                <span class="chip">All</span>
+              </div>
+              <div class="lens-bar"><span class="on">Spend</span><span>Surplus</span></div>
+
+              <div class="hero">
+                <div class="ey">Dec 2026 · vs Nov</div>
+                <div class="amt">$1,878</div>
+                <div class="meta">12 transactions this month</div>
+              </div>
+
+              <div class="compare-card">
+                <div class="lbl">Compared to last month</div>
+                <div class="compare-pair">
+                  <div class="col">
+                    <span class="when now">This month · Dec</span>
+                    <span class="num">$1,878</span>
+                  </div>
+                  <div class="divider"></div>
+                  <div class="col">
+                    <span class="when">Last month · Nov</span>
+                    <span class="num muted">$1,664</span>
+                  </div>
+                </div>
+                <div class="compare-sentence">
+                  You spent <span class="emph">$214 more</span> than November.
+                </div>
+                <div class="compare-breakdown">
+                  <div class="compare-breakdown-head">
+                    <p class="why">Where the change came from</p>
+                    <span class="hint">tap for txs</span>
+                  </div>
+                  <div class="rank">
+                    <div class="rank-row delta-row">
+                      <span class="n">1</span><span class="nm">Rent</span><span class="am">$1,600</span><span class="chg flat">same</span><span class="ch">›</span>
+                    </div>
+                    <div class="rank-row delta-row">
+                      <span class="n">2</span><span class="nm">Gifts</span><span class="am">$169</span><span class="chg">↑ $40 more</span><span class="ch">›</span>
+                    </div>
+                    <div class="rank-row delta-row">
+                      <span class="n">3</span><span class="nm">Coffee</span><span class="am">$28</span><span class="chg down">↓ $6 less</span><span class="ch">›</span>
+                    </div>
+                    <div class="rank-row delta-row">
+                      <span class="n">4</span><span class="nm">Dining</span><span class="am">$25</span><span class="chg down">↓ $12 less</span><span class="ch">›</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="foot">One card · totals + category deltas · tap row → txs in range</div>
+            </div>
+            <div class="tab-bar">
+              <div class="tab-item"><span>⌂</span><span>Home</span></div>
+              <div class="tab-item"><span>≋</span><span>Activity</span></div>
+              <div class="tab-item active"><span>▣</span><span>Insights</span></div>
+              <div class="tab-item"><span>◎</span><span>Connect</span></div>
+              <div class="tab-item"><span>⚙</span><span>Settings</span></div>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+        <div class="ann"><span class="ann-title">Spend · C</span>One card: Dec vs Nov totals → sentence → categories that explain the $214. No second “vs last month” box.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SURPLUS ROW ========== -->
+  <div class="row-label">
+    <span class="lens-chip surplus">Surplus lens</span>
+    <h2>What changes when you tap Surplus</h2>
+    <p>Same date range &amp; structure — hero and the unified compare card swap to the “kept” / income story.</p>
+  </div>
+
+  <div class="dir-row">
+
+    <!-- A Surplus -->
+    <div class="dir-col">
+      <div class="phone-label">
+        <span class="step-badge surplus">A</span>
+        <span class="name">Surplus hub</span>
+        <span class="sub">lists first</span>
+      </div>
+      <div class="phone-block">
+        <div class="iphone" data-screen-label="A2 Surplus lists-first">
+          <div class="iphone-screen">
+            <div class="dynamic-island"></div>
+            <div class="status-bar"><span>9:41</span><span class="icons">▮▮▮</span></div>
+            <div class="screen-scroll">
+              <div class="ins-title-row">
+                <div class="ins-title">Insights</div>
+                <div class="cal-btn" aria-label="Select custom date range"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              </div>
+              <div class="chips">
+                <span class="chip on">Month</span>
+                <span class="chip">12 mo</span>
+                <span class="chip">All</span>
+              </div>
+              <div class="lens-bar"><span>Spend</span><span class="on surplus-on">Surplus</span></div>
+
+              <div class="hero">
+                <div class="ey">Dec 2026 · kept this month</div>
+                <div class="amt teal">$422</div>
+                <div class="rate">18% of income</div>
+                <div class="meta">Income − spent · calm, not hustle</div>
+              </div>
+
+              <div class="pills">
+                <div class="pill in">Income<b>$2,300</b></div>
+                <div class="pill out">Spent<b>$1,878</b></div>
+              </div>
+
+              <div class="sec-head"><h4>Income sources</h4><span class="hint">tap for txs</span></div>
+              <div class="rank">
+                <div class="rank-row">
+                  <span class="n">1</span><span class="nm">Paycheck</span><span class="am" style="color:var(--income)">+$2,200</span><span class="ch">›</span>
+                  <div class="bar"><i style="width:96%;background:var(--income)"></i></div>
+                </div>
+                <div class="rank-row">
+                  <span class="n">2</span><span class="nm">Interest</span><span class="am" style="color:var(--income)">+$80</span><span class="ch">›</span>
+                  <div class="bar"><i style="width:8%;background:var(--income)"></i></div>
+                </div>
+                <div class="rank-row">
+                  <span class="n">3</span><span class="nm">Refunds</span><span class="am" style="color:var(--income)">+$20</span><span class="ch">›</span>
+                  <div class="bar"><i style="width:4%;background:var(--income)"></i></div>
+                </div>
+              </div>
+
+              <div class="sec-head"><h4>Where surplus went</h4><span class="hint">optional</span></div>
+              <div class="rank">
+                <div class="rank-row">
+                  <span class="n">1</span><span class="nm">Checking</span><span class="am">$300</span><span class="ch">›</span>
+                  <div class="bar"><i style="width:70%;background:var(--navy)"></i></div>
+                </div>
+                <div class="rank-row">
+                  <span class="n">2</span><span class="nm">Savings</span><span class="am">$122</span><span class="ch">›</span>
+                  <div class="bar"><i style="width:30%;background:var(--slate)"></i></div>
+                </div>
+              </div>
+              <div class="foot">Same date range as Spend · no second chart</div>
+            </div>
+            <div class="tab-bar">
+              <div class="tab-item"><span>⌂</span><span>Home</span></div>
+              <div class="tab-item"><span>≋</span><span>Activity</span></div>
+              <div class="tab-item active"><span>▣</span><span>Insights</span></div>
+              <div class="tab-item"><span>◎</span><span>Connect</span></div>
+              <div class="tab-item"><span>⚙</span><span>Settings</span></div>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+        <div class="ann surplus-ann"><span class="ann-title">Surplus · A</span>Hero → kept $ + rate. Lists → income sources (not spend cats). Pills for income/spent.</div>
+      </div>
+    </div>
+
+    <!-- B Surplus -->
+    <div class="dir-col">
+      <div class="phone-label">
+        <span class="step-badge surplus">B</span>
+        <span class="name">Surplus hub</span>
+        <span class="sub">1 spark</span>
+      </div>
+      <div class="phone-block">
+        <div class="iphone" data-screen-label="B2 Surplus spark">
+          <div class="iphone-screen">
+            <div class="dynamic-island"></div>
+            <div class="status-bar"><span>9:41</span><span class="icons">▮▮▮</span></div>
+            <div class="screen-scroll">
+              <div class="ins-title-row">
+                <div class="ins-title">Insights</div>
+                <div class="cal-btn" aria-label="Select custom date range"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              </div>
+              <div class="chips">
+                <span class="chip">Month</span>
+                <span class="chip on">12 mo</span>
+                <span class="chip">All</span>
+              </div>
+              <div class="lens-bar"><span>Spend</span><span class="on surplus-on">Surplus</span></div>
+
+              <div class="hero">
+                <div class="ey">Last 12 months · kept</div>
+                <div class="amt teal">$4,340</div>
+                <div class="rate">Avg $362/mo · 10% of income</div>
+              </div>
+
+              <div class="pills">
+                <div class="pill in">Income<b>$42,470</b></div>
+                <div class="pill out">Spent<b>$38,130</b></div>
+              </div>
+
+              <div class="spark-card">
+                <div class="lbl">Surplus trend</div>
+                <div class="sub">Tap a month · teal = kept</div>
+                <svg class="spark-svg" viewBox="0 0 260 56" aria-hidden="true">
+                  <polyline fill="none" stroke="#1E8A6E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+                    points="8,38 30,34 52,42 74,28 96,44 118,30 140,32 162,26 184,36 206,22 228,34 250,20"/>
+                  <circle cx="250" cy="20" r="3.5" fill="#1E8A6E"/>
+                  <text x="240" y="14" text-anchor="middle" font-size="8" fill="#1E8A6E" font-family="IBM Plex Mono,monospace">$520</text>
+                </svg>
+                <div class="spark-months"><span>Jan</span><span>Apr</span><span>Jul</span><span>Oct</span><span>Dec</span></div>
+                <div class="spark-tap">Still one chart — never dual-line</div>
+              </div>
+
+              <div class="sec-head"><h4>Income sources</h4><span class="hint">5 max</span></div>
+              <div class="rank">
+                <div class="rank-row">
+                  <span class="n">1</span><span class="nm">Paycheck</span><span class="am" style="color:var(--income)">+$39,600</span><span class="ch">›</span>
+                  <div class="bar"><i style="width:93%;background:var(--income)"></i></div>
+                </div>
+                <div class="rank-row">
+                  <span class="n">2</span><span class="nm">Interest</span><span class="am" style="color:var(--income)">+$1,840</span><span class="ch">›</span>
+                  <div class="bar"><i style="width:12%;background:var(--income)"></i></div>
+                </div>
+                <div class="rank-row">
+                  <span class="n">3</span><span class="nm">Refunds</span><span class="am" style="color:var(--income)">+$1,030</span><span class="ch">›</span>
+                  <div class="bar"><i style="width:8%;background:var(--income)"></i></div>
+                </div>
+              </div>
+              <div class="foot">Spark color flips rust → teal with the lens</div>
+            </div>
+            <div class="tab-bar">
+              <div class="tab-item"><span>⌂</span><span>Home</span></div>
+              <div class="tab-item"><span>≋</span><span>Activity</span></div>
+              <div class="tab-item active"><span>▣</span><span>Insights</span></div>
+              <div class="tab-item"><span>◎</span><span>Connect</span></div>
+              <div class="tab-item"><span>⚙</span><span>Settings</span></div>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+        <div class="ann surplus-ann"><span class="ann-title">Surplus · B</span>Spark becomes surplus-over-time (teal). Same one-chart rule. Lists → income sources.</div>
+      </div>
+    </div>
+
+    <!-- C Surplus -->
+    <div class="dir-col">
+      <div class="phone-label">
+        <span class="step-badge surplus">C</span>
+        <span class="name">Surplus hub</span>
+        <span class="sub">unified compare</span>
+      </div>
+      <div class="phone-block">
+        <div class="iphone" data-screen-label="C2 Surplus compare">
+          <div class="iphone-screen">
+            <div class="dynamic-island"></div>
+            <div class="status-bar"><span>9:41</span><span class="icons">▮▮▮</span></div>
+            <div class="screen-scroll">
+              <div class="ins-title-row">
+                <div class="ins-title">Insights</div>
+                <div class="cal-btn" aria-label="Select custom date range"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              </div>
+              <div class="chips">
+                <span class="chip on">Month</span>
+                <span class="chip">12 mo</span>
+                <span class="chip">All</span>
+              </div>
+              <div class="lens-bar"><span>Spend</span><span class="on surplus-on">Surplus</span></div>
+
+              <div class="hero">
+                <div class="ey">Dec 2026 · vs Nov</div>
+                <div class="amt teal">$422</div>
+                <div class="meta">18% of income kept</div>
+              </div>
+
+              <div class="pills">
+                <div class="pill in">Income<b>$2,300</b></div>
+                <div class="pill out">Spent<b>$1,878</b></div>
+              </div>
+
+              <div class="compare-card">
+                <div class="lbl">Compared to last month</div>
+                <div class="compare-pair">
+                  <div class="col">
+                    <span class="when kept">Kept · Dec</span>
+                    <span class="num teal">$422</span>
+                  </div>
+                  <div class="divider"></div>
+                  <div class="col">
+                    <span class="when">Kept · Nov</span>
+                    <span class="num muted">$336</span>
+                  </div>
+                </div>
+                <div class="compare-sentence">
+                  You kept <span class="emph good">$86 more</span> than November.
+                </div>
+                <div class="compare-breakdown">
+                  <div class="compare-breakdown-head">
+                    <p class="why">Where income changed</p>
+                    <span class="hint">tap for txs</span>
+                  </div>
+                  <div class="rank">
+                    <div class="rank-row delta-row">
+                      <span class="n">1</span><span class="nm">Paycheck</span><span class="am" style="color:var(--income)">+$2,200</span><span class="chg flat">same</span><span class="ch">›</span>
+                    </div>
+                    <div class="rank-row delta-row">
+                      <span class="n">2</span><span class="nm">Interest</span><span class="am" style="color:var(--income)">+$80</span><span class="chg down">↑ $12 more</span><span class="ch">›</span>
+                    </div>
+                    <div class="rank-row delta-row">
+                      <span class="n">3</span><span class="nm">Refunds</span><span class="am" style="color:var(--income)">+$20</span><span class="chg down">↑ $20 more</span><span class="ch">›</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="foot">One card · kept totals + income deltas · tap row → txs in range</div>
+            </div>
+            <div class="tab-bar">
+              <div class="tab-item"><span>⌂</span><span>Home</span></div>
+              <div class="tab-item"><span>≋</span><span>Activity</span></div>
+              <div class="tab-item active"><span>▣</span><span>Insights</span></div>
+              <div class="tab-item"><span>◎</span><span>Connect</span></div>
+              <div class="tab-item"><span>⚙</span><span>Settings</span></div>
+            </div>
+            <div class="home-indicator"></div>
+          </div>
+        </div>
+        <div class="ann surplus-ann"><span class="ann-title">Surplus · C</span>Same unified card — kept Dec vs Nov → sentence → income rows that explain the $86. Still no charts.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="change-callout">
+    <h3>Surplus swap — at a glance</h3>
+    <div class="change-grid">
+      <div class="change-card">
+        <strong>Direction A</strong>
+        <div class="swap">Spend → Surplus</div>
+        Hero rust “spent” → teal “kept $ + %” · add income/spent pills · replace Top categories/merchants with Income sources (+ optional “where surplus went”). Still no charts.
+      </div>
+      <div class="change-card">
+        <strong>Direction B</strong>
+        <div class="swap">Spend → Surplus</div>
+        Same hero/pills swap · spark line flips rust→teal and plots kept over time · lists become income sources. Still one chart only.
+      </div>
+      <div class="change-card">
+        <strong>Direction C</strong>
+        <div class="swap">Spend → Surplus</div>
+        One compare card flips spent → kept (teal) · sentence “kept $X more” · breakdown swaps categories → income sources. “All” still hides the card.
+      </div>
+    </div>
+  </div>
+
+  <div class="drill-note">
+    <strong>Shared across A / B / C (both lenses):</strong>
+    Date presets (Month · 12 mo · All) + calendar for custom range ·
+    Spend / Surplus lens ·
+    Max 5 rows on hub lists ·
+    Tap category, merchant, or income source → detail with full transactions in the selected range ·
+    No net-worth charts · no 2×2 KPI grids · no red/green stoplight · calm paper-and-ink.
+  </div>
+
+  <div class="board-footer">
+    <span>Sprout Budget · Insights redesign directions</span>
+    <span>Pick a direction → hi-fi next</span>
+  </div>
+</div>
+</body>
+</html>

@@ -241,6 +241,28 @@ public class JpaTransactionRepository implements TransactionRepository {
     }
 
     @Override
+    public List<MerchantSpendAggregate> sumByMerchantForCategory(
+            TenantId tenantId,
+            CategoryId categoryId,
+            LocalDate startInclusive,
+            LocalDate endExclusive,
+            int limit
+    ) {
+        return jpaRepository.sumByMerchantForCategory(
+                tenantId.value(),
+                categoryId.value(),
+                startInclusive,
+                endExclusive,
+                PageRequest.of(0, limit)
+        ).stream()
+                .map(row -> new MerchantSpendAggregate(
+                        row.getMerchant(),
+                        row.getTotal() == null ? BigDecimal.ZERO : row.getTotal()
+                ))
+                .toList();
+    }
+
+    @Override
     public List<MonthlyCategorySpendAggregate> sumByMonthAndCategory(
             TenantId tenantId,
             LocalDate startInclusive,

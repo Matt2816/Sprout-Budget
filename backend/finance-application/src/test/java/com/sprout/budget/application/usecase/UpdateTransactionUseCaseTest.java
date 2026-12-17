@@ -212,6 +212,17 @@ class UpdateTransactionUseCaseTest {
         }
 
         @Override
+        public List<com.sprout.budget.domain.transaction.MerchantSpendAggregate> sumByMerchantForCategory(
+                TenantId tenantId,
+                CategoryId categoryId,
+                LocalDate startInclusive,
+                LocalDate endExclusive,
+                int limit
+        ) {
+            return List.of();
+        }
+
+        @Override
         public List<com.sprout.budget.domain.transaction.MonthlyCategorySpendAggregate> sumByMonthAndCategory(
                 TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive) {
             return List.of();

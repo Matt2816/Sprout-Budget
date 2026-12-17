@@ -205,6 +205,14 @@ class InsightsRepository {
       merchant: true,
     );
 
+    final topIncomeSources = _mapRankEntries(
+      surplus['topIncomeSources'] as List<dynamic>? ?? [],
+      categories,
+      colors,
+      merchant: true,
+      incomeStyle: true,
+    );
+
     final monthlyBars = _mapMonthlyBars(
       spend['monthlyBars'] as List<dynamic>? ?? [],
       colors,
@@ -214,6 +222,7 @@ class InsightsRepository {
 
     final monthlyTrendsMapped = monthlyTrends;
     final weeklyTrendsMapped = weeklyTrends;
+    final compareRaw = data['compare'] as Map<String, dynamic>? ?? {};
 
     return InsightsSnapshot(
       income: parseMoneyAmount(summary['income']),
@@ -225,11 +234,75 @@ class InsightsRepository {
       monthlyBars: monthlyBars,
       topCategories: topCategories,
       topMerchants: topMerchants,
+      topIncomeSources: topIncomeSources,
       leadSpend: summary['leadSpend'] as String?,
       leadSurplus: summary['leadSurplus'] as String?,
       largestCategoryDelta: surplus['observation'] as String?,
       monthlyTrends: monthlyTrendsMapped,
       weeklyTrends: weeklyTrendsMapped,
+      compare: _mapCompare(compareRaw, categories, colors),
+    );
+  }
+
+  InsightsCompare _mapCompare(
+    Map<String, dynamic> raw,
+    List<CategoryItem> categories,
+    SproutColors colors,
+  ) {
+    final available = raw['available'] as bool? ?? false;
+    if (!available) return InsightsCompare.unavailable;
+
+    final categoryById = {for (final c in categories) c.id: c};
+    final categoryDeltas = (raw['categoryDeltas'] as List<dynamic>? ?? []).map((row) {
+      final map = row as Map<String, dynamic>;
+      final categoryId = map['categoryId'] as String?;
+      final category = categoryId != null ? categoryById[categoryId] : null;
+      return InsightRankEntry(
+        label: map['name'] as String? ?? 'Other',
+        amount: parseMoneyAmount(map['amount']),
+        share: 0,
+        categoryId: categoryId,
+        delta: parseMoneyAmount(map['delta']),
+        color: category?.paletteColor.resolve(colors) ??
+            paletteFromApiColor(map['color'] as String?).resolve(colors),
+      );
+    }).toList();
+
+    final incomeSourceDeltas =
+        (raw['incomeSourceDeltas'] as List<dynamic>? ?? []).map((row) {
+      final map = row as Map<String, dynamic>;
+      final merchant = map['merchant'] as String? ?? 'Unknown';
+      return InsightRankEntry(
+        label: merchant,
+        amount: parseMoneyAmount(map['amount']),
+        share: 0,
+        merchantKey: merchant,
+        delta: parseMoneyAmount(map['delta']),
+        incomeStyle: true,
+      );
+    }).toList();
+
+    return InsightsCompare(
+      available: true,
+      label: raw['label'] as String?,
+      current: _mapCompareSide(raw['current'] as Map<String, dynamic>?),
+      prior: _mapCompareSide(raw['prior'] as Map<String, dynamic>?),
+      spendDelta: parseMoneyAmount(raw['spendDelta']),
+      surplusDelta: parseMoneyAmount(raw['surplusDelta']),
+      categoryDeltas: categoryDeltas,
+      incomeSourceDeltas: incomeSourceDeltas,
+    );
+  }
+
+  InsightsCompareSide? _mapCompareSide(Map<String, dynamic>? raw) {
+    if (raw == null) return null;
+    return InsightsCompareSide(
+      from: raw['from'] as String? ?? '',
+      to: raw['to'] as String? ?? '',
+      label: raw['label'] as String? ?? '',
+      income: parseMoneyAmount(raw['income']),
+      expenses: parseMoneyAmount(raw['expenses']).abs(),
+      surplus: parseMoneyAmount(raw['surplus']),
     );
   }
 
@@ -266,6 +339,7 @@ class InsightsRepository {
     SproutColors colors, {
     bool includeCategoryId = false,
     bool merchant = false,
+    bool incomeStyle = false,
   }) {
     final categoryById = {for (final c in categories) c.id: c};
     return [
@@ -283,6 +357,7 @@ class InsightsRepository {
             categoryId: includeCategoryId ? categoryId : null,
             merchantKey: merchant ? map['merchant'] as String? : null,
             color: category?.paletteColor.resolve(colors),
+            incomeStyle: incomeStyle,
           );
         }(),
     ];
