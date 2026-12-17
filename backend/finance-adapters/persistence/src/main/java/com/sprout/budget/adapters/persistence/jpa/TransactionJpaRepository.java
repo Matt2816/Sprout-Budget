@@ -15,7 +15,9 @@ public interface TransactionJpaRepository extends JpaRepository<TransactionEntit
 
     Optional<TransactionEntity> findByTenantIdAndId(UUID tenantId, UUID id);
 
-    Optional<TransactionEntity> findByTenantIdAndDedupeFingerprint(UUID tenantId, String dedupeFingerprint);
+    List<TransactionEntity> findAllByTenantIdAndDedupeFingerprint(UUID tenantId, String dedupeFingerprint);
+
+    Optional<TransactionEntity> findByTenantIdAndExternalId(UUID tenantId, String externalId);
 
     Optional<TransactionEntity> findByTenantIdAndWalletLegacyFingerprint(UUID tenantId, String walletLegacyFingerprint);
 
@@ -163,6 +165,27 @@ public interface TransactionJpaRepository extends JpaRepository<TransactionEntit
             """)
     List<MerchantSpendProjection> sumByMerchant(
             @Param("tenantId") UUID tenantId,
+            @Param("start") LocalDate start,
+            @Param("end") LocalDate end,
+            Pageable pageable
+    );
+
+    @Query("""
+            SELECT t.normalizedMerchant AS merchant, SUM(t.amount) AS total
+            FROM TransactionEntity t
+            WHERE t.tenantId = :tenantId
+              AND t.categoryId = :categoryId
+              AND t.normalizedMerchant IS NOT NULL
+              AND t.normalizedMerchant <> ''
+              AND t.transactionDate >= :start
+              AND t.transactionDate < :end
+            GROUP BY t.normalizedMerchant
+            HAVING SUM(t.amount) > 0
+            ORDER BY SUM(t.amount) DESC
+            """)
+    List<MerchantSpendProjection> sumByMerchantForCategory(
+            @Param("tenantId") UUID tenantId,
+            @Param("categoryId") UUID categoryId,
             @Param("start") LocalDate start,
             @Param("end") LocalDate end,
             Pageable pageable

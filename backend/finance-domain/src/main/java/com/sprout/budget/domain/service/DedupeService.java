@@ -60,4 +60,21 @@ public final class DedupeService {
                         .map(existingWallet -> existingWallet.value().equals(incomingWallet.value())))
                 .orElse(false);
     }
+
+    /**
+     * Content-fingerprint match policy for cross-source dedupe.
+     * <p>
+     * If either side lacks an external id (FITID), treat as a duplicate.
+     * If both have external ids and they differ, keep both (two distinct bank lines).
+     */
+    public boolean isContentDuplicate(Optional<String> existingExternalId, String incomingExternalId) {
+        boolean incomingBlank = incomingExternalId == null || incomingExternalId.isBlank();
+        boolean existingBlank = existingExternalId.isEmpty()
+                || existingExternalId.get() == null
+                || existingExternalId.get().isBlank();
+        if (incomingBlank || existingBlank) {
+            return true;
+        }
+        return existingExternalId.get().equals(incomingExternalId);
+    }
 }

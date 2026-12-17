@@ -48,7 +48,23 @@ public class JpaTransactionRepository implements TransactionRepository {
 
     @Override
     public Optional<Transaction> findByDedupeFingerprint(TenantId tenantId, DedupeFingerprint fingerprint) {
-        return jpaRepository.findByTenantIdAndDedupeFingerprint(tenantId.value(), fingerprint.value())
+        return findAllByDedupeFingerprint(tenantId, fingerprint).stream().findFirst();
+    }
+
+    @Override
+    public List<Transaction> findAllByDedupeFingerprint(TenantId tenantId, DedupeFingerprint fingerprint) {
+        return jpaRepository.findAllByTenantIdAndDedupeFingerprint(tenantId.value(), fingerprint.value())
+                .stream()
+                .map(PersistenceMapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public Optional<Transaction> findByExternalId(TenantId tenantId, String externalId) {
+        if (externalId == null || externalId.isBlank()) {
+            return Optional.empty();
+        }
+        return jpaRepository.findByTenantIdAndExternalId(tenantId.value(), externalId)
                 .map(PersistenceMapper::toDomain);
     }
 
@@ -229,6 +245,28 @@ public class JpaTransactionRepository implements TransactionRepository {
     ) {
         return jpaRepository.sumByMerchant(
                 tenantId.value(),
+                startInclusive,
+                endExclusive,
+                PageRequest.of(0, limit)
+        ).stream()
+                .map(row -> new MerchantSpendAggregate(
+                        row.getMerchant(),
+                        row.getTotal() == null ? BigDecimal.ZERO : row.getTotal()
+                ))
+                .toList();
+    }
+
+    @Override
+    public List<MerchantSpendAggregate> sumByMerchantForCategory(
+            TenantId tenantId,
+            CategoryId categoryId,
+            LocalDate startInclusive,
+            LocalDate endExclusive,
+            int limit
+    ) {
+        return jpaRepository.sumByMerchantForCategory(
+                tenantId.value(),
+                categoryId.value(),
                 startInclusive,
                 endExclusive,
                 PageRequest.of(0, limit)

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/api/api_errors.dart';
 import '../../core/api/category_repository.dart';
@@ -8,27 +9,19 @@ import '../../core/api/insights_repository.dart';
 import '../../core/routing/shell_tab_refresh_mixin.dart';
 import '../../core/theme/sprout_colors.dart';
 import '../../core/theme/sprout_fonts.dart';
-import '../../core/utils/money_format.dart';
-import '../../shared/widgets/chart_card.dart';
-import '../../shared/widgets/insights/dual_trend_line_chart.dart';
 import '../../shared/widgets/insights/insight_rank_row.dart';
-import '../../shared/widgets/insights/insights_chart_data.dart';
+import '../../shared/widgets/insights/insights_compare_card.dart';
 import '../../shared/widgets/insights/insights_date_range_sheet.dart';
-import '../../shared/widgets/insights/insights_lead_text.dart';
+import '../../shared/widgets/insights/insights_hub_hero.dart';
 import '../../shared/widgets/insights/insights_sticky_header.dart';
-import '../../shared/widgets/insights/surplus_hero_card.dart';
-import '../../shared/widgets/insights/trend_chart_legend.dart';
-import '../../shared/widgets/insights/trend_chart_stats.dart';
-import '../../shared/widgets/insights/trend_line_chart.dart';
 import '../../shared/widgets/section_head.dart';
 import '../../shared/widgets/summary_pill.dart';
 import '../categories/models/category_item.dart';
 import 'data/insights_models.dart';
 import 'insights_constants.dart';
-import 'data/insights_placeholder_data.dart';
 import 'insights_state.dart';
 
-/// Insights hub — spending anatomy and savings rate.
+/// Insights hub — Direction C spend/surplus compare.
 class InsightsScreen extends StatefulWidget {
   const InsightsScreen({super.key});
 
@@ -102,6 +95,11 @@ class _InsightsScreenState extends State<InsightsScreen>
     await _load();
   }
 
+  Future<void> _clearCustom() async {
+    setState(() => _rangeState = _rangeState.clearCustomToMonth());
+    await _load();
+  }
+
   CategoryItem? _categoryForEntry(InsightRankEntry entry) {
     if (entry.categoryId == insightsUncategorizedHubCategoryId ||
         entry.categoryId == insightsUncategorizedCategoryId ||
@@ -122,6 +120,23 @@ class _InsightsScreenState extends State<InsightsScreen>
     return null;
   }
 
+  void _openCategory(InsightRankEntry entry) {
+    final category = _categoryForEntry(entry);
+    if (category == null) return;
+    context.push(
+      '/insights/category/${category.id}',
+      extra: (_rangeState, category),
+    );
+  }
+
+  void _openMerchant(InsightRankEntry entry) {
+    final key = entry.merchantKey ?? entry.label;
+    context.push(
+      '/insights/merchant/${Uri.encodeComponent(key)}',
+      extra: _rangeState,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.sproutColors;
@@ -133,28 +148,28 @@ class _InsightsScreenState extends State<InsightsScreen>
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
-              sliver: SliverPersistentHeader(
-                pinned: true,
-                delegate: _StickyHeaderDelegate(
-                  rangeState: _rangeState,
-                  onRangeSegmentChanged: (index) async {
-                    setState(
-                      () => _rangeState = _rangeState.withSegmentedRange(index),
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: _StickyHeaderDelegate(
+                rangeState: _rangeState,
+                onRangeSegmentChanged: (index) async {
+                  setState(
+                    () => _rangeState = _rangeState.withSegmentedRange(index),
+                  );
+                  await _load();
+                },
+                onLensChanged: (index) {
+                  setState(() {
+                    _rangeState = _rangeState.copyWith(
+                      lens: index == 0
+                          ? InsightsLens.spend
+                          : InsightsLens.surplus,
                     );
-                    await _load();
-                  },
-                  onLensChanged: (index) {
-                    setState(() {
-                      _rangeState = _rangeState.copyWith(
-                        lens: index == 0 ? InsightsLens.spend : InsightsLens.surplus,
-                      );
-                    });
-                  },
-                  onDateRangeTap: _openDateSheet,
-                  backgroundColor: colors.paper,
-                ),
+                  });
+                },
+                onDateRangeTap: _openDateSheet,
+                onClearCustom: _clearCustom,
+                backgroundColor: colors.paper,
               ),
             ),
             SliverPadding(
@@ -181,7 +196,9 @@ class _InsightsScreenState extends State<InsightsScreen>
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 24),
                       child: Text(
-                        'No transactions in ${_rangeState.periodLabel()} yet. Capture or import activity to see insights here.',
+                        _rangeState.lens == InsightsLens.spend
+                            ? 'No spending in this range. Try a different date range.'
+                            : 'No activity in this range. Try a different date range.',
                         style: SproutFonts.body(
                           fontSize: 13,
                           color: colors.inkSoft,
@@ -204,28 +221,88 @@ class _InsightsScreenState extends State<InsightsScreen>
     );
   }
 
-  List<Widget> _surplusBody(SproutColors colors, InsightsSnapshot snapshot) {
-    final rate = snapshot.savingsRate;
-    final rateLabel = rate != null ? '${rate.round()}%' : '—';
-    final note = rate == null
-        ? 'Add income in this period to calculate a savings rate.'
-        : rate >= 0
-            ? 'You kept $rateLabel of income ${_rangeState.periodLabel()}.'
-            : 'Spending exceeded income ${_rangeState.periodLabel()}.';
-
-    final weekly = _weeklyDualLineData(snapshot);
-    final spentThisWeek = weekly.spent.isNotEmpty ? weekly.spent.last : 0.0;
-    final savedThisWeek = weekly.saved.isNotEmpty ? weekly.saved.last : 0.0;
-    final spentStats = computeTrendStats(weekly.spent);
-    final savedStats = computeTrendStats(weekly.saved);
+  List<Widget> _spendBody(SproutColors colors, InsightsSnapshot snapshot) {
+    final compare = snapshot.compare;
+    final showCompare = compare.available;
+    final categoryRows = showCompare
+        ? compare.categoryDeltas
+        : snapshot.topCategories;
 
     return [
-      if (snapshot.leadSurplus != null)
-        InsightsLeadText(text: snapshot.leadSurplus!),
-      SurplusHeroCard(
-        surplus: snapshot.surplus,
-        note: note,
-        observation: snapshot.largestCategoryDelta,
+      InsightsHubHero(
+        eyebrow: _heroEyebrow(compare),
+        amount: snapshot.expenses,
+        meta: _spendMeta(snapshot),
+        amountColor: colors.expense,
+      ),
+      const SizedBox(height: 14),
+      if (showCompare) ...[
+        InsightsCompareCard(
+          compare: compare,
+          lens: InsightsLens.spend,
+          preset: _rangeState.preset,
+          onRowTap: _openCategory,
+        ),
+        const SizedBox(height: 14),
+      ] else if (categoryRows.isNotEmpty) ...[
+        const SectionHead(title: 'Top categories', marginTop: 0),
+        InsightRankCard(
+          children: [
+            for (var i = 0; i < categoryRows.length; i++)
+              InsightRankRow(
+                entry: categoryRows[i],
+                rank: i + 1,
+                onTap: () => _openCategory(categoryRows[i]),
+              ),
+          ],
+        ),
+        const SizedBox(height: 14),
+      ],
+      if (snapshot.topMerchants.isNotEmpty) ...[
+        SectionHead(
+          title: 'Top merchants',
+          marginTop: 0,
+          trailing: Text(
+            showCompare ? 'tap for txs' : 'in this range',
+            style: SproutFonts.mono(fontSize: 9.5, color: colors.inkSoft),
+          ),
+        ),
+        InsightRankCard(
+          children: [
+            for (var i = 0; i < snapshot.topMerchants.length; i++)
+              InsightRankRow(
+                entry: snapshot.topMerchants[i],
+                rank: i + 1,
+                onTap: () => _openMerchant(snapshot.topMerchants[i]),
+              ),
+          ],
+        ),
+        const SizedBox(height: 14),
+      ],
+      _footnote(
+        colors,
+        'One compare card · merchants separate · based on your ledger',
+      ),
+    ];
+  }
+
+  List<Widget> _surplusBody(SproutColors colors, InsightsSnapshot snapshot) {
+    final compare = snapshot.compare;
+    final showCompare = compare.available;
+    final rate = snapshot.savingsRate;
+    final rateLabel = rate != null
+        ? '${rate.round()}% of income kept'
+        : 'Income − spent · ${_rangeState.formatDateRangeLabel()}';
+    final incomeRows = showCompare
+        ? compare.incomeSourceDeltas
+        : snapshot.topIncomeSources;
+
+    return [
+      InsightsHubHero(
+        eyebrow: _heroEyebrow(compare, kept: true),
+        amount: snapshot.surplus,
+        meta: rateLabel,
+        amountColor: colors.income,
       ),
       const SizedBox(height: 12),
       SummaryPillRow(
@@ -245,265 +322,67 @@ class _InsightsScreenState extends State<InsightsScreen>
         ],
       ),
       const SizedBox(height: 14),
-      ChartCard(
-        title: 'Spend vs saved',
-        subtitle: '${_rangeState.formatDateRangeLabel()} · weekly trend',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      if (showCompare) ...[
+        InsightsCompareCard(
+          compare: compare,
+          lens: InsightsLens.surplus,
+          preset: _rangeState.preset,
+          onRowTap: _openMerchant,
+        ),
+      ] else if (incomeRows.isNotEmpty) ...[
+        const SectionHead(title: 'Income sources', marginTop: 0),
+        InsightRankCard(
           children: [
-            DualTrendLineChart(
-              spentValues: weekly.spent,
-              savedValues: weekly.saved,
-              xLabels: weekly.labels,
-            ),
-            TrendChartLegend(
-              paddingTop: 12,
-              items: [
-                TrendChartLegendItem(
-                  color: colors.expense,
-                  label: 'Spent',
-                  stat: spentThisWeek > 0
-                      ? '${formatCurrency(spentThisWeek)} this wk'
-                      : spentStats.average > 0
-                          ? '${formatCurrency(spentStats.average)} avg'
-                          : '—',
-                ),
-                TrendChartLegendItem(
-                  color: colors.income,
-                  label: 'Saved',
-                  stat: savedThisWeek > 0
-                      ? '${formatCurrency(savedThisWeek)} this wk'
-                      : savedStats.average > 0
-                          ? '${formatCurrency(savedStats.average)} avg'
-                          : '—',
-                ),
-              ],
-            ),
+            for (var i = 0; i < incomeRows.length; i++)
+              InsightRankRow(
+                entry: incomeRows[i],
+                rank: i + 1,
+                onTap: () => _openMerchant(incomeRows[i]),
+              ),
           ],
         ),
-      ),
+      ] else ...[
+        Text(
+          'No income sources in this range.',
+          style: SproutFonts.body(fontSize: 13, color: colors.inkSoft),
+        ),
+      ],
       const SizedBox(height: 14),
       _footnote(
         colors,
-        '${snapshot.transactionCount} transactions this month.',
+        'Same date range as Spend · no merchant list on Surplus',
       ),
     ];
   }
 
-  List<Widget> _spendBody(SproutColors colors, InsightsSnapshot snapshot) {
-    final dualLine = _monthlyDualLineData(snapshot);
-    final spentStats = computeTrendStats(dualLine.spent);
-    final savedStats = computeTrendStats(dualLine.saved);
-
-    final spendLine = _spendingByMonthLine(snapshot);
-    final spendLineStats = computeTrendStats(spendLine.values);
-    final hasSpendLine = spendLine.values.any((v) => v > 0);
-
-    return [
-      if (snapshot.leadSpend != null) InsightsLeadText(text: snapshot.leadSpend!),
-      ChartCard(
-        title: 'Spend vs saved',
-        subtitle: '${_rangeState.formatDateRangeLabel()} · monthly trend',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            DualTrendLineChart(
-              spentValues: dualLine.spent,
-              savedValues: dualLine.saved,
-              xLabels: dualLine.labels,
-            ),
-            TrendChartLegend(
-              paddingTop: 12,
-              items: [
-                TrendChartLegendItem(
-                  color: colors.expense,
-                  label: 'Spent',
-                  stat: spentStats.average > 0
-                      ? '${formatCurrency(spentStats.average)} avg'
-                      : '—',
-                ),
-                TrendChartLegendItem(
-                  color: colors.income,
-                  label: 'Saved',
-                  stat: savedStats.average > 0
-                      ? '${formatCurrency(savedStats.average)} avg'
-                      : '—',
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 14),
-      if (hasSpendLine) ...[
-        ChartCard(
-          title: 'Spending by month',
-          subtitle: '${_rangeState.formatDateRangeLabel()} · monthly trend',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TrendChartStats(
-                values: spendLine.values,
-                labels: spendLine.labels,
-              ),
-              const SizedBox(height: 4),
-              TrendLineChart(
-                values: spendLine.values,
-                xLabels: spendLine.labels,
-                lineColor: colors.expense,
-                dotMode: TrendDotMode.peakHighlighted,
-                showYAxisLabels: true,
-              ),
-              TrendChartLegend(
-                paddingTop: 10,
-                items: [
-                  TrendChartLegendItem(
-                    color: colors.expense,
-                    label: 'Total spend',
-                    stat: spendLineStats.average > 0
-                        ? '${formatCurrency(spendLineStats.average)} avg/mo'
-                        : '—',
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-      ],
-      if (snapshot.categorySlices.isNotEmpty) ...[
-        ChartCard(
-          title: 'Where it went',
-          subtitle: 'Share of spending ${_rangeState.periodLabel()}',
-          child: SpendingDonutChart(slices: snapshot.categorySlices),
-        ),
-        const SizedBox(height: 14),
-      ],
-      if (snapshot.topCategories.isNotEmpty) ...[
-        SectionHead(title: 'Top categories', marginTop: 4),
-        InsightRankCard(
-          children: [
-            for (var i = 0; i < snapshot.topCategories.length; i++)
-              InsightRankRow(
-                entry: snapshot.topCategories[i],
-                rank: i + 1,
-                onTap: () {
-                  final category = _categoryForEntry(snapshot.topCategories[i]);
-                  if (category == null) return;
-                  context.push(
-                    '/insights/category/${category.id}',
-                    extra: (_rangeState, category),
-                  );
-                },
-              ),
-          ],
-        ),
-        const SizedBox(height: 14),
-      ],
-      if (snapshot.topMerchants.isNotEmpty) ...[
-        SectionHead(title: 'Top merchants', marginTop: 4),
-        InsightRankCard(
-          children: [
-            for (var i = 0; i < snapshot.topMerchants.length; i++)
-              InsightRankRow(
-                entry: snapshot.topMerchants[i],
-                rank: i + 1,
-                onTap: () {
-                  final entry = snapshot.topMerchants[i];
-                  final key = entry.merchantKey ?? entry.label;
-                  context.push(
-                    '/insights/merchant/${Uri.encodeComponent(key)}',
-                    extra: _rangeState,
-                  );
-                },
-              ),
-          ],
-        ),
-        const SizedBox(height: 14),
-      ],
-      _footnote(
-        colors,
-        'Based on your ledger. Open Activity to review or recategorize.',
-      ),
-      Center(
-        child: TextButton(
-          onPressed: () => context.go('/activity'),
-          child: Text(
-            'View all transactions',
-            style: SproutFonts.body(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: colors.navy,
-            ),
-          ),
-        ),
-      ),
-    ];
+  String _heroEyebrow(InsightsCompare compare, {bool kept = false}) {
+    if (_rangeState.preset == InsightsPreset.allTime) {
+      return kept ? 'All time · kept' : 'All time';
+    }
+    if (_rangeState.preset == InsightsPreset.thisMonth) {
+      final now = DateTime.now();
+      final current = DateFormat('MMM yyyy').format(now);
+      final prior = DateFormat('MMM').format(DateTime(now.year, now.month - 1));
+      return kept ? '$current · vs $prior' : '$current · vs $prior';
+    }
+    if (compare.available && compare.prior != null) {
+      return '${_rangeState.customRangePillLabel()} · vs prior';
+    }
+    return _rangeState.formatDateRangeLabel();
   }
 
-  ({List<double> spent, List<double> saved, List<String> labels})
-      _monthlyDualLineData(InsightsSnapshot snapshot) {
-    if (snapshot.hasMonthlyTrends) {
-      return (
-        spent: snapshot.monthlyTrends.spentValues,
-        saved: snapshot.monthlyTrends.savedValues,
-        labels: _trendPointLabels(snapshot.monthlyTrends.spent),
-      );
+  String _spendMeta(InsightsSnapshot snapshot) {
+    final count = snapshot.transactionCount;
+    if (_rangeState.preset == InsightsPreset.thisMonth) {
+      return '$count transactions this month';
     }
-    if (snapshot.hasWeeklyTrends &&
-        _rangeState.preset == InsightsPreset.thisMonth) {
-      return (
-        spent: snapshot.weeklyTrends.spentValues,
-        saved: snapshot.weeklyTrends.savedValues,
-        labels: _trendPointLabels(snapshot.weeklyTrends.spent),
-      );
-    }
-    final mock = InsightsPlaceholderData.monthlyDualTrend(_rangeState);
-    return (spent: mock.spent, saved: mock.saved, labels: mock.labels);
-  }
-
-  ({List<double> spent, List<double> saved, List<String> labels})
-      _weeklyDualLineData(InsightsSnapshot snapshot) {
-    if (snapshot.hasWeeklyTrends) {
-      return (
-        spent: snapshot.weeklyTrends.spentValues,
-        saved: snapshot.weeklyTrends.savedValues,
-        labels: _trendPointLabels(snapshot.weeklyTrends.spent),
-      );
-    }
-    final mock = InsightsPlaceholderData.weeklyDualTrend();
-    return (spent: mock.spent, saved: mock.saved, labels: mock.labels);
-  }
-
-  ({List<double> values, List<String> labels}) _spendingByMonthLine(
-    InsightsSnapshot snapshot,
-  ) {
-    if (snapshot.hasMonthlyTrends) {
-      final spent = snapshot.monthlyTrends.spent;
-      return (
-        values: spent.map((p) => p.amount).toList(),
-        labels: _trendPointLabels(spent),
-      );
-    }
-    if (snapshot.monthlyBars.isEmpty) {
-      return (values: const [], labels: const []);
-    }
-    return (
-      values: snapshot.monthlyBars.map((m) => m.total).toList(),
-      labels: snapshot.monthlyBars.map((m) => m.label).toList(),
-    );
-  }
-
-  List<String> _trendPointLabels(List<TrendPoint> points) {
-    return [
-      for (final point in points)
-        InsightsRepository.sparklineMonthLabel(point.period),
-    ];
+    return '$count transactions in range';
   }
 
   Widget _footnote(SproutColors colors, String text) {
     return Text(
       text,
+      textAlign: TextAlign.center,
       style: SproutFonts.body(
         fontSize: 11,
         color: colors.inkSoft,
@@ -519,6 +398,7 @@ class _StickyHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.onRangeSegmentChanged,
     required this.onLensChanged,
     required this.onDateRangeTap,
+    required this.onClearCustom,
     required this.backgroundColor,
   });
 
@@ -526,13 +406,22 @@ class _StickyHeaderDelegate extends SliverPersistentHeaderDelegate {
   final ValueChanged<int> onRangeSegmentChanged;
   final ValueChanged<int> onLensChanged;
   final VoidCallback onDateRangeTap;
+  final VoidCallback onClearCustom;
   final Color backgroundColor;
 
   @override
-  double get minExtent => 96;
+  double get minExtent => _extent;
 
   @override
-  double get maxExtent => 96;
+  double get maxExtent => _extent;
+
+  double get _extent {
+    // title + chips + lens + paddings; + custom pill when active
+    // Keep a small buffer — SliverPersistentHeader clips hard on overflow.
+    var height = 140.0;
+    if (rangeState.isCustomRange) height += 40;
+    return height;
+  }
 
   @override
   Widget build(
@@ -546,12 +435,13 @@ class _StickyHeaderDelegate extends SliverPersistentHeaderDelegate {
         child: ColoredBox(
           color: backgroundColor,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
             child: InsightsStickyHeader(
               rangeState: rangeState,
               onRangeSegmentChanged: onRangeSegmentChanged,
               onLensChanged: onLensChanged,
               onDateRangeTap: onDateRangeTap,
+              onClearCustom: onClearCustom,
             ),
           ),
         ),

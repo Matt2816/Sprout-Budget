@@ -173,6 +173,17 @@ class GetMerchantInsightUseCaseTest {
         }
 
         @Override
+        public List<MerchantSpendAggregate> sumByMerchantForCategory(
+                TenantId tenantId,
+                CategoryId categoryId,
+                LocalDate startInclusive,
+                LocalDate endExclusive,
+                int limit
+        ) {
+            return List.of();
+        }
+
+        @Override
         public List<MonthlyCategorySpendAggregate> sumByMonthAndCategory(
                 TenantId tenantId, LocalDate startInclusive, LocalDate endExclusive) {
             return List.of();

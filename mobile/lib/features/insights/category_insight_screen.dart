@@ -39,8 +39,6 @@ class _CategoryInsightScreenState extends State<CategoryInsightScreen> {
   var _errorMessage = '';
   double _totalSpent = 0;
   double _shareOfSpending = 0;
-  List<double> _monthlyTotals = const [];
-  List<String> _monthlyLabels = const [];
   List<TransactionItem> _txs = const [];
   var _loadGeneration = 0;
 
@@ -66,8 +64,6 @@ class _CategoryInsightScreenState extends State<CategoryInsightScreen> {
       setState(() {
         _totalSpent = detail.totalSpent;
         _shareOfSpending = detail.shareOfSpending;
-        _monthlyTotals = detail.sparklineValues;
-        _monthlyLabels = detail.sparklineMonths;
         _txs = detail.transactions;
         _loading = false;
       });
@@ -100,7 +96,6 @@ class _CategoryInsightScreenState extends State<CategoryInsightScreen> {
   Widget build(BuildContext context) {
     final colors = context.sproutColors;
     final sharePct = (_shareOfSpending * 100).round();
-    final monthCount = _monthlyTotals.length;
 
     return Scaffold(
       backgroundColor: colors.paper,
@@ -158,14 +153,9 @@ class _CategoryInsightScreenState extends State<CategoryInsightScreen> {
               else ...[
                 InsightDetailHero(
                   total: _totalSpent,
-                  subtitle:
-                      '$sharePct% of spending · ${_rangeState.formatDateRangeLabel()}',
-                  chartSubtitle:
-                      'Monthly spend · $monthCount months in selected range',
-                  trendValues: _monthlyTotals,
-                  trendLabels: _monthlyLabels,
-                  legendLabel: widget.category.name,
-                  trendColor: widget.category.paletteColor.resolve(colors),
+                  eyebrow: _rangeState.formatDateRangeLabel(),
+                  subtitle: '$sharePct% of spending in this range',
+                  amountColor: widget.category.paletteColor.resolve(colors),
                 ),
                 const SizedBox(height: 14),
                 SectionHead(

@@ -1,7 +1,9 @@
 package com.sprout.budget.application.usecase;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sprout.budget.application.insights.InsightsPreset;
 import com.sprout.budget.application.port.ClockPort;
@@ -158,6 +160,119 @@ class GetInsightsUseCaseTest {
         assertEquals("weekly", result.trends().granularity());
         assertNotNull(result.trends().spent());
         assertNotNull(result.trends().saved());
+    }
+
+    @Test
+    void thisMonthCompareUsesPreviousCalendarMonth() {
+        Category coffee = category(COFFEE_ID, "coffee");
+        Category income = category(INCOME_ID, "income");
+
+        Map<CategoryId, BigDecimal> raw = Map.of(
+                COFFEE_ID, new BigDecimal("-100"),
+                INCOME_ID, new BigDecimal("2000")
+        );
+
+        GetInsightsUseCase useCase = new GetInsightsUseCase(
+                () -> TENANT,
+                new StubCategoryRepository(List.of(coffee, income)),
+                new StubTransactionRepository(raw),
+                FIXED_CLOCK
+        );
+
+        var result = useCase.execute(InsightsPreset.THIS_MONTH, null, null);
+        var compare = result.compare();
+
+        assertTrue(compare.available());
+        assertEquals("Compared to last month", compare.label());
+        assertEquals(LocalDate.of(2026, 8, 1).toString(), compare.current().from());
+        assertEquals(LocalDate.of(2026, 8, 31).toString(), compare.current().to());
+        assertEquals(LocalDate.of(2026, 7, 1).toString(), compare.prior().from());
+        assertEquals(LocalDate.of(2026, 7, 31).toString(), compare.prior().to());
+        assertEquals(1, compare.categoryDeltas().size());
+        assertEquals("coffee", compare.categoryDeltas().getFirst().name());
+    }
+
+    @Test
+    void trailingTwelveMonthsCompareUsesEqualLengthPriorWindow() {
+        Category coffee = category(COFFEE_ID, "coffee");
+        Category income = category(INCOME_ID, "income");
+
+        Map<CategoryId, BigDecimal> raw = Map.of(
+                COFFEE_ID, new BigDecimal("-100"),
+                INCOME_ID, new BigDecimal("2000")
+        );
+
+        GetInsightsUseCase useCase = new GetInsightsUseCase(
+                () -> TENANT,
+                new StubCategoryRepository(List.of(coffee, income)),
+                new StubTransactionRepository(raw),
+                FIXED_CLOCK
+        );
+
+        var result = useCase.execute(InsightsPreset.TRAILING_12_MONTHS, null, null);
+        var compare = result.compare();
+
+        assertTrue(compare.available());
+        assertEquals("Compared to prior period", compare.label());
+        assertEquals(result.period().from(), LocalDate.parse(compare.current().from()));
+        assertEquals(result.period().from(), LocalDate.parse(compare.prior().to()).plusDays(1));
+        long currentDays = result.period().toExclusive().toEpochDay() - result.period().from().toEpochDay();
+        long priorDays = LocalDate.parse(compare.prior().to()).toEpochDay()
+                - LocalDate.parse(compare.prior().from()).toEpochDay()
+                + 1;
+        assertEquals(currentDays, priorDays);
+    }
+
+    @Test
+    void allTimeHidesCompareCard() {
+        Category coffee = category(COFFEE_ID, "coffee");
+        Category income = category(INCOME_ID, "income");
+
+        Map<CategoryId, BigDecimal> raw = Map.of(
+                COFFEE_ID, new BigDecimal("-100"),
+                INCOME_ID, new BigDecimal("2000")
+        );
+
+        GetInsightsUseCase useCase = new GetInsightsUseCase(
+                () -> TENANT,
+                new StubCategoryRepository(List.of(coffee, income)),
+                new StubTransactionRepository(raw),
+                FIXED_CLOCK
+        );
+
+        var result = useCase.execute(InsightsPreset.ALL_TIME, null, null);
+
+        assertFalse(result.compare().available());
+    }
+
+    @Test
+    void customRangeCompareUsesEqualLengthPriorWindow() {
+        Category coffee = category(COFFEE_ID, "coffee");
+        Category income = category(INCOME_ID, "income");
+
+        Map<CategoryId, BigDecimal> raw = Map.of(
+                COFFEE_ID, new BigDecimal("-100"),
+                INCOME_ID, new BigDecimal("2000")
+        );
+
+        GetInsightsUseCase useCase = new GetInsightsUseCase(
+                () -> TENANT,
+                new StubCategoryRepository(List.of(coffee, income)),
+                new StubTransactionRepository(raw),
+                FIXED_CLOCK
+        );
+
+        LocalDate from = LocalDate.of(2026, 4, 1);
+        LocalDate to = LocalDate.of(2026, 8, 17);
+        var result = useCase.execute(InsightsPreset.CUSTOM, from, to);
+        var compare = result.compare();
+
+        assertTrue(compare.available());
+        assertEquals("Compared to prior period", compare.label());
+        assertEquals("2026-04-01", compare.current().from());
+        assertEquals("2026-08-17", compare.current().to());
+        assertEquals("2025-11-13", compare.prior().from());
+        assertEquals("2026-03-31", compare.prior().to());
     }
 
     private static Category category(CategoryId id, String slug) {
@@ -331,6 +446,17 @@ class GetInsightsUseCaseTest {
         @Override
         public List<MerchantSpendAggregate> sumByMerchant(
                 TenantId tenantId,
+                LocalDate startInclusive,
+                LocalDate endExclusive,
+                int limit
+        ) {
+            return List.of();
+        }
+
+        @Override
+        public List<MerchantSpendAggregate> sumByMerchantForCategory(
+                TenantId tenantId,
+                CategoryId categoryId,
                 LocalDate startInclusive,
                 LocalDate endExclusive,
                 int limit

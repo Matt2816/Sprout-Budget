@@ -102,9 +102,8 @@ public class IngestTransactionsUseCase {
                 command.description(),
                 command.location()
         );
-        DedupeFingerprint storedFingerprint = resolveStoredFingerprint(command, fingerprint);
 
-        Optional<Transaction> existing = findExisting(tenantId, fingerprint, storedFingerprint, command);
+        Optional<Transaction> existing = findExisting(tenantId, fingerprint, command);
         if (existing.isPresent()) {
             log.info(
                     "Ingest duplicate tenant={} merchant={} existingTransactionId={}",
@@ -145,10 +144,10 @@ public class IngestTransactionsUseCase {
                 .transactionDate(command.transactionDate())
                 .source(command.source())
                 .confidenceLevel(confidenceLevel)
-                .dedupeFingerprint(storedFingerprint)
+                .dedupeFingerprint(fingerprint)
                 .walletLegacyFingerprint(walletLegacy.orElse(null))
                 .categoryId(categoryId)
-                .externalId(command.externalId())
+                .externalId(blankToNull(command.externalId()))
                 .location(command.location())
                 .cardType(command.cardType())
                 .createdAt(Instant.now())
@@ -341,31 +340,27 @@ public class IngestTransactionsUseCase {
     private Optional<Transaction> findExisting(
             TenantId tenantId,
             DedupeFingerprint fingerprint,
-            DedupeFingerprint storedFingerprint,
             IngestTransactionCommand command
     ) {
         if (command.externalId() != null && !command.externalId().isBlank()) {
-            Optional<Transaction> byExternal = transactionRepository.findByDedupeFingerprint(
+            Optional<Transaction> byExternal = transactionRepository.findByExternalId(
                     tenantId,
-                    DedupeFingerprint.external(command.externalId())
+                    command.externalId()
             );
             if (byExternal.isPresent()) {
                 return byExternal;
             }
-            // Imports with an external id (CSV Reference / FITID) dedupe on that id only.
-            if (command.source() == TransactionSource.IMPORT) {
-                return Optional.empty();
-            }
         }
 
-        Optional<Transaction> byStored = transactionRepository.findByDedupeFingerprint(tenantId, storedFingerprint);
-        if (byStored.isPresent()) {
-            return byStored;
-        }
-
-        Optional<Transaction> byStandard = transactionRepository.findByDedupeFingerprint(tenantId, fingerprint);
-        if (byStandard.isPresent()) {
-            return byStandard;
+        Optional<Transaction> byContent = transactionRepository.findAllByDedupeFingerprint(tenantId, fingerprint)
+                .stream()
+                .filter(existing -> dedupeService.isContentDuplicate(
+                        existing.externalId(),
+                        command.externalId()
+                ))
+                .findFirst();
+        if (byContent.isPresent()) {
+            return byContent;
         }
 
         return dedupeService.walletLegacyFingerprint(
@@ -381,14 +376,18 @@ public class IngestTransactionsUseCase {
         return currencyResolver.toMoney(amount, currency);
     }
 
-    private static DedupeFingerprint resolveStoredFingerprint(
-            IngestTransactionCommand command,
-            DedupeFingerprint standardFingerprint
-    ) {
+    static String batchDedupeKey(IngestTransactionCommand command, DedupeFingerprint contentFingerprint) {
         if (command.externalId() != null && !command.externalId().isBlank()) {
-            return DedupeFingerprint.external(command.externalId());
+            return "ext:" + command.externalId();
         }
-        return standardFingerprint;
+        return contentFingerprint.value();
+    }
+
+    private static String blankToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value;
     }
 
     private static ConfidenceLevel resolveConfidenceLevel(
@@ -425,8 +424,7 @@ public class IngestTransactionsUseCase {
                 command.description(),
                 command.location()
         );
-        DedupeFingerprint storedFingerprint = resolveStoredFingerprint(command, fingerprint);
-        String batchKey = storedFingerprint.value();
+        String batchKey = batchDedupeKey(command, fingerprint);
 
         if (batchFingerprints.contains(batchKey)) {
             return IngestTransactionResult.duplicate(null);

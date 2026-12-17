@@ -123,12 +123,19 @@ public class UpdateTransactionUseCase {
                 location
         );
 
-        Optional<Transaction> fingerprintCollision = transactionRepository.findByDedupeFingerprint(
-                tenantId,
-                fingerprint
-        );
-        if (fingerprintCollision.isPresent()
-                && !fingerprintCollision.get().id().equals(existing.id())) {
+        if (externalId != null && !externalId.isBlank()) {
+            Optional<Transaction> externalCollision = transactionRepository.findByExternalId(tenantId, externalId);
+            if (externalCollision.isPresent()
+                    && !externalCollision.get().id().equals(existing.id())) {
+                throw new ConflictException("Transaction with identical external id already exists");
+            }
+        }
+
+        boolean contentCollision = transactionRepository.findAllByDedupeFingerprint(tenantId, fingerprint)
+                .stream()
+                .filter(candidate -> !candidate.id().equals(existing.id()))
+                .anyMatch(candidate -> dedupeService.isContentDuplicate(candidate.externalId(), externalId));
+        if (contentCollision) {
             throw new ConflictException("Transaction with identical details already exists");
         }
 

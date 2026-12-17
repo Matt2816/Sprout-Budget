@@ -13,6 +13,8 @@ class InsightRankEntry {
     this.color,
     this.categoryId,
     this.merchantKey,
+    this.delta,
+    this.incomeStyle = false,
   });
 
   final String label;
@@ -21,6 +23,58 @@ class InsightRankEntry {
   final Color? color;
   final String? categoryId;
   final String? merchantKey;
+
+  /// Prior-period change; null means no delta chip (All-time absolute ranks).
+  final double? delta;
+
+  /// When true, amount renders as teal income (+$).
+  final bool incomeStyle;
+}
+
+/// One side of a period compare card.
+@immutable
+class InsightsCompareSide {
+  const InsightsCompareSide({
+    required this.from,
+    required this.to,
+    required this.label,
+    required this.income,
+    required this.expenses,
+    required this.surplus,
+  });
+
+  final String from;
+  final String to;
+  final String label;
+  final double income;
+  final double expenses;
+  final double surplus;
+}
+
+/// Period-over-period compare payload for Direction C.
+@immutable
+class InsightsCompare {
+  const InsightsCompare({
+    required this.available,
+    this.label,
+    this.current,
+    this.prior,
+    this.spendDelta,
+    this.surplusDelta,
+    this.categoryDeltas = const [],
+    this.incomeSourceDeltas = const [],
+  });
+
+  final bool available;
+  final String? label;
+  final InsightsCompareSide? current;
+  final InsightsCompareSide? prior;
+  final double? spendDelta;
+  final double? surplusDelta;
+  final List<InsightRankEntry> categoryDeltas;
+  final List<InsightRankEntry> incomeSourceDeltas;
+
+  static const unavailable = InsightsCompare(available: false);
 }
 
 /// One bucket in a spend/saved trend series from the API.
@@ -71,11 +125,13 @@ class InsightsSnapshot {
     required this.monthlyBars,
     required this.topCategories,
     required this.topMerchants,
+    this.topIncomeSources = const [],
     this.leadSpend,
     this.leadSurplus,
     this.largestCategoryDelta,
     this.monthlyTrends = TrendSeries.empty,
     this.weeklyTrends = TrendSeries.empty,
+    this.compare = InsightsCompare.unavailable,
   });
 
   final double income;
@@ -87,11 +143,13 @@ class InsightsSnapshot {
   final List<StackedBarMonth> monthlyBars;
   final List<InsightRankEntry> topCategories;
   final List<InsightRankEntry> topMerchants;
+  final List<InsightRankEntry> topIncomeSources;
   final String? leadSpend;
   final String? leadSurplus;
   final String? largestCategoryDelta;
   final TrendSeries monthlyTrends;
   final TrendSeries weeklyTrends;
+  final InsightsCompare compare;
 
   bool get hasData => transactionCount > 0;
 

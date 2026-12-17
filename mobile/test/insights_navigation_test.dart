@@ -61,7 +61,7 @@ void main() {
 
     expect(find.text('Whole Foods'), findsWidgets);
     expect(find.text('Transactions'), findsOneWidget);
-    expect(find.textContaining('transactions ·'), findsOneWidget);
+    expect(find.textContaining('14 transactions in this range'), findsOneWidget);
   });
 }
 

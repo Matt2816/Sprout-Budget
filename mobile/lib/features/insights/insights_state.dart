@@ -34,7 +34,7 @@ extension InsightsPresetApi on InsightsPreset {
 class InsightsUiState {
   const InsightsUiState({
     this.lens = InsightsLens.spend,
-    this.preset = InsightsPreset.trailing12Months,
+    this.preset = InsightsPreset.thisMonth,
     this.customStart,
     this.customEnd,
   });
@@ -148,5 +148,22 @@ class InsightsUiState {
       _ => InsightsPreset.allTime,
     };
     return copyWith(preset: preset, clearCustom: true);
+  }
+
+  bool get isCustomRange =>
+      preset == InsightsPreset.custom || preset == InsightsPreset.trailing30Days;
+
+  /// Clears custom/30-day selection and restores Month (Direction C default).
+  InsightsUiState clearCustomToMonth() {
+    return copyWith(preset: InsightsPreset.thisMonth, clearCustom: true);
+  }
+
+  /// Compact pill label for an active custom range.
+  String customRangePillLabel([DateTime? now]) {
+    final (start, end) = resolvedDisplayDates(now);
+    final sameYear = start.year == end.year;
+    final startFmt = DateFormat(sameYear ? 'MMM d' : 'MMM d, yyyy');
+    final endFmt = DateFormat('MMM d, yyyy');
+    return '${startFmt.format(start)} – ${endFmt.format(end)}';
   }
 }

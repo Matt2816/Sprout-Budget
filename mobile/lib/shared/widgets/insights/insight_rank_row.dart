@@ -5,28 +5,36 @@ import '../../../core/theme/sprout_fonts.dart';
 import '../../../core/utils/money_format.dart';
 import '../../../features/insights/data/insights_models.dart';
 
-/// Ranked insight row with chevron — `.rank-row` in `screens-insights.html`.
+enum InsightRankMode { share, delta }
+
+/// Ranked insight row with chevron — share bar or period-delta chip.
 class InsightRankRow extends StatelessWidget {
   const InsightRankRow({
     super.key,
     required this.entry,
     this.rank,
     this.onTap,
+    this.mode = InsightRankMode.share,
   });
 
   final InsightRankEntry entry;
   final int? rank;
   final VoidCallback? onTap;
+  final InsightRankMode mode;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.sproutColors;
     final barColor = entry.color ?? colors.navy;
+    final amountColor = entry.incomeStyle ? colors.income : colors.ink;
+    final amountText = entry.incomeStyle
+        ? '+${formatCurrencyCompact(entry.amount)}'
+        : formatCurrencyCompact(entry.amount);
 
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 11),
+        padding: EdgeInsets.symmetric(vertical: mode == InsightRankMode.delta ? 8 : 11),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -60,13 +68,24 @@ class InsightRankRow extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  formatCurrencyCompact(entry.amount),
+                  amountText,
                   style: SproutFonts.mono(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: colors.ink,
+                    color: amountColor,
                   ),
                 ),
+                if (mode == InsightRankMode.delta && entry.delta != null) ...[
+                  const SizedBox(width: 8),
+                  Text(
+                    _deltaChip(entry.delta!),
+                    style: SproutFonts.mono(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w600,
+                      color: _deltaColor(colors, entry.delta!),
+                    ),
+                  ),
+                ],
                 if (onTap != null) ...[
                   const SizedBox(width: 6),
                   Icon(
@@ -77,20 +96,38 @@ class InsightRankRow extends StatelessWidget {
                 ],
               ],
             ),
-            const SizedBox(height: 5),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(2),
-              child: LinearProgressIndicator(
-                value: entry.share.clamp(0, 1),
-                minHeight: 4,
-                backgroundColor: colors.hair,
-                color: barColor,
+            if (mode == InsightRankMode.share) ...[
+              const SizedBox(height: 5),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(2),
+                child: LinearProgressIndicator(
+                  value: entry.share.clamp(0, 1),
+                  minHeight: 4,
+                  backgroundColor: colors.hair,
+                  color: barColor,
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),
     );
+  }
+
+  String _deltaChip(double delta) {
+    if (delta.abs() < 0.5) return 'same';
+    final abs = formatCurrencyCompact(delta.abs());
+    if (delta > 0) return '↑ $abs more';
+    return '↓ $abs less';
+  }
+
+  Color _deltaColor(SproutColors colors, double delta) {
+    if (delta.abs() < 0.5) return colors.inkSoft;
+    // Spend more / income less → rust; spend less / income more → teal.
+    if (entry.incomeStyle) {
+      return delta > 0 ? colors.income : colors.expense;
+    }
+    return delta > 0 ? colors.expense : colors.income;
   }
 }
 
