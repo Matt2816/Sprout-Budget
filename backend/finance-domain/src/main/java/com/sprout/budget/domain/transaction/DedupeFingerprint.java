@@ -54,6 +54,11 @@ public record DedupeFingerprint(String value) {
         return new DedupeFingerprint(sha256(payload));
     }
 
+    /**
+     * Legacy fingerprint namespace for FITID-only storage. Prefer storing the
+     * content fingerprint on {@code dedupe_fingerprint} and the raw FITID on
+     * {@code external_id}; kept for callers that still synthesize {@code ext:} keys.
+     */
     public static DedupeFingerprint external(String externalId) {
         return new DedupeFingerprint("ext:" + sha256(externalId));
     }

@@ -15,7 +15,9 @@ public interface TransactionJpaRepository extends JpaRepository<TransactionEntit
 
     Optional<TransactionEntity> findByTenantIdAndId(UUID tenantId, UUID id);
 
-    Optional<TransactionEntity> findByTenantIdAndDedupeFingerprint(UUID tenantId, String dedupeFingerprint);
+    List<TransactionEntity> findAllByTenantIdAndDedupeFingerprint(UUID tenantId, String dedupeFingerprint);
+
+    Optional<TransactionEntity> findByTenantIdAndExternalId(UUID tenantId, String externalId);
 
     Optional<TransactionEntity> findByTenantIdAndWalletLegacyFingerprint(UUID tenantId, String walletLegacyFingerprint);
 

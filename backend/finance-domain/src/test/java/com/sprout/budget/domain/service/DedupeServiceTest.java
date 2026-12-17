@@ -7,9 +7,12 @@ import com.sprout.budget.domain.transaction.TransactionSource;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DedupeServiceTest {
 
@@ -100,5 +103,22 @@ class DedupeServiceTest {
         );
 
         assertNotEquals(a.value(), b.value());
+    }
+
+    @Test
+    void contentDuplicateWhenEitherSideLacksExternalId() {
+        assertTrue(dedupeService.isContentDuplicate(Optional.empty(), "AT1"));
+        assertTrue(dedupeService.isContentDuplicate(Optional.of("AT1"), null));
+        assertTrue(dedupeService.isContentDuplicate(Optional.of("AT1"), ""));
+    }
+
+    @Test
+    void contentDuplicateWhenExternalIdsMatch() {
+        assertTrue(dedupeService.isContentDuplicate(Optional.of("AT1"), "AT1"));
+    }
+
+    @Test
+    void contentNotDuplicateWhenExternalIdsDiffer() {
+        assertFalse(dedupeService.isContentDuplicate(Optional.of("AT1"), "AT2"));
     }
 }

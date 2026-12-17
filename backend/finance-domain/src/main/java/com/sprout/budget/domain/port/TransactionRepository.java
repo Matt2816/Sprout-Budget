@@ -24,6 +24,20 @@ public interface TransactionRepository {
 
     Optional<Transaction> findByDedupeFingerprint(TenantId tenantId, DedupeFingerprint fingerprint);
 
+    /**
+     * All rows sharing a content fingerprint. Bank lines with different FITIDs may share one.
+     */
+    default List<Transaction> findAllByDedupeFingerprint(TenantId tenantId, DedupeFingerprint fingerprint) {
+        return findByDedupeFingerprint(tenantId, fingerprint).stream().toList();
+    }
+
+    /**
+     * Lookup by bank FITID / CSV Reference stored on {@code external_id}.
+     */
+    default Optional<Transaction> findByExternalId(TenantId tenantId, String externalId) {
+        return Optional.empty();
+    }
+
     Optional<Transaction> findByWalletLegacyFingerprint(TenantId tenantId, DedupeFingerprint fingerprint);
 
     List<Transaction> findPage(

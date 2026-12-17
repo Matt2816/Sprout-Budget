@@ -48,7 +48,23 @@ public class JpaTransactionRepository implements TransactionRepository {
 
     @Override
     public Optional<Transaction> findByDedupeFingerprint(TenantId tenantId, DedupeFingerprint fingerprint) {
-        return jpaRepository.findByTenantIdAndDedupeFingerprint(tenantId.value(), fingerprint.value())
+        return findAllByDedupeFingerprint(tenantId, fingerprint).stream().findFirst();
+    }
+
+    @Override
+    public List<Transaction> findAllByDedupeFingerprint(TenantId tenantId, DedupeFingerprint fingerprint) {
+        return jpaRepository.findAllByTenantIdAndDedupeFingerprint(tenantId.value(), fingerprint.value())
+                .stream()
+                .map(PersistenceMapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public Optional<Transaction> findByExternalId(TenantId tenantId, String externalId) {
+        if (externalId == null || externalId.isBlank()) {
+            return Optional.empty();
+        }
+        return jpaRepository.findByTenantIdAndExternalId(tenantId.value(), externalId)
                 .map(PersistenceMapper::toDomain);
     }
 
